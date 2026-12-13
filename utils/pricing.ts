@@ -92,3 +92,10 @@ export function canUsePitchDeck(plan: string | null | undefined): boolean {
 export function canUseBrandKit(plan: string | null | undefined): boolean {
   return normalizePlan(plan) === 'business';
 }
+
+/** Orbital and Constellation unlock multi-channel Email, Push & WhatsApp funding alerts. */
+export function canUseFundingAlerts(plan: string | null | undefined): boolean {
+  const normalized = normalizePlan(plan);
+  return normalized === 'pro' || normalized === 'business';
+}
+

@@ -39,6 +39,7 @@ import {
   newProposalDocId, type SavedDocSummary,
 } from '../../services/studioDocs';
 import type { User, FundingOpportunityDb } from '../../types';
+import { showConfirm } from '../FeedbackProvider';
 import {
   type ProposalSection,
   type SectionKind,
@@ -376,7 +377,13 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
   };
 
   const deleteSavedProposal = async (id: string) => {
-    if (!window.confirm('Delete this saved proposal? This cannot be undone.')) return;
+    const confirmed = await showConfirm({
+      title: 'Delete saved proposal?',
+      message: 'This saved funding proposal will be permanently removed and cannot be recovered.',
+      confirmLabel: 'Delete Proposal',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteProposalDoc(user.id, id);
       setSavedProposals((prev) => prev.filter((p) => p.id !== id));

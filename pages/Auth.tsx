@@ -1,234 +1,137 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Target, Mail, Lock, Building2, ArrowRight, Loader2, CheckCircle2, Inbox, AlertTriangle, Zap, ShieldCheck } from 'lucide-react';
+// pages/Auth.tsx
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Mail, Lock, Building2, ArrowRight, Loader2, CheckCircle2,
+  Inbox, AlertTriangle, ShieldCheck, X, KeyRound,
+} from 'lucide-react';
 import { motion } from 'motion/react';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { doc, setDoc, collection, addDoc, getDoc, runTransaction } from 'firebase/firestore';
-import { auth, db, hasValidFirebaseConfig, handleFirestoreError, isFirebaseServiceUnavailable, OperationType } from '../services/firebase';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithPopup,
+  GoogleAuthProvider,
+  signOut,
+} from 'firebase/auth';
+import { doc, collection, getDoc, runTransaction } from 'firebase/firestore';
+import {
+  auth, db, hasValidFirebaseConfig, handleFirestoreError,
+  isFirebaseServiceUnavailable, OperationType,
+} from '../services/firebase';
 import { User } from '../types';
+import { showToast } from '../components/FeedbackProvider';
+import astronautBackground from '../src/assets/images/astronaut_background_png_1779097044670.png';
 
 interface AuthProps {
+  initialMode?: 'login' | 'signup';
   onAuthSuccess: (user: User) => void;
   onBack: () => void;
 }
 
-type AuthState = 'login' | 'signup' | 'verification_pending' | 'verified_success';
+type AuthState = 'login' | 'signup' | 'forgot_password' | 'verification_pending' | 'verified_success';
 
 const StacFundLogo = ({ size = 40 }: { size?: number }) => (
-  <img 
-    src="/assets/logos/stacfund-logo.png" 
-    alt="StacFund Logo" 
+  <img
+    src="/icon.png"
+    alt="StacFund Logo"
     style={{ width: size, height: size, objectFit: 'contain' }}
   />
 );
 
-const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
-  const [authState, setAuthState] = useState<AuthState>('login');
+const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBack }) => {
+  const [authState, setAuthState] = useState<AuthState>(initialMode);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [pendingUserEmail, setPendingUserEmail] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(60);
 
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    businessName: ''
+    businessName: '',
   });
 
   const cancelledRef = useRef(false);
   useEffect(() => {
-    return () => { cancelledRef.current = true; };
+    return () => {
+      cancelledRef.current = true;
+    };
   }, []);
 
-  // Background stars for space theme
-  const stars = useMemo(() => Array.from({ length: 40 }).map((_, i) => ({
-    left: `${Math.random() * 100}%`,
-    top: `${Math.random() * 100}%`,
-    size: Math.random() < 0.2 ? 2 : 1,
-    opacity: 0.1 + Math.random() * 0.5,
-    delay: Math.random() * 5,
-    duration: 3 + Math.random() * 5,
-  })), []);
+  useEffect(() => {
+    setAuthState(initialMode);
+    setError(null);
+    setInfoMessage(null);
+  }, [initialMode]);
 
-  const seedLocalDemoData = (uid: string) => {
-    try {
-      const demoProfile = {
-        name: 'NeoTech Industries (Demo)',
-        registration: '2023/458921/07',
-        type: 'Private Company',
-        industry: 'Technology',
-        description: 'NeoTech specializes in providing affordable AI-driven logistics software for small courier companies in South Africa.',
-        productsServices: 'Route optimization software, Driver mobile app.',
-        employees: '8',
-        revenue: 'R2.4M',
-        years: '3',
-        whatsapp: '+27 82 555 1234'
-      };
-      localStorage.setItem(`stacfund_demo_profile_${uid}`, JSON.stringify(demoProfile));
-      localStorage.setItem(`stacfund_demo_apps_${uid}`, JSON.stringify([
-        {
-          id: 'demo-app-1',
-          opportunityId: '1',
-          opportunityTitle: 'Small Business Growth Grant 2025',
-          provider: 'Global Business Foundation',
-          status: 'UNDER_REVIEW',
-          date: '12 Feb 2025',
-          type: 'GRANT'
-        },
-        {
-          id: 'demo-app-2',
-          opportunityId: '3',
-          opportunityTitle: 'Women Entrepreneurs Loan Program',
-          provider: 'Empowerment Bank',
-          status: 'APPROVED',
-          date: '28 Jan 2025',
-          type: 'LOAN'
-        }
-      ]));
-    } catch {
-      // ignore storage errors
-    }
-  };
-
-  const handleQuickDemo = async () => {
-    setIsLoading(true);
-    if (!hasValidFirebaseConfig()) {
-        await new Promise(r => setTimeout(r, 600));
-        const mockUser: User = {
-            id: 'demo-user-preview',
-            email: 'demo.founder@stacfund.test',
-            businessName: 'NeoTech Industries (Demo)',
-            isVerified: true,
-            subscriptionPlan: 'pro',
-            billingCycle: 'yearly',
-            onboardingComplete: true
-        };
-        seedLocalDemoData(mockUser.id);
-        onAuthSuccess(mockUser);
-        return;
-    }
-    
-    try {
-      const demoEmail = `demo.founder.${Math.floor(Math.random() * 10000)}@stacfund.test`;
-      const demoPass = "demo123456";
-      const userCredential = await createUserWithEmailAndPassword(auth, demoEmail, demoPass);
-      const uid = userCredential.user.uid;
-
-      await setDoc(doc(db, 'users', uid), {
-        businessName: 'NeoTech Industries (Demo)',
-        email: demoEmail,
-        subscriptionPlan: 'pro',
-        billingCycle: 'yearly',
-        createdAt: new Date(),
-        isDemoAccount: true,
-        demoCreatedAt: new Date(),
-        onboardingComplete: true,
-        authProvider: 'demo',
-        profile: {
-            name: 'NeoTech Industries (Demo)',
-            registration: '2023/458921/07',
-            type: 'Private Company',
-            industry: 'Technology',
-            description: 'NeoTech specializes in providing affordable AI-driven logistics software for small courier companies in South Africa.',
-            productsServices: 'Route optimization software, Driver mobile app.',
-            employees: '8',
-            revenue: 'R2.4M',
-            years: '3',
-            whatsapp: '+27 82 555 1234'
-        }
-      });
-
-      const docsRef = collection(db, 'users', uid, 'documents');
-      const mockDocs = [
-         { name: 'CIPC_Registration_2024.pdf', type: 'application/pdf', size: 450000, uploadDate: '10 Jan 2025', category: 'General' },
-         { name: 'FNB_Bank_Statements_6Months.pdf', type: 'application/pdf', size: 2500000, uploadDate: '15 Jan 2025', category: 'Financial' },
-         { name: 'Tax_Clearance_Certificate.pdf', type: 'application/pdf', size: 120000, uploadDate: '20 Jan 2025', category: 'General' }
-      ];
-      for (const d of mockDocs) {
-          await addDoc(docsRef, d);
-      }
-
-      const appsRef = collection(db, 'users', uid, 'applications');
-      const mockApps = [
-        {
-          opportunityId: '1',
-          opportunityTitle: 'Small Business Growth Grant 2025',
-          provider: 'Global Business Foundation',
-          status: 'UNDER_REVIEW',
-          date: '12 Feb 2025',
-          type: 'GRANT'
-        },
-        {
-          opportunityId: '3',
-          opportunityTitle: 'Women Entrepreneurs Loan Program',
-          provider: 'Empowerment Bank',
-          status: 'APPROVED',
-          date: '28 Jan 2025',
-          type: 'LOAN'
-        }
-      ];
-      for (const app of mockApps) {
-          await addDoc(appsRef, app);
-      }
-    } catch (err: any) {
-      console.warn('Activating local-first demo founder profile:', err?.message || err);
-      const mockUser: User = {
-        id: 'demo-user-preview',
-        email: 'demo.founder@stacfund.test',
-        businessName: 'NeoTech Industries (Demo)',
-        isVerified: true,
-        subscriptionPlan: 'pro',
-        billingCycle: 'yearly',
-        onboardingComplete: true
-      };
-      seedLocalDemoData(mockUser.id);
-      onAuthSuccess(mockUser);
-      setIsLoading(false);
-    }
-  };
+  // Real 60-second countdown timer for email verification resend button
+  useEffect(() => {
+    if (authState !== 'verification_pending') return;
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [authState, resendCooldown]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setInfoMessage(null);
 
     if (!hasValidFirebaseConfig()) {
-        await new Promise(r => setTimeout(r, 600));
-        const mockUser: User = {
-            id: 'demo-user-preview',
-            email: formData.email || 'user@stacfund.test',
-            businessName: 'My Business (Preview)',
-            isVerified: true,
-            subscriptionPlan: 'free',
-            onboardingComplete: true
-        };
-        onAuthSuccess(mockUser);
-        return;
+      setError('Authentication service is not configured yet. Please contact support.');
+      setIsLoading(false);
+      return;
     }
 
     try {
-      await signInWithEmailAndPassword(auth, formData.email, formData.password);
-    } catch (err: any) {
-      console.warn('Login warning:', err);
+      await signInWithEmailAndPassword(auth, formData.email.trim(), formData.password);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      const message = err instanceof Error ? err.message : 'Unable to sign in.';
       if (isFirebaseServiceUnavailable(err)) {
-        const fallbackUser: User = {
-          id: 'local-' + (formData.email || 'founder').replace(/[^a-zA-Z0-9]/g, '-'),
-          email: formData.email || 'founder@stacfund.test',
-          businessName: formData.businessName || (formData.email ? formData.email.split('@')[0] : 'My Business'),
-          isVerified: true,
-          subscriptionPlan: 'pro',
-          billingCycle: 'yearly',
-          onboardingComplete: true
-        };
-        seedLocalDemoData(fallbackUser.id);
-        onAuthSuccess(fallbackUser);
-        setIsLoading(false);
-        return;
-      }
-      if (err.code === 'auth/invalid-credential') {
-         setError('Invalid email or password.');
+        setError('Unable to reach StacFund authentication right now. Please check your internet connection and try again.');
+      } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        setError('Invalid email or password. Please check your details or reset your password.');
+      } else if (code === 'auth/too-many-requests') {
+        setError('Too many failed sign-in attempts. Please wait a few minutes or reset your password.');
       } else {
-         setError('Login failed: ' + err.message);
+        setError('Login failed: ' + message);
       }
+      setIsLoading(false);
+    }
+  };
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetEmail = formData.email.trim();
+    if (!targetEmail) {
+      setError('Please enter your account email address.');
+      return;
+    }
+    setIsLoading(true);
+    setError(null);
+    setInfoMessage(null);
+    try {
+      await sendPasswordResetEmail(auth, targetEmail);
+      setInfoMessage(`Password reset instructions have been sent to ${targetEmail}. Please check your inbox and spam folder.`);
+      showToast('Password reset email sent.', 'success');
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/invalid-email') {
+        setError('Please enter a valid email address.');
+      } else if (code === 'auth/too-many-requests') {
+        setError('Too many reset requests. Please wait a few minutes and try again.');
+      } else {
+        setError('Could not send password reset email right now. Please try again.');
+      }
+    } finally {
       setIsLoading(false);
     }
   };
@@ -236,6 +139,7 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     setError(null);
+    setInfoMessage(null);
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
@@ -270,57 +174,50 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
 
             if (userCount <= 1000) {
               const notifRef = doc(collection(db, 'users', uid, 'notifications'));
-
               const getOrdinal = (n: number) => {
-                const s = ["th", "st", "nd", "rd"];
+                const s = ['th', 'st', 'nd', 'rd'];
                 const v = n % 100;
-                return (v >= 11 && v <= 13) ? "th" : (s[n % 10] || "th");
+                return v >= 11 && v <= 13 ? 'th' : s[n % 10] || 'th';
               };
 
               transaction.set(notifRef, {
                 userId: uid,
-                title: '🎉 Beta User Achievement Unlocked!',
-                message: `Congratulations! You are the ${userCount}${getOrdinal(userCount)} early adopter to join our beta program. Thank you for your support!`,
+                title: 'Welcome to StacFund!',
+                message: `You are early adopter #${userCount}${getOrdinal(userCount)}. Complete your profile to unlock personalised South African funding matches.`,
                 isRead: false,
                 date: new Date().toISOString(),
-                type: 'success'
+                type: 'success',
+                actionPage: 'profile',
               });
             }
           }
         });
-      } catch (error) {
-        if (!isFirebaseServiceUnavailable(error)) {
-          handleFirestoreError(error, OperationType.CREATE, `users/${userCredential.user.uid}`);
+      } catch (fsErr) {
+        if (!isFirebaseServiceUnavailable(fsErr)) {
+          handleFirestoreError(fsErr, OperationType.CREATE, `users/${userCredential.user.uid}`);
         }
       }
 
       if (!userCredential.user.emailVerified) {
         setPendingUserEmail(userCredential.user.email || '');
+        setResendCooldown(60);
         setAuthState('verification_pending');
-        try { await sendEmailVerification(userCredential.user); } catch {}
+        try {
+          await sendEmailVerification(userCredential.user);
+        } catch {
+          // Non-fatal; user can retry via resend button
+        }
         setIsLoading(false);
       }
-    } catch (err: any) {
-      console.warn('Google sign-in warning:', err);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      const message = err instanceof Error ? err.message : '';
       if (isFirebaseServiceUnavailable(err)) {
-        const fallbackUser: User = {
-          id: 'demo-user-preview',
-          email: 'founder@stacfund.test',
-          businessName: 'NeoTech Industries',
-          isVerified: true,
-          subscriptionPlan: 'pro',
-          billingCycle: 'yearly',
-          onboardingComplete: true
-        };
-        seedLocalDemoData(fallbackUser.id);
-        onAuthSuccess(fallbackUser);
-        setIsLoading(false);
-        return;
-      }
-      if (err.code === 'auth/popup-closed-by-user' || err.message?.includes('popup-closed-by-user')) {
-        setError('Sign-in cancelled. The Google login window was closed before completion. Please try again.');
+        setError('Unable to reach Google Sign-In right now. Please check your connection and try again.');
+      } else if (code === 'auth/popup-closed-by-user' || message.includes('popup-closed-by-user')) {
+        setError('Sign-in cancelled. The Google sign-in window was closed before completion.');
       } else {
-        setError('Google Sign-In failed: ' + err.message);
+        setError('Google Sign-In failed: ' + message);
       }
       setIsLoading(false);
     }
@@ -330,9 +227,10 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setInfoMessage(null);
 
     if (!acceptedTerms) {
-      setError('You must accept the Terms & Conditions to continue.');
+      setError('You must accept the Terms of Service and Privacy Policy to continue.');
       setIsLoading(false);
       return;
     }
@@ -344,119 +242,99 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
     }
 
     if (!hasValidFirebaseConfig()) {
-        await new Promise(r => setTimeout(r, 600));
-        setPendingUserEmail(formData.email);
-        setAuthState('verification_pending');
-        setIsLoading(false);
-        return;
+      setError('Authentication service is not configured yet. Please contact support.');
+      setIsLoading(false);
+      return;
     }
 
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-      
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        formData.email.trim(),
+        formData.password
+      );
+
+      // Actually send the Firebase verification email!
+      try {
+        await sendEmailVerification(userCredential.user);
+      } catch (verifyErr) {
+        console.warn('Initial verification email send failed:', verifyErr);
+      }
+
       try {
         const uid = userCredential.user.uid;
         const statsRef = doc(db, 'metadata', 'stats');
-        
+
         await runTransaction(db, async (transaction) => {
           const statsDoc = await transaction.get(statsRef);
           let userCount = 1;
           if (statsDoc.exists()) {
             userCount = (statsDoc.data().userCount || 0) + 1;
           }
-          
+
           transaction.set(statsRef, { userCount }, { merge: true });
-          
+
           transaction.set(doc(db, 'users', uid), {
-            businessName: formData.businessName,
-            email: formData.email,
+            businessName: formData.businessName.trim(),
+            email: formData.email.trim(),
             createdAt: new Date(),
             subscriptionPlan: 'free',
             signupNumber: userCount,
             onboardingComplete: false,
             authProvider: 'password',
           });
-          
+
           if (userCount <= 1000) {
             const notifRef = doc(collection(db, 'users', uid, 'notifications'));
-            
             const getOrdinal = (n: number) => {
-              const s = ["th", "st", "nd", "rd"];
+              const s = ['th', 'st', 'nd', 'rd'];
               const v = n % 100;
-              return (v >= 11 && v <= 13) ? "th" : (s[n % 10] || "th");
+              return v >= 11 && v <= 13 ? 'th' : s[n % 10] || 'th';
             };
-            
+
             transaction.set(notifRef, {
               userId: uid,
-              title: '🎉 Beta User Achievement Unlocked!',
-              message: `Congratulations! You are the ${userCount}${getOrdinal(userCount)} early adopter to join our beta program. Thank you for your support!`,
+              title: 'Welcome to StacFund!',
+              message: `You are early adopter #${userCount}${getOrdinal(userCount)}. Complete your profile to unlock personalised South African funding matches.`,
               isRead: false,
               date: new Date().toISOString(),
-              type: 'success'
+              type: 'success',
+              actionPage: 'profile',
             });
           }
         });
-      } catch (error) {
-        if (!isFirebaseServiceUnavailable(error)) {
-          handleFirestoreError(error, OperationType.CREATE, `users/${userCredential.user.uid}`);
+      } catch (fsErr) {
+        if (!isFirebaseServiceUnavailable(fsErr)) {
+          handleFirestoreError(fsErr, OperationType.CREATE, `users/${userCredential.user.uid}`);
         }
       }
-      
-      setPendingUserEmail(formData.email);
+
+      setPendingUserEmail(formData.email.trim());
+      setResendCooldown(60);
       setAuthState('verification_pending');
-      
-    } catch (err: any) {
-      console.warn('Signup warning:', err);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      const message = err instanceof Error ? err.message : '';
       if (isFirebaseServiceUnavailable(err)) {
-        const fallbackUser: User = {
-          id: 'local-' + (formData.email || 'founder').replace(/[^a-zA-Z0-9]/g, '-'),
-          email: formData.email || 'founder@stacfund.test',
-          businessName: formData.businessName || 'My Business',
-          isVerified: true,
-          subscriptionPlan: 'free',
-          onboardingComplete: true
-        };
-        seedLocalDemoData(fallbackUser.id);
-        onAuthSuccess(fallbackUser);
-        setIsLoading(false);
-        return;
-      }
-      if (err.code === 'auth/email-already-in-use') {
-        setError('Email already in use. Please log in.');
+        setError('Unable to reach StacFund right now. Please check your internet connection and try again.');
+      } else if (code === 'auth/email-already-in-use') {
+        setError('That email is already registered. Please switch to Log In.');
+      } else if (code === 'auth/weak-password') {
+        setError('Please choose a stronger password (at least 8 characters).');
       } else {
-        setError('Signup failed: ' + err.message);
+        setError('Signup failed: ' + message);
       }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const simulateVerification = async () => {
-    // Real email verification check — replaces the old fake 1-second delay.
-    // Polls firebaseUser.reload() every 3 seconds (up to 5 minutes) and
-    // advances only when emailVerified flips to true. If the user closes the
-    // tab, App.tsx's onAuthStateChanged will re-detect the unverified state
-    // on next load and route them back here.
-    //
-    // FIX (2026-06-28): this loop had no cancellation — if the component
-    // unmounted mid-poll (user navigates away), it kept calling
-    // auth.currentUser?.reload() every 3s for up to 5 minutes in the
-    // background. It now checks cancelledRef before every step and bails
-    // out immediately once the component is gone.
-    if (!hasValidFirebaseConfig()) {
-      // Dev/preview mode without Firebase — simulate success after a beat
-      setIsLoading(true);
-      await new Promise(r => setTimeout(r, 1000));
-      if (cancelledRef.current) return;
-      setAuthState('verified_success');
-      setIsLoading(false);
-      return;
-    }
-
+  const checkVerificationStatus = async () => {
     setIsLoading(true);
-    const maxAttempts = 100; // 100 × 3s = 5 min
+    setError(null);
+    const maxAttempts = 20; // Poll up to 60 seconds per click
     for (let i = 0; i < maxAttempts; i++) {
-      if (cancelledRef.current) return; // unmounted — stop polling
+      if (cancelledRef.current) return;
       try {
         await auth.currentUser?.reload();
         if (cancelledRef.current) return;
@@ -466,128 +344,134 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
           return;
         }
       } catch (e) {
-        console.warn('Reload failed, retrying:', e);
+        console.warn('Verification check retry:', e);
       }
-      await new Promise(r => setTimeout(r, 3000));
+      await new Promise((r) => setTimeout(r, 3000));
     }
     if (cancelledRef.current) return;
-    // Timed out — let them through anyway but log it
-    console.warn('Email verification polling timed out after 5 minutes.');
-    setAuthState('verified_success');
+    setError('We have not detected verification yet. Please click the link in your inbox (check Spam/Promotions), then tap the button again.');
     setIsLoading(false);
   };
 
-  // Resend verification email (shown after 30s of waiting)
-  const [canResend, setCanResend] = useState(false);
   const resendVerificationEmail = async () => {
+    if (resendCooldown > 0) return;
+    setError(null);
     try {
       if (auth.currentUser) {
         await sendEmailVerification(auth.currentUser);
-        setCanResend(false);
-        // Re-arm after 60s
-        setTimeout(() => setCanResend(true), 60000);
+        setResendCooldown(60);
+        showToast('Verification link resent to your email.', 'success');
       }
-    } catch (e: any) {
-      console.error('Resend failed:', e);
-      setError('Could not resend verification email: ' + e.message);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Please try again shortly.';
+      setError('Could not resend verification email: ' + msg);
     }
   };
 
   const proceedToDashboard = async () => {
-    if (!hasValidFirebaseConfig()) {
+    if (!auth.currentUser) return;
+    try {
+      const userDocRef = doc(db, 'users', auth.currentUser.uid);
+      const userDoc = await getDoc(userDocRef);
+      const data = userDoc.exists() ? userDoc.data() : {};
       const u: User = {
-          id: 'demo-user-preview',
-          email: formData.email || 'demo@stacfund.test',
-          businessName: formData.businessName || 'My Business',
-          isVerified: true,
-          subscriptionPlan: 'free',
-          onboardingComplete: false, // New local-preview users go through onboarding
+        id: auth.currentUser.uid,
+        email: auth.currentUser.email || '',
+        businessName: data.businessName || formData.businessName || 'My Business',
+        logoUrl: data.logoUrl,
+        isVerified: auth.currentUser.emailVerified,
+        subscriptionPlan: data.subscriptionPlan || 'free',
+        billingCycle: data.billingCycle,
+        onboardingComplete: data.onboardingComplete === true,
+        signupNumber: data.signupNumber,
       };
       onAuthSuccess(u);
-      return;
-    }
-
-    if (auth.currentUser) {
-        // Fetch the full user doc so we have signupNumber, onboardingComplete,
-        // logoUrl, subscriptionPlan etc. Avoids the "Loading..." flash in App.tsx
-        try {
-          const userDocRef = doc(db, 'users', auth.currentUser.uid);
-          const userDoc = await getDoc(userDocRef);
-          const data = userDoc.exists() ? userDoc.data() : {};
-          const u: User = {
-              id: auth.currentUser.uid,
-              email: auth.currentUser.email || '',
-              businessName: data.businessName || formData.businessName || 'My Business',
-              logoUrl: data.logoUrl,
-              isVerified: auth.currentUser.emailVerified,
-              subscriptionPlan: data.subscriptionPlan || 'free',
-              billingCycle: data.billingCycle,
-              onboardingComplete: data.onboardingComplete === true,
-              signupNumber: data.signupNumber,
-          };
-          onAuthSuccess(u);
-        } catch (e) {
-          // Fallback to minimal user object if fetch fails
-          console.warn('Failed to fetch user doc on proceedToDashboard:', e);
-          const u: User = {
-              id: auth.currentUser.uid,
-              email: auth.currentUser.email || '',
-              businessName: formData.businessName,
-              isVerified: auth.currentUser.emailVerified,
-              subscriptionPlan: 'free',
-              onboardingComplete: false,
-          };
-          onAuthSuccess(u);
-        }
+    } catch (e) {
+      console.warn('Failed to fetch user doc on proceedToDashboard:', e);
+      const u: User = {
+        id: auth.currentUser.uid,
+        email: auth.currentUser.email || '',
+        businessName: formData.businessName || 'My Business',
+        isVerified: auth.currentUser.emailVerified,
+        subscriptionPlan: 'free',
+        onboardingComplete: false,
+      };
+      onAuthSuccess(u);
     }
   };
 
   if (authState === 'verification_pending') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-space-auth relative overflow-hidden text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(139,92,246,0.15),transparent_50%)]" />
+      <div
+        className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden text-white"
+        style={{
+          backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.8), rgba(5, 5, 10, 0.85)), url(${astronautBackground})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundColor: '#050510',
+        }}
+      >
         <motion.div
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-10 border border-white/10 shadow-2xl text-center"
         >
           <div className="w-20 h-20 bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
-            <motion.div
-               animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
-               transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-               className="absolute inset-0 rounded-full bg-purple-500/20 blur-md"
-            />
             <Inbox size={40} className="text-purple-400 relative z-10" />
           </div>
           <h2 className="text-3xl font-black mb-4 tracking-tight">Check Your Email</h2>
-          <p className="text-gray-400 mb-2 text-sm leading-relaxed">
-            We've sent a verification link to <span className="text-white font-bold">{pendingUserEmail}</span>.
+          <p className="text-gray-300 mb-2 text-sm leading-relaxed">
+            We sent a verification link to <span className="text-white font-bold">{pendingUserEmail}</span>.
           </p>
-          <p className="text-gray-500 mb-8 text-xs leading-relaxed">
-            Click the link in the email, then tap the button below. We'll check automatically every few seconds.
+          <p className="text-gray-400 mb-6 text-xs leading-relaxed">
+            Open the link in your email, then click the button below to enter Mission Control.
           </p>
+
+          {error && (
+            <div className="mb-4 p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs rounded-xl text-left flex items-start gap-2.5">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-400" />
+              <span>{error}</span>
+            </div>
+          )}
 
           {isLoading && (
             <div className="mb-4 p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center gap-2 text-xs text-purple-300">
               <Loader2 size={14} className="animate-spin" />
-              <span className="font-bold">Waiting for verification…</span>
+              <span className="font-bold">Checking verification status…</span>
             </div>
           )}
 
           <div className="space-y-3">
             <button
-              onClick={simulateVerification}
+              type="button"
+              onClick={checkVerificationStatus}
               disabled={isLoading}
               className="w-full bg-white text-black font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all hover:bg-gray-200 active:scale-[0.98] disabled:opacity-50 shadow-xl"
             >
               {isLoading ? <Loader2 size={20} className="animate-spin" /> : 'I have verified my email'}
             </button>
             <button
+              type="button"
               onClick={resendVerificationEmail}
-              disabled={isLoading || !canResend}
-              className="w-full text-gray-400 hover:text-white text-xs font-bold uppercase tracking-widest py-2 transition-colors disabled:opacity-30"
+              disabled={isLoading || resendCooldown > 0}
+              className="w-full text-gray-300 hover:text-white text-xs font-bold uppercase tracking-widest py-2 transition-colors disabled:opacity-40"
             >
-              {canResend ? 'Resend verification email' : 'Resend available in 60s'}
+              {resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : 'Resend verification email'}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await signOut(auth);
+                } catch {
+                  // ignore
+                }
+                setError(null);
+                setAuthState('login');
+              }}
+              className="w-full text-gray-500 hover:text-gray-300 text-xs font-semibold py-1.5 transition-colors"
+            >
+              Use a different email
             </button>
           </div>
         </motion.div>
@@ -597,27 +481,29 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
 
   if (authState === 'verified_success') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-space-auth relative overflow-hidden text-white">
-        {/* <div className="absolute inset-0 bg-[#050510]/60 backdrop-blur-[2px]" /> */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(16,185,129,0.15),transparent_50%)]" />
-        <motion.div 
+      <div
+        className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden text-white"
+        style={{
+          backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.8), rgba(5, 5, 10, 0.85)), url(${astronautBackground})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundColor: '#050510',
+        }}
+      >
+        <motion.div
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-10 border border-white/10 shadow-2xl text-center"
         >
           <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
-            <motion.div
-               animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
-               transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-               className="absolute inset-0 rounded-full bg-emerald-500/20 blur-md"
-            />
             <CheckCircle2 size={40} className="text-emerald-400 relative z-10" />
           </div>
           <h2 className="text-3xl font-black mb-4 tracking-tight">Account Verified!</h2>
-          <p className="text-gray-400 mb-10 text-sm leading-relaxed">
-            Your account is now fully active. You're ready to start your funding journey.
+          <p className="text-gray-300 mb-10 text-sm leading-relaxed">
+            Your email is verified and your StacFund workspace is ready.
           </p>
-          <button 
+          <button
+            type="button"
             onClick={proceedToDashboard}
             className="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(16,185,129,0.3)] active:scale-[0.98]"
           >
@@ -629,122 +515,197 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden text-white" 
-      style={{ backgroundImage: "linear-gradient(rgba(5, 5, 10, 0.75), rgba(5, 5, 10, 0.75)), url('/assets/images/astronaut-bg.png')", backgroundSize: 'cover', backgroundPosition: 'center', backgroundColor: '#050510' }}>
-      {/* Cinematic Background */}
-      <div className="absolute inset-0 z-0">
-      </div>
-
+    <div
+      className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden text-white"
+      style={{
+        backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.78), rgba(5, 5, 10, 0.82)), url(${astronautBackground})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundColor: '#050510',
+      }}
+    >
       <div className="w-full max-w-md relative z-10 flex flex-col items-center">
-        {/* Header Section */}
-        <motion.div 
+        {/* Header Logo */}
+        <motion.div
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="flex items-center gap-3 mb-8 cursor-pointer group" 
+          className="flex items-center gap-3 mb-8 cursor-pointer group"
           onClick={onBack}
         >
-          <motion.div whileHover={{ rotate: 90 }} transition={{ duration: 0.3 }}>
-            <StacFundLogo size={36} />
-          </motion.div>
+          <StacFundLogo size={38} />
           <div>
             <h1 className="text-2xl font-black tracking-tighter text-white">StacFund</h1>
           </div>
         </motion.div>
 
-        <motion.div 
+        <motion.div
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, type: 'spring', bounce: 0.4 }}
+          transition={{ duration: 0.4 }}
           className="w-full glass-panel rounded-[2rem] p-8 sm:p-10 border border-white/10 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] bg-white/[0.02]"
         >
           <div className="mb-8 text-center">
             <h2 className="text-3xl font-black mb-2 text-white tracking-tight">
-              {authState === 'login' ? 'Welcome Back' : 'Create Account'}
+              {authState === 'login'
+                ? 'Welcome Back'
+                : authState === 'signup'
+                  ? 'Create Account'
+                  : 'Reset Password'}
             </h2>
             <p className="text-gray-400 text-sm font-medium">
-              {authState === 'login' 
-                ? 'Log in to manage your funding progress' 
-                : 'Join a community of growing businesses'}
+              {authState === 'login'
+                ? 'Log in to manage your funding applications'
+                : authState === 'signup'
+                  ? 'Start free on Cadet — upgrade anytime'
+                  : 'Enter your email to receive a password reset link'}
             </p>
           </div>
 
           {error && (
-            <motion.div 
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-6 p-4 bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-black uppercase tracking-wider rounded-xl flex items-center gap-3"
-            >
-              <AlertTriangle size={16} className="shrink-0" />
+            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/25 text-red-300 text-xs font-semibold rounded-xl flex items-start gap-3">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-400" />
               <span>{error}</span>
-            </motion.div>
+            </div>
           )}
 
-          <form onSubmit={authState === 'login' ? handleLogin : handleSignup} className="space-y-4">
-            {authState === 'signup' && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="space-y-2">
-                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Business Name</label>
+          {infoMessage && (
+            <div className="mb-6 p-4 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200 text-xs font-semibold rounded-xl flex items-start gap-3">
+              <CheckCircle2 size={16} className="shrink-0 mt-0.5 text-emerald-400" />
+              <span>{infoMessage}</span>
+            </div>
+          )}
+
+          {authState === 'forgot_password' ? (
+            <form onSubmit={handlePasswordReset} className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                  Account Email Address
+                </label>
                 <div className="relative group">
-                  <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
-                  <input 
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                  <input
                     required
-                    type="text" 
-                    name="businessName"
-                    id="businessName"
-                    autoComplete="org"
-                    placeholder="e.g., Tech Solutions" 
-                    value={formData.businessName}
-                    onChange={(e) => setFormData({...formData, businessName: e.target.value})}
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    placeholder="name@company.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
                   />
-                  <div className="absolute inset-0 rounded-xl pointer-events-none border border-transparent group-focus-within:border-purple-500/30 group-focus-within:shadow-[0_0_15px_rgba(168,85,247,0.15)] transition-all" />
                 </div>
-              </motion.div>
-            )}
-
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Email Address</label>
-              <div className="relative group">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
-                <input 
-                  required
-                  type="email" 
-                  name="email"
-                  id="email"
-                  autoComplete="email"
-                  placeholder="name@company.com" 
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
-                />
-                <div className="absolute inset-0 rounded-xl pointer-events-none border border-transparent group-focus-within:border-purple-500/30 group-focus-within:shadow-[0_0_15px_rgba(168,85,247,0.15)] transition-all" />
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Password</label>
-              </div>
-              <div className="relative group">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
-                <input 
-                  required
-                  type="password" 
-                  name="password"
-                  id="password"
-                  autoComplete={authState === 'signup' ? 'new-password' : 'current-password'}
-                  placeholder="••••••••" 
-                  value={formData.password}
-                  onChange={(e) => setFormData({...formData, password: e.target.value})}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
-                />
-                <div className="absolute inset-0 rounded-xl pointer-events-none border border-transparent group-focus-within:border-purple-500/30 group-focus-within:shadow-[0_0_15px_rgba(168,85,247,0.15)] transition-all" />
-              </div>
-            </div>
+              <button
+                disabled={isLoading}
+                type="submit"
+                className="mt-4 w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-60"
+              >
+                {isLoading ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : (
+                  <>
+                    <KeyRound size={18} />
+                    <span>Send Reset Link</span>
+                  </>
+                )}
+              </button>
 
-            {authState === 'signup' && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="flex items-start gap-3 mt-4 mb-2">
-                 <div className="relative flex items-center mt-0.5">
-                    <input 
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthState('login');
+                  setError(null);
+                  setInfoMessage(null);
+                }}
+                className="w-full text-center text-xs font-bold text-gray-400 hover:text-white py-2 transition-colors"
+              >
+                Back to Log In
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={authState === 'login' ? handleLogin : handleSignup} className="space-y-4">
+              {authState === 'signup' && (
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                    Business Name
+                  </label>
+                  <div className="relative group">
+                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                    <input
+                      required
+                      type="text"
+                      name="businessName"
+                      id="businessName"
+                      autoComplete="org"
+                      placeholder="e.g., Lerato Logistics (Pty) Ltd"
+                      value={formData.businessName}
+                      onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
+                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                  Email Address
+                </label>
+                <div className="relative group">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                  <input
+                    required
+                    type="email"
+                    name="email"
+                    id="email"
+                    autoComplete="email"
+                    placeholder="name@company.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                    Password
+                  </label>
+                  {authState === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthState('forgot_password');
+                        setError(null);
+                        setInfoMessage(null);
+                      }}
+                      className="text-[11px] font-bold text-purple-400 hover:text-purple-300 transition-colors"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                  <input
+                    required
+                    type="password"
+                    name="password"
+                    id="password"
+                    autoComplete={authState === 'signup' ? 'new-password' : 'current-password'}
+                    placeholder="••••••••"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
+                  />
+                </div>
+              </div>
+
+              {authState === 'signup' && (
+                <div className="flex items-start gap-3 mt-4 mb-2">
+                  <div className="relative flex items-center mt-0.5">
+                    <input
                       type="checkbox"
                       id="terms"
                       checked={acceptedTerms}
@@ -752,94 +713,161 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
                       className="peer h-4 w-4 cursor-pointer appearance-none rounded-md border border-white/20 bg-black/40 checked:bg-purple-600 checked:border-purple-500 transition-all"
                     />
                     <ShieldCheck className="pointer-events-none absolute left-[1px] top-[1px] opacity-0 peer-checked:opacity-100 text-white" size={14} />
-                 </div>
-                 <label htmlFor="terms" className="text-xs text-gray-400 cursor-pointer select-none leading-relaxed">
-                    I agree to the <span className="text-white hover:text-purple-400 transition-colors">Terms of Service</span> and <span className="text-white hover:text-purple-400 transition-colors">Privacy Policy</span>.
-                 </label>
-              </motion.div>
-            )}
+                  </div>
+                  <label htmlFor="terms" className="text-xs text-gray-400 select-none leading-relaxed">
+                    I agree to the{' '}
+                    <button
+                      type="button"
+                      onClick={() => setLegalModal('terms')}
+                      className="text-white underline hover:text-purple-400 transition-colors"
+                    >
+                      Terms of Service
+                    </button>{' '}
+                    and{' '}
+                    <button
+                      type="button"
+                      onClick={() => setLegalModal('privacy')}
+                      className="text-white underline hover:text-purple-400 transition-colors"
+                    >
+                      Privacy Policy
+                    </button>
+                    .
+                  </label>
+                </div>
+              )}
 
-            <button 
-              disabled={isLoading}
-              type="submit"
-              className="mt-6 w-full relative bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)] active:scale-[0.98] disabled:opacity-70 group overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-[150%] animate-[shimmer_3s_infinite] transition-all" />
-              {isLoading && authState !== 'login' && authState !== 'signup' ? (
-                <Loader2 size={20} className="animate-spin" />
+              <button
+                disabled={isLoading}
+                type="submit"
+                className="mt-6 w-full relative bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)] active:scale-[0.98] disabled:opacity-70 group overflow-hidden"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 size={20} className="animate-spin" />
+                    <span>{authState === 'login' ? 'Signing In…' : 'Creating Account…'}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="relative z-10">{authState === 'login' ? 'Log In' : 'Create Free Account'}</span>
+                    <ArrowRight size={18} className="relative z-10 group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
+              </button>
+
+              <div className="relative flex items-center py-4">
+                <div className="flex-grow border-t border-white/10"></div>
+                <span className="flex-shrink-0 mx-4 text-gray-500 text-[10px] font-bold uppercase tracking-widest">Or</span>
+                <div className="flex-grow border-t border-white/10"></div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={isLoading}
+                className="w-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-3 transition-all active:scale-[0.98] disabled:opacity-70"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                  <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                </svg>
+                <span className="text-sm">Continue with Google</span>
+              </button>
+            </form>
+          )}
+
+          {authState !== 'forgot_password' && (
+            <div className="mt-8 text-center bg-white/[0.02] -mx-8 sm:-mx-10 -mb-8 sm:-mb-10 p-6 border-t border-white/5 rounded-b-[2rem]">
+              <p className="text-sm text-gray-400">
+                {authState === 'login' ? 'New to StacFund?' : 'Already have an account?'}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthState(authState === 'login' ? 'signup' : 'login');
+                    setError(null);
+                    setInfoMessage(null);
+                  }}
+                  className="ml-2 text-white font-bold hover:text-purple-400 transition-colors"
+                >
+                  {authState === 'login' ? 'Create Account' : 'Log In'}
+                </button>
+              </p>
+            </div>
+          )}
+        </motion.div>
+
+        <button
+          type="button"
+          onClick={onBack}
+          className="mt-8 py-2 px-6 rounded-full font-black text-[10px] uppercase tracking-[0.2em] text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+        >
+          Return Home
+        </button>
+      </div>
+
+      {/* Terms of Service & Privacy Policy Dialog */}
+      {legalModal && (
+        <div
+          className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+          onClick={() => setLegalModal(null)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[80vh] flex flex-col rounded-3xl bg-[#0a0a1a] border border-white/15 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 border-b border-white/10 flex items-center justify-between">
+              <h3 className="text-lg font-black text-white">
+                {legalModal === 'terms' ? 'StacFund Terms of Service' : 'StacFund Privacy Policy (POPIA)'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                aria-label="Close legal dialog"
+                className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto custom-scrollbar space-y-4 text-xs text-gray-300 leading-relaxed">
+              {legalModal === 'terms' ? (
+                <>
+                  <p>
+                    StacFund provides South African SMME funding discovery, compliance tracking, and AI-assisted document preparation tools. StacFund is not a bank, registered credit provider, or government funding agency, and does not guarantee funding approval.
+                  </p>
+                  <p>
+                    You remain responsible for reviewing all AI-drafted business plans, proposals, pitch decks, and financial projections for factual accuracy before submitting them to any funder (including NYDA, SEFA, IDC, NEF, or commercial institutions).
+                  </p>
+                  <p>
+                    Paid subscriptions (Orbital and Constellation) are billed in South African Rand (ZAR) via Paystack. You may cancel or downgrade to Cadet at any time from your Profile Subscription settings.
+                  </p>
+                </>
               ) : (
                 <>
-                  <span className="relative z-10">{authState === 'login' ? 'Log In' : 'Join StacFund'}</span> 
-                  <ArrowRight size={18} className="relative z-10 group-hover:translate-x-1 transition-transform" />
+                  <p>
+                    StacFund processes your business profile, director information, and uploaded compliance documents strictly to deliver funding matching, readiness scoring, and document generation in alignment with South Africa&apos;s Protection of Personal Information Act (POPIA).
+                  </p>
+                  <p>
+                    Your uploaded vault documents and saved drafts are scoped privately to your authenticated account. Payment card details are handled directly by Paystack and are never stored on StacFund servers.
+                  </p>
+                  <p>
+                    You may delete uploaded documents, funding needs, or saved drafts from your account at any time.
+                  </p>
                 </>
               )}
-            </button>
-
-            <div className="relative flex items-center py-4">
-              <div className="flex-grow border-t border-white/10"></div>
-              <span className="flex-shrink-0 mx-4 text-gray-500 text-[10px] font-bold uppercase tracking-widest">Or</span>
-              <div className="flex-grow border-t border-white/10"></div>
             </div>
-
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={isLoading}
-              className="w-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-3 transition-all active:scale-[0.98] disabled:opacity-70 relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-              <svg className="w-5 h-5 relative z-10" viewBox="0 0 24 24">
-                <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
-              <span className="relative z-10 text-sm">Continue with Google</span>
-            </button>
-
-            {/* QUICK DEMO BUTTON - Now using Firestore */}
-            {authState === 'login' && (
-               <div className="pt-2 mt-4 text-center">
-                 <button 
-                   type="button"
-                   onClick={handleQuickDemo}
-                   disabled={isLoading}
-                   className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-emerald-400 hover:text-emerald-300 transition-colors py-2 px-4 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 group"
-                 >
-                   {isLoading ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} className="group-hover:scale-110 transition-transform" />}
-                   Quick Demo (Cloud DB)
-                 </button>
-               </div>
-            )}
-          </form>
-
-          <div className="mt-8 text-center bg-white/[0.02] -mx-8 sm:-mx-10 -mb-8 sm:-mb-10 p-6 border-t border-white/5 rounded-b-[2rem]">
-            <p className="text-sm text-gray-400">
-              {authState === 'login' ? "New to StacFund?" : "Already have an account?"}
-              <button 
-                onClick={() => {
-                  setAuthState(authState === 'login' ? 'signup' : 'login');
-                  setError(null);
-                }}
-                className="ml-2 text-white font-bold hover:text-purple-400 transition-colors"
+            <div className="p-5 border-t border-white/10 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                className="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs uppercase tracking-wider transition-colors"
               >
-                {authState === 'login' ? 'Create Account' : 'Log In'}
+                Close
               </button>
-            </p>
+            </div>
           </div>
-        </motion.div>
-        
-        <motion.button 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          onClick={onBack}
-          className="mt-8 relative group py-2 px-6 overflow-hidden rounded-full font-black text-[10px] uppercase tracking-[0.2em] text-gray-500 hover:text-white transition-colors"
-        >
-          <span className="relative z-10">Return Home</span>
-          <div className="absolute inset-0 bg-white/5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-        </motion.button>
-      </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,20 +1,21 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Search, Globe, DollarSign, Users, Clock, CheckCircle2, Sparkles, Loader2, ExternalLink, ArrowRight, X, Calendar, Info, RefreshCw, Database, Lock, Briefcase, Bell, Target, FileCheck, ShieldCheck, Server, Mic, AlertCircle } from 'lucide-react';
-import { collection, addDoc, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
+import { Search, Globe, Clock, CheckCircle2, Sparkles, X, Calendar, Info, Database, Lock, Target, FileCheck, ShieldCheck, Server, Mic, AlertCircle, Heart } from 'lucide-react';
+import { collection, addDoc, getDocs, query, where, doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../services/firebase';
-import { loadOpportunities } from '../services/opportunitiesStore';
+import { loadOpportunities, getBuiltinOpportunities, getCachedOpportunities } from '../services/opportunitiesStore';
 import { FundingType, User, ApplicationStatus, FundingOpportunityDb, UserBusinessProfile } from '../types';
 import FundingCard from '../components/FundingCard';
 import ApplicationWorkflow from '../components/ApplicationWorkflow';
-import { calculateMatch, getMatchMeOpportunities, getApplyReadyOpportunities } from '../services/matchingEngine';
+import { getMatchMeOpportunities, getApplyReadyOpportunities } from '../services/matchingEngine';
 import { evaluateEligibility } from '../services/eligibilityEngine';
 import { useSpeechRecognition } from '../utils/useSpeechRecognition';
 
 interface FundingExplorerProps {
   user: User | null;
+  initialSearchQuery?: string;
   activeOpportunityId?: string | null;
   resumeOpportunityId?: string | null;
-  fallbackOpportunity?: any | null;
+  fallbackOpportunity?: FundingOpportunityDb | null;
   onGoToDashboard: () => void;
   onSetActiveOpportunity: (id: string | null) => void;
   onClearResumeOpportunity: () => void;
@@ -22,21 +23,38 @@ interface FundingExplorerProps {
   onLogin: () => void;
 }
 
-const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportunityId, resumeOpportunityId, fallbackOpportunity, onGoToDashboard, onSetActiveOpportunity, onClearResumeOpportunity, onUpgrade, onLogin }) => {
-  const [mode, setMode] = useState<'DISCOVER' | 'TIMELINE' | 'MATCH_ME' | 'APPLY_READY'>('DISCOVER');
-  const [searchQueryInput, setSearchQueryInput] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+const FundingExplorer: React.FC<FundingExplorerProps> = ({
+  user,
+  initialSearchQuery = '',
+  activeOpportunityId,
+  resumeOpportunityId,
+  fallbackOpportunity,
+  onGoToDashboard,
+  onSetActiveOpportunity,
+  onClearResumeOpportunity,
+  onUpgrade,
+  onLogin,
+}) => {
+  const [mode, setMode] = useState<'DISCOVER' | 'TIMELINE' | 'MATCH_ME' | 'APPLY_READY' | 'SAVED'>('DISCOVER');
+  const [searchQueryInput, setSearchQueryInput] = useState(initialSearchQuery);
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
+  const [savedOpportunityIds, setSavedOpportunityIds] = useState<string[]>([]);
   const [showToast, setShowToast] = useState<{show: boolean, message: string, type: 'success' | 'info' | 'error'}>({ show: false, message: '', type: 'success' });
   const [selectedOpp, setSelectedOpp] = useState<FundingOpportunityDb | null>(null);
   const [workflowOpp, setWorkflowOpp] = useState<FundingOpportunityDb | null>(null);
   const toastTimer = useRef<NodeJS.Timeout | null>(null);
   
-  // The Encyclopedia State
-  const [opportunities, setOpportunities] = useState<FundingOpportunityDb[]>([]);
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
-
-  // Profile data for Match Engine
+  const [opportunities, setOpportunities] = useState<FundingOpportunityDb[]>(
+    () => getCachedOpportunities() ?? getBuiltinOpportunities()
+  );
   const [userProfile, setUserProfile] = useState<UserBusinessProfile | null>(null);
+
+  useEffect(() => {
+    if (initialSearchQuery !== undefined) {
+      setSearchQueryInput(initialSearchQuery);
+      setSearchQuery(initialSearchQuery);
+    }
+  }, [initialSearchQuery]);
 
   const triggerToast = useCallback((message: string, type: 'success' | 'info' | 'error' = 'info') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -86,43 +104,82 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
 
   useEffect(() => {
     const fetchProfile = async () => {
-      if (!user) return;
+      if (!user) {
+        setSavedOpportunityIds([]);
+        setUserProfile(null);
+        return;
+      }
       try {
         const userDocRef = doc(db, 'users', user.id);
         const userDoc = await getDoc(userDocRef);
-        if (userDoc.exists() && userDoc.data().profile) {
+        if (userDoc.exists()) {
           const data = userDoc.data();
-          const p = data.profile;
-          const owner = data.ownerInfo || {};
-          // Pull the user's province if the profile form has captured one (it's
-          // optional; defaults to 'National' so nationwide opportunities stay
-          // eligible). Same for age — ownerInfo.age is a string in the form.
-          const province = (p.province || p.location || '').toString().trim();
-          const ageNum = Number(owner.age);
-          const age = Number.isFinite(ageNum) && ageNum > 0 ? ageNum : 0;
-          setUserProfile({
-            user_id: user.id,
-            business_status: p.registered === 'Yes' ? 'REGISTERED' : 'CONCEPT',
-            entity_type: p.type || p.entity_type || 'PTY_LTD',
-            industry: p.sector || p.industry || 'Technology',
-            location: province || 'National',
-            revenue_band: (p.revenue_band || p.revenue || 'PRE_REVENUE').toString().toUpperCase().replace(/\s+/g, '_'),
-            staff_count: Number(p.employees || p.staff_count || 1) || 1,
-            has_bank_account: Boolean(p.has_bank_account ?? true),
-            has_sars_tax: Boolean(p.has_sars_tax ?? true),
-            has_cipc_registration: p.registered === 'Yes' || Boolean(p.has_cipc_registration),
-            age,
-            documents_ready: Array.isArray(p.documents_ready) && p.documents_ready.length
-              ? p.documents_ready
-              : ['CIPC', 'TAX_CLEARANCE', 'ID', 'BANK_STATEMENT']
-          });
+          if (Array.isArray(data.savedOpportunities)) {
+            setSavedOpportunityIds(data.savedOpportunities as string[]);
+          }
+          if (data.profile) {
+            const p = data.profile;
+            const owner = data.ownerInfo || {};
+            const province = (p.province || p.location || '').toString().trim();
+            const ageNum = Number(owner.age);
+            const age = Number.isFinite(ageNum) && ageNum > 0 ? ageNum : 0;
+            const hasCipc = p.registered === 'Yes' || Boolean(p.hasCipcRegistration || p.has_cipc_registration || p.registration);
+            const hasBank = Boolean(p.hasBankAccount ?? p.has_bank_account ?? true);
+            const hasTax = Boolean(p.hasSarsTax ?? p.has_sars_tax ?? false);
+            const docsReady: string[] = [];
+            if (hasCipc) docsReady.push('CIPC');
+            if (hasTax) docsReady.push('TAX_CLEARANCE');
+            if (p.hasIdDocs) docsReady.push('ID');
+            if (hasBank) docsReady.push('BANK_STATEMENT');
+
+            setUserProfile({
+              user_id: user.id,
+              business_status: hasCipc ? 'REGISTERED' : (p.stage || 'CONCEPT').toString().toUpperCase(),
+              entity_type: p.type || p.entity_type || 'PTY_LTD',
+              industry: p.sector || p.industry || 'Technology',
+              location: province || 'National',
+              revenue_band: (p.revenue_band || p.revenue || 'PRE_REVENUE').toString().toUpperCase().replace(/\s+/g, '_'),
+              staff_count: Number(p.employees || p.staff_count || 1) || 1,
+              has_bank_account: hasBank,
+              has_sars_tax: hasTax,
+              has_cipc_registration: hasCipc,
+              age,
+              documents_ready: Array.isArray(p.documents_ready) && p.documents_ready.length
+                ? p.documents_ready
+                : docsReady.length > 0
+                  ? docsReady
+                  : ['CIPC', 'TAX_CLEARANCE', 'ID', 'BANK_STATEMENT']
+            });
+          }
         }
       } catch (e) {
-         console.error('Error fetching profile data', e);
+        console.error('Error fetching profile data', e);
       }
     };
     fetchProfile();
   }, [user?.id]);
+
+  const handleToggleSave = useCallback(async (opportunityId: string) => {
+    if (!user) {
+      triggerToast('Sign in to save funding opportunities to your shortlist.', 'info');
+      onLogin();
+      return;
+    }
+    const alreadySaved = savedOpportunityIds.includes(opportunityId);
+    const updated = alreadySaved
+      ? savedOpportunityIds.filter((id) => id !== opportunityId)
+      : [...savedOpportunityIds, opportunityId];
+
+    setSavedOpportunityIds(updated);
+    try {
+      await setDoc(doc(db, 'users', user.id), { savedOpportunities: updated }, { merge: true });
+      triggerToast(alreadySaved ? 'Removed from saved opportunities.' : 'Saved to your funding shortlist!', 'success');
+    } catch (err) {
+      console.error('Failed to save opportunity:', err);
+      setSavedOpportunityIds(savedOpportunityIds);
+      triggerToast('Could not update saved shortlist. Please try again.', 'error');
+    }
+  }, [user, savedOpportunityIds, onLogin, triggerToast]);
 
   // Initialize Data from Firestore + built-in fallback (admin-published records replace the built-in entries).
   useEffect(() => {
@@ -186,16 +243,11 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
     const handleInvalidate = () => fetchOpportunities();
     window.addEventListener('stacfund_opportunities_invalidated', handleInvalidate);
 
-    const storedTime = localStorage.getItem('stacfund_last_scan');
-    if (storedTime) {
-      setLastUpdated(storedTime);
-    }
-
     return () => {
       cancelled = true;
       window.removeEventListener('stacfund_opportunities_invalidated', handleInvalidate);
     };
-  }, [activeOpportunityId, resumeOpportunityId, fallbackOpportunity?.id]);
+  }, [activeOpportunityId, resumeOpportunityId, fallbackOpportunity]);
 
   // Compute what to display based on mode
   const displayOpportunities = useMemo(() => {
@@ -215,11 +267,14 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
                sectorMatch;
      });
 
-     // DISCOVER / TIMELINE: include the hard-rule verdict on each card so the
-     // user can see why something does or does not work for them — but never
-     // exclude an opportunity just because it failed a rule (DISCOVER is the
-     // "browse everything" view).
-     if (mode === 'DISCOVER' || mode === 'TIMELINE') {
+     if (mode === 'SAVED') {
+        const savedFiltered = filtered.filter((item) => savedOpportunityIds.includes(item.opportunity_id));
+        if (!userProfile) return savedFiltered.map(item => ({ item }));
+        return savedFiltered.map(item => {
+          const hardRules = evaluateEligibility(userProfile, item);
+          return { item, hardRules, reason: undefined as string | undefined };
+        });
+     } else if (mode === 'DISCOVER' || mode === 'TIMELINE') {
         if (!userProfile) return filtered.map(item => ({ item }));
         return filtered.map(item => {
           const hardRules = evaluateEligibility(userProfile, item);
@@ -239,7 +294,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
         }
      }
      return [];
-  }, [opportunities, searchQuery, mode, userProfile]);
+  }, [opportunities, searchQuery, mode, userProfile, savedOpportunityIds]);
 
   const handleStartApplication = React.useCallback(async (opportunityId: string) => {
     if (!user) {
@@ -340,6 +395,13 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
          </button>
          <button onClick={() => { if(!user) onLogin(); else setMode('APPLY_READY'); }} className={`px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-wider flex items-center gap-2 transition-all ${mode === 'APPLY_READY' ? 'bg-emerald-500 text-white shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>
            <FileCheck size={18} /> Apply Ready
+           {!user && <Lock size={12} className="ml-1" />}
+         </button>
+         <button onClick={() => { if(!user) onLogin(); else setMode('SAVED'); }} className={`px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-wider flex items-center gap-2 transition-all ${mode === 'SAVED' ? 'bg-rose-500 text-white shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>
+           <Heart size={18} fill={mode === 'SAVED' ? 'currentColor' : 'none'} /> Saved
+           {user && savedOpportunityIds.length > 0 && (
+             <span className="text-[11px] bg-black/30 px-2 py-0.5 rounded-full">{savedOpportunityIds.length}</span>
+           )}
            {!user && <Lock size={12} className="ml-1" />}
          </button>
       </div>
@@ -521,13 +583,15 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
           <div>
             <h3 className="text-2xl font-black mb-6 text-cyan-400 flex items-center gap-2"><Clock /> Upcoming / Prepare Now</h3>
             <div className="grid grid-cols-1 gap-6">
-              {displayOpportunities.filter(o => o.item.status === 'UPCOMING').map((res, i) => (
+              {displayOpportunities.filter(o => o.item.status === 'UPCOMING').map((res) => (
                 <FundingCard 
                   key={res.item.opportunity_id}
                   opportunity={res.item} 
                   matchScore={res.score}
                   eligibilityReport={res.hardRules}
                   matchReason={res.reason}
+                  isSaved={savedOpportunityIds.includes(res.item.opportunity_id)}
+                  onToggleSave={handleToggleSave}
                   onViewDetails={handleViewDetails}
                   onStartApplication={handleStartApplication}
                   onDownloadForm={handleDownloadForm}
@@ -542,13 +606,15 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
           <div>
             <h3 className="text-2xl font-black mb-6 text-emerald-400 flex items-center gap-2"><Calendar /> Currently Open</h3>
             <div className="grid grid-cols-1 gap-6">
-              {displayOpportunities.filter(o => o.item.status === 'OPEN').map((res, i) => (
+              {displayOpportunities.filter(o => o.item.status === 'OPEN').map((res) => (
                 <FundingCard 
                   key={res.item.opportunity_id}
                   opportunity={res.item} 
                   matchScore={res.score}
                   eligibilityReport={res.hardRules}
                   matchReason={res.reason}
+                  isSaved={savedOpportunityIds.includes(res.item.opportunity_id)}
+                  onToggleSave={handleToggleSave}
                   onViewDetails={handleViewDetails}
                   onStartApplication={handleStartApplication}
                   onDownloadForm={handleDownloadForm}
@@ -563,13 +629,15 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
           <div>
             <h3 className="text-2xl font-black mb-6 text-gray-500 flex items-center gap-2"><Lock /> Past Opportunities</h3>
             <div className="grid grid-cols-1 gap-6 opacity-70">
-              {displayOpportunities.filter(o => o.item.status === 'CLOSED').map((res, i) => (
+              {displayOpportunities.filter(o => o.item.status === 'CLOSED').map((res) => (
                 <FundingCard 
                   key={res.item.opportunity_id}
                   opportunity={res.item} 
                   matchScore={res.score}
                   eligibilityReport={res.hardRules}
                   matchReason={res.reason}
+                  isSaved={savedOpportunityIds.includes(res.item.opportunity_id)}
+                  onToggleSave={handleToggleSave}
                   onViewDetails={handleViewDetails}
                   onStartApplication={handleStartApplication}
                   onDownloadForm={handleDownloadForm}
@@ -591,6 +659,8 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
                 matchScore={res.score}
                 eligibilityReport={res.hardRules}
                 matchReason={res.reason}
+                isSaved={savedOpportunityIds.includes(res.item.opportunity_id)}
+                onToggleSave={handleToggleSave}
                 onViewDetails={handleViewDetails}
                 onStartApplication={handleStartApplication}
                 onDownloadForm={handleDownloadForm}

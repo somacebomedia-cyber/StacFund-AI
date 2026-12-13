@@ -16,6 +16,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Inbox, Loader2, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { auth } from '../services/firebase';
 import type { DraftWithId, ExtractedOpportunity, FundingThreshold, User } from '../types';
+import { showConfirm } from './FeedbackProvider';
 
 interface WhatsAppIngestionProps {
   user: User | null;
@@ -334,7 +335,13 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
 
   const reject = async () => {
     if (!selected) return;
-    if (!window.confirm('Reject this record? It will be removed from the queue.')) return;
+    const confirmed = await showConfirm({
+      title: 'Reject this opportunity?',
+      message: 'This record will be removed from the review queue.',
+      confirmLabel: 'Reject',
+      destructive: true,
+    });
+    if (!confirmed) return;
     setBusy('reject');
     setNotice(null);
     try {

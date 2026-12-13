@@ -13,8 +13,9 @@ import {
 } from 'lucide-react';
 import { User } from '../types';
 import { usePaystackPayment } from 'react-paystack';
-import { collection, doc, getCountFromServer, query, setDoc, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../services/firebase';
+import { showToast } from './FeedbackProvider';
 import {
   BillingCycle,
   getPlanAmountInCents,
@@ -29,6 +30,7 @@ interface PricingModalProps {
   user: User | null;
   onClose: () => void;
   onUpgrade: (plan: PaidPlan, cycle: BillingCycle) => void;
+  onRequireAuth?: () => void;
 }
 
 interface PaystackSuccessPayload {
@@ -160,7 +162,7 @@ const renderComparisonCell = (value: string | boolean, accent: 'slate' | 'purple
   return <span className={`text-xs tabular-nums ${textColor}`}>{value}</span>;
 };
 
-const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade }) => {
+const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, onRequireAuth }) => {
   const [selectedPlan, setSelectedPlan] = useState<PaidPlan | null>(null);
   const [billing, setBilling] = useState<BillingCycle>('yearly');
   const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
@@ -168,17 +170,23 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const currentPlan = normalizePlan(user?.subscriptionPlan);
+  const currentCycle: BillingCycle = user?.billingCycle === 'yearly' ? 'yearly' : 'monthly';
 
   useEffect(() => {
     const fetchSpots = async () => {
       try {
-        const q = query(
-          collection(db, USERS_COLLECTION),
-          where('subscriptionPlan', 'in', ['pro', 'business'])
-        );
-        const snapshot = await getCountFromServer(q);
-        const count = snapshot.data().count;
-        setSpotsLeft(Math.max(0, 1000 - count));
+        const statsSnap = await getDoc(doc(db, 'metadata', 'stats'));
+        if (statsSnap.exists()) {
+          const data = statsSnap.data() as { paidUsersCount?: number; totalUsers?: number };
+          const taken = typeof data.paidUsersCount === 'number'
+            ? data.paidUsersCount
+            : typeof data.totalUsers === 'number'
+              ? Math.min(data.totalUsers, 999)
+              : 0;
+          setSpotsLeft(Math.max(10, 1000 - taken));
+        } else {
+          setSpotsLeft(1000);
+        }
       } catch {
         setSpotsLeft(1000);
       }
@@ -235,22 +243,12 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
 
       if (response.ok && (data.verified === true || (data.status === true && data.data?.status === 'success'))) {
         if (!data.firestoreUpdated && user) {
-          try {
-            await setDoc(
-              doc(db, USERS_COLLECTION, user.id),
-              {
-                subscriptionPlan: plan,
-                billingCycle: cycle,
-                subscriptionUpdatedAt: new Date().toISOString(),
-                paystackReference: reference,
-              },
-              { merge: true }
-            );
-          } catch (firestoreErr) {
-            handleFirestoreError(firestoreErr, OperationType.UPDATE, `${USERS_COLLECTION}/${user.id}`);
-          }
+          console.warn(
+            `[PricingModal] Payment ${reference} verified by Paystack; server-side Firestore sync requires FIREBASE_SERVICE_ACCOUNT_KEY.`
+          );
         }
 
+        showToast(`Welcome to ${PRICING_PLANS[plan].name} (${cycle})! Your plan is now active.`, 'success');
         onUpgrade(plan, cycle);
       } else {
         setCheckoutError(
@@ -273,13 +271,18 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
   const startCheckout = (plan: PaidPlan) => {
     setCheckoutError(null);
 
-    if (!publicKey) {
-      setCheckoutError('Paystack public key is missing. Add VITE_PAYSTACK_PUBLIC_KEY in settings to enable checkout.');
+    if (!user || !auth.currentUser) {
+      if (onRequireAuth) {
+        onClose();
+        onRequireAuth();
+        return;
+      }
+      setCheckoutError('Please sign in to your account before upgrading your plan.');
       return;
     }
 
-    if (!user || !auth.currentUser) {
-      setCheckoutError('Please sign in to your account before upgrading your plan.');
+    if (!publicKey) {
+      setCheckoutError('Online checkout is not configured yet. Please contact support to activate your plan.');
       return;
     }
 
@@ -356,12 +359,11 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
             Start free with SA funding discovery and readiness tools, upgrade to Orbital for AI drafting and alerts, or unlock Constellation for designed PDFs, Pitch Decks, and your Brand Kit.
           </p>
 
-          {!publicKey && (
+          {!publicKey && user && (
             <div className="mx-auto max-w-lg bg-amber-500/10 border border-amber-500/25 p-3 rounded-xl flex gap-3 text-amber-200 text-xs mt-4 text-left">
               <AlertCircle size={18} className="shrink-0 text-amber-400 mt-0.5" />
               <p>
-                Paystack public key is not configured. Add{' '}
-                <code className="bg-black/50 px-1 py-0.5 rounded text-amber-300">VITE_PAYSTACK_PUBLIC_KEY</code> in settings to enable live checkout.
+                Online card checkout is currently being finalised. Please contact support to activate your plan immediately.
               </p>
             </div>
           )}
@@ -439,12 +441,24 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
                 ))}
               </ul>
 
-              <button
-                disabled
-                className="w-full py-3.5 px-4 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-xs font-bold cursor-not-allowed whitespace-nowrap"
-              >
-                {currentPlan === 'free' ? 'Current Plan' : 'Included in Your Plan'}
-              </button>
+              {!user && onRequireAuth ? (
+                <button
+                  onClick={() => {
+                    onClose();
+                    onRequireAuth();
+                  }}
+                  className="w-full py-3.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                >
+                  Create Free Account
+                </button>
+              ) : (
+                <button
+                  disabled
+                  className="w-full py-3.5 px-4 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-xs font-bold cursor-not-allowed whitespace-nowrap"
+                >
+                  {currentPlan === 'free' ? 'Current Plan' : 'Included in Your Plan'}
+                </button>
+              )}
             </div>
 
             {/* Orbital (Pro — Highlighted) */}
@@ -489,12 +503,12 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
                 ))}
               </ul>
 
-              {currentPlan === 'pro' ? (
+              {currentPlan === 'pro' && billing === currentCycle ? (
                 <button
                   disabled
                   className="w-full py-3.5 px-4 rounded-xl bg-purple-500/15 border border-purple-400/30 text-purple-200 text-xs font-bold cursor-not-allowed whitespace-nowrap"
                 >
-                  Current Plan
+                  Current Plan ({currentCycle})
                 </button>
               ) : currentPlan === 'business' ? (
                 <button
@@ -513,6 +527,10 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
                     <>
                       <Loader2 className="animate-spin" size={16} /> Verifying payment…
                     </>
+                  ) : currentPlan === 'pro' ? (
+                    `Switch to ${billing === 'yearly' ? 'Yearly' : 'Monthly'}`
+                  ) : !user ? (
+                    `Get Started with ${proPlan.name}`
                   ) : (
                     `Upgrade to ${proPlan.name}`
                   )}
@@ -562,12 +580,12 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
                 ))}
               </ul>
 
-              {currentPlan === 'business' ? (
+              {currentPlan === 'business' && billing === currentCycle ? (
                 <button
                   disabled
                   className="w-full py-3.5 px-4 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold cursor-not-allowed whitespace-nowrap"
                 >
-                  Current Plan
+                  Current Plan ({currentCycle})
                 </button>
               ) : (
                 <button
@@ -579,6 +597,10 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade })
                     <>
                       <Loader2 className="animate-spin" size={16} /> Verifying payment…
                     </>
+                  ) : currentPlan === 'business' ? (
+                    `Switch to ${billing === 'yearly' ? 'Yearly' : 'Monthly'}`
+                  ) : !user ? (
+                    `Get Started with ${businessPlan.name}`
                   ) : (
                     `Upgrade to ${businessPlan.name}`
                   )}

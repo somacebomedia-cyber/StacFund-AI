@@ -30,6 +30,7 @@ import {
   SlideLayout, CopyFormula, Emotion, SlideRole,
 } from '../utils/outlineStrategies';
 import { regenerateSlide, handleGeminiError } from '../utils/outlineGenerator';
+import { showConfirm, showToast } from './FeedbackProvider';
 
 interface OutlineEditorProps {
   /** Draft outline from the AI (or seeded from a strategy). */
@@ -145,24 +146,26 @@ const OutlineEditor: React.FC<OutlineEditorProps> = ({
       updateSlide(slide.id, updated);
     } catch (e) {
       handleGeminiError(e);
-      alert('Failed to regenerate slide. Please try again.');
+      showToast('Failed to regenerate slide. Please try again.', 'error');
     } finally {
       setRegeneratingId(null);
     }
   };
 
-  const handleStrategySelect = (strategyId: string) => {
+  const handleStrategySelect = async (strategyId: string) => {
     // No-op if re-selecting the strategy that's already active — nothing
     // would change, so don't regenerate or prompt.
     if (strategyId === selectedStrategyId) {
       setShowStrategyPanel(false);
       return;
     }
-    // FIX (2026-07-08): switching strategy re-seeds the outline from scratch
-    // via onStrategyChange, which silently discards whatever's currently in
-    // the slides list — including any manual edits. Confirm first so a
-    // curious click doesn't wipe out real work with no way back.
-    if (!window.confirm('Switching strategy will regenerate the outline and replace your current slides. Continue?')) {
+    const confirmed = await showConfirm({
+      title: 'Switch presentation strategy?',
+      message: 'Switching strategy will regenerate the outline and replace your current slides.',
+      confirmLabel: 'Switch Strategy',
+      destructive: true,
+    });
+    if (!confirmed) {
       return;
     }
     setSelectedStrategyId(strategyId);

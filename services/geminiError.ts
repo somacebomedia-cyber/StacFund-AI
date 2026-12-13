@@ -24,7 +24,7 @@ export function handleGeminiError(error: any) {
     console.warn("Gemini Quota Error caught. Show UI warning.");
     const customEvent = new CustomEvent('gemini_quota_error', {
       detail: {
-        message: error.message || "Your prepayment credits are depleted on AI Studio. Please manage your projects and billing.",
+        message: "AI generation capacity is temporarily busy. Please try again in a moment.",
         raw: error
       }
     });

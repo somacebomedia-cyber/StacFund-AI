@@ -1,9 +1,13 @@
+// components/AILogoGenerator.tsx
 import React, { useState } from 'react';
-import { X, Wand2, Loader2, Download, Image as ImageIcon, Check, RefreshCw } from 'lucide-react';
+import { X, Wand2, Loader2, Download, Image as ImageIcon, Check, FolderPlus } from 'lucide-react';
+import { addDoc, collection } from 'firebase/firestore';
 import { User } from '../types';
-import { GoogleGenAI } from '@google/genai';
 import { createGeminiClient } from '../services/geminiClient';
 import { handleGeminiError } from '../services/geminiError';
+import { db, handleFirestoreError, OperationType } from '../services/firebase';
+import { saveDocumentContent } from '../services/documentStorage';
+import { showToast } from './FeedbackProvider';
 
 interface AILogoGeneratorProps {
   user: User | null;
@@ -13,54 +17,92 @@ interface AILogoGeneratorProps {
 const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedToVault, setSavedToVault] = useState(false);
   const [generatedLogoUrl, setGeneratedLogoUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
-    
+
     setIsGenerating(true);
     setError(null);
-    
+    setSavedToVault(false);
+
     try {
       const ai = await createGeminiClient();
-      
-      const response = await ai.models.generateImages({
-        model: 'imagen-3.0-generate-001',
-        prompt: `A professional, clean, modern logo for a business named "${user?.businessName || 'My Business'}". ${prompt}. minimalist, vector style, white background, high quality, corporate identity.`,
+      const logoPrompt = `Create a clean, modern, minimalist vector-style brand logo for a South African business named "${user?.businessName || 'My Business'}". Style notes: ${prompt.trim()}. Clean white background, crisp edges, iconic mark, corporate identity quality.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
+        contents: { parts: [{ text: logoPrompt }] },
         config: {
-          numberOfImages: 1,
-          outputMimeType: "image/png"
-        }
+          imageConfig: {
+            aspectRatio: '1:1',
+          },
+        },
       });
 
-      let foundImage = false;
-      const base64Image = response.generatedImages?.[0]?.image?.imageBytes;
-      if (base64Image) {
-        const imageUrl = `data:image/png;base64,${base64Image}`;
-        setGeneratedLogoUrl(imageUrl);
-        foundImage = true;
+      let imageUrl: string | null = null;
+      for (const part of response.candidates?.[0]?.content?.parts ?? []) {
+        if ((part as { thought?: boolean }).thought) continue;
+        if (part.inlineData?.data) {
+          const mime = part.inlineData.mimeType || 'image/png';
+          imageUrl = `data:${mime};base64,${part.inlineData.data}`;
+          break;
+        }
       }
 
-      if (!foundImage) {
-        throw new Error("No image generated.");
+      if (!imageUrl) {
+        throw new Error('No image was returned by the model.');
       }
 
+      setGeneratedLogoUrl(imageUrl);
+      showToast('Logo generated successfully!', 'success');
     } catch (err) {
-      
       handleGeminiError(err);
-      setError('Failed to generate logo. Please try again.');
+      setError('Failed to generate logo. Please refine your prompt and try again.');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleSaveToVault = async () => {
+    if (!user || !generatedLogoUrl || isSaving) return;
+    setIsSaving(true);
+    try {
+      const safeName = (user.businessName || 'Business').replace(/[^\w\- ]/g, '').trim() || 'Business';
+      const fileName = `${safeName}_Logo_${Date.now().toString().slice(-4)}.png`;
+      const approxBytes = Math.round((generatedLogoUrl.length * 3) / 4);
+      const sizeLabel = approxBytes > 1024 * 1024
+        ? `${(approxBytes / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(approxBytes / 1024))} KB`;
+
+      const docRef = await addDoc(collection(db, 'users', user.id, 'documents'), {
+        name: fileName,
+        category: 'Branding',
+        size: sizeLabel,
+        type: 'image/png',
+        uploadDate: new Date().toLocaleDateString('en-ZA'),
+        hasChunks: true,
+      });
+
+      await saveDocumentContent(user.id, docRef.id, generatedLogoUrl);
+      setSavedToVault(true);
+      showToast('Logo saved to your Documents Vault.', 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `users/${user.id}/documents`);
+      showToast('Could not save logo to your Documents Vault.', 'error');
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose}></div>
-      
-      <div className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-3xl flex flex-col shadow-2xl overflow-hidden">
-        
+
+      <div className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-3xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl">
         {/* Header */}
         <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5">
           <div className="flex items-center gap-3">
@@ -72,42 +114,54 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
               <p className="text-sm text-gray-400">Create a professional brand identity</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
+          <button
+            onClick={onClose}
+            aria-label="Close logo generator"
+            className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+          >
             <X size={24} />
           </button>
         </div>
 
         {/* Content */}
         <div className="p-6 md:p-8 flex flex-col md:flex-row gap-8">
-          
           {/* Controls */}
           <div className="flex-1 space-y-6">
             <div>
-              <label className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">Business Name</label>
+              <label className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">
+                Business Name
+              </label>
               <div className="px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white font-medium">
                 {user?.businessName || 'Your Business'}
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">Describe Your Brand</label>
-              <textarea 
+              <label className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">
+                Describe Your Brand
+              </label>
+              <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="e.g. A tech company focusing on AI, using blue and purple colors, geometric shapes..."
+                placeholder="e.g. A logistics company using emerald green and charcoal, sleek geometric arrow emblem..."
                 className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-pink-500/50 focus:ring-1 focus:ring-pink-500/50 transition-all h-32 resize-none"
               />
             </div>
 
-            <button 
-              onClick={handleGenerate}
+            <button
+              type="button"
+              onClick={() => void handleGenerate()}
               disabled={isGenerating || !prompt.trim()}
               className="w-full py-4 bg-pink-500 hover:bg-pink-400 disabled:bg-white/5 disabled:text-gray-500 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-pink-500/20 disabled:shadow-none"
             >
               {isGenerating ? (
-                <><Loader2 size={20} className="animate-spin" /> Generating...</>
+                <>
+                  <Loader2 size={20} className="animate-spin" /> Designing Logo...
+                </>
               ) : (
-                <><Wand2 size={20} /> Generate Logo</>
+                <>
+                  <Wand2 size={20} /> Generate Logo
+                </>
               )}
             </button>
 
@@ -120,25 +174,14 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
 
           {/* Preview */}
           <div className="flex-1 flex flex-col items-center justify-center">
-            <div className="w-full aspect-square max-w-[300px] bg-white/5 border-2 border-dashed border-white/10 rounded-[2rem] flex items-center justify-center overflow-hidden relative group">
+            <div className="w-full aspect-square max-w-[300px] bg-white/5 border-2 border-dashed border-white/10 rounded-[2rem] flex items-center justify-center overflow-hidden relative">
               {isGenerating ? (
                 <div className="flex flex-col items-center text-pink-400">
                   <Loader2 size={40} className="animate-spin mb-4" />
                   <p className="text-sm font-bold animate-pulse">Designing...</p>
                 </div>
               ) : generatedLogoUrl ? (
-                <>
-                  <img src={generatedLogoUrl} alt="Generated Logo" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                    <a 
-                      href={generatedLogoUrl} 
-                      download="my-logo.png"
-                      className="px-6 py-3 bg-white text-black font-black rounded-xl flex items-center gap-2 hover:scale-105 transition-transform"
-                    >
-                      <Download size={18} /> Download
-                    </a>
-                  </div>
-                </>
+                <img src={generatedLogoUrl} alt="Generated Logo" className="w-full h-full object-cover" />
               ) : (
                 <div className="flex flex-col items-center text-gray-600">
                   <ImageIcon size={48} className="mb-4 opacity-50" />
@@ -146,14 +189,39 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
                 </div>
               )}
             </div>
-            
+
             {generatedLogoUrl && !isGenerating && (
-              <p className="text-xs text-gray-500 mt-4 text-center">
-                Hover over the image to download your new logo. You can upload this in your profile settings.
-              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4 w-full max-w-[300px]">
+                <a
+                  href={generatedLogoUrl}
+                  download={`${(user?.businessName || 'business').replace(/\s+/g, '_')}_logo.png`}
+                  className="flex-1 py-2.5 px-4 bg-white text-black hover:bg-gray-200 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Download size={15} /> Download
+                </a>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveToVault()}
+                    disabled={isSaving || savedToVault}
+                    className="flex-1 py-2.5 px-4 bg-white/10 hover:bg-white/20 disabled:opacity-70 text-white font-bold text-xs rounded-xl border border-white/15 flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    {isSaving ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : savedToVault ? (
+                      <>
+                        <Check size={15} className="text-emerald-400" /> Saved
+                      </>
+                    ) : (
+                      <>
+                        <FolderPlus size={15} /> Save to Vault
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             )}
           </div>
-
         </div>
       </div>
     </div>

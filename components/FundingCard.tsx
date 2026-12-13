@@ -154,7 +154,9 @@ interface FundingCardProps {
   opportunity: FundingOpportunityDb;
   onViewDetails: (id: string) => void;
   onStartApplication: (id: string) => void;
-  onDownloadForm: (id: string) => void;
+  onDownloadForm?: (id: string) => void;
+  isSaved?: boolean;
+  onToggleSave?: (id: string) => void;
   matchScore?: number; // Optional match score
   /** Hard-rule eligibility breakdown. When present, the card shows a green/amber/red badge and a reason list. */
   eligibilityReport?: EligibilityResult;
@@ -162,7 +164,16 @@ interface FundingCardProps {
   matchReason?: string;
 }
 
-const FundingCard: React.FC<FundingCardProps> = ({ opportunity, onViewDetails, onStartApplication, onDownloadForm, matchScore, eligibilityReport, matchReason }) => {
+const FundingCard: React.FC<FundingCardProps> = ({
+  opportunity,
+  onViewDetails,
+  onStartApplication,
+  isSaved = false,
+  onToggleSave,
+  matchScore,
+  eligibilityReport,
+  matchReason,
+}) => {
   const [showRoadmap, setShowRoadmap] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -186,11 +197,11 @@ const FundingCard: React.FC<FundingCardProps> = ({ opportunity, onViewDetails, o
     }
   };
 
-  const handleWhatsAppShare = () => {
-    const text = `Check out this funding opportunity: ${opportunity.programme_name} by ${opportunity.issuer_name}. Range: R${opportunity.amount_min} - R${opportunity.amount_max}. Apply now on StacFund!`;
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
-  };
+  const whatsappShareUrl = useMemo(() => {
+    const link = typeof window !== 'undefined' ? `${window.location.origin}/?oppId=${opportunity.opportunity_id}` : '';
+    const text = `Check out this funding opportunity: ${opportunity.programme_name} by ${opportunity.issuer_name}. Range: R${opportunity.amount_min.toLocaleString()} - R${opportunity.amount_max.toLocaleString()}. ${link}`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }, [opportunity.opportunity_id, opportunity.programme_name, opportunity.issuer_name, opportunity.amount_min, opportunity.amount_max]);
 
   const steps = useMemo(() => getRoadmap(opportunity.funding_type), [opportunity.funding_type]);
   const isNew = useMemo(() => new Date(opportunity.last_verified_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), [opportunity.last_verified_at]);
@@ -215,11 +226,6 @@ const FundingCard: React.FC<FundingCardProps> = ({ opportunity, onViewDetails, o
         </div>
       )}
 
-      {/* Hard-rule eligibility badge. Renders only when the page passed an
-          eligibilityReport. Green = eligible with all data; amber = eligible
-          but missing data; red = failed a hard rule (the parent should not
-          even show the card in MATCH_ME/APPLY_READY modes, but in DISCOVER
-          mode we want users to see why something won't work for them). */}
       {eligibilityReport && (
         <div className={`mt-2 mb-2 rounded-xl px-3 py-2 text-xs border ${
           eligibilityReport.eligible
@@ -251,7 +257,6 @@ const FundingCard: React.FC<FundingCardProps> = ({ opportunity, onViewDetails, o
           )}
         </div>
       )}
-      {/* Fallback one-line reason when no full report is available */}
       {!eligibilityReport && matchReason && (
         <div className="mt-2 mb-2 rounded-xl px-3 py-2 text-xs border bg-white/5 border-white/10 text-gray-300">
           {matchReason}
@@ -276,14 +281,26 @@ const FundingCard: React.FC<FundingCardProps> = ({ opportunity, onViewDetails, o
               
               <div className="flex gap-2 relative z-20">
                 <button 
+                  type="button"
                   onClick={() => setShowShareModal(true)}
                   className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all border border-white/5"
                   title="Share Opportunity"
+                  aria-label="Share Opportunity"
                 >
                   <Share2 size={18} />
                 </button>
-                <button className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-red-500 transition-all border border-white/5">
-                  <Heart size={18} />
+                <button
+                  type="button"
+                  onClick={() => onToggleSave?.(opportunity.opportunity_id)}
+                  aria-label={isSaved ? 'Remove from saved opportunities' : 'Save opportunity'}
+                  title={isSaved ? 'Saved' : 'Save Opportunity'}
+                  className={`p-2.5 rounded-xl transition-all border ${
+                    isSaved
+                      ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
+                      : 'bg-white/5 hover:bg-white/10 text-gray-400 hover:text-rose-400 border-white/5'
+                  }`}
+                >
+                  <Heart size={18} fill={isSaved ? 'currentColor' : 'none'} />
                 </button>
               </div>
             </div>
@@ -432,16 +449,19 @@ const FundingCard: React.FC<FundingCardProps> = ({ opportunity, onViewDetails, o
               <p className="text-gray-500 text-sm">Help others discover this grant</p>
             </div>
             <div className="space-y-3">
-              <button 
-                onClick={handleWhatsAppShare}
+              <a
+                href={whatsappShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-full flex items-center gap-4 p-4 rounded-2xl bg-[#25D366]/10 border border-[#25D366]/20 hover:bg-[#25D366]/20 text-[#25D366] font-black transition-all"
               >
                 <div className="p-2 rounded-lg bg-[#25D366] text-white">
                   <MessageCircle size={20} />
                 </div>
                 Share to WhatsApp
-              </button>
+              </a>
               <button 
+                type="button"
                 onClick={handleCopyLink}
                 className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-white font-black transition-all"
               >

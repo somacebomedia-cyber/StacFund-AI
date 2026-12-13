@@ -28,6 +28,7 @@ import { buildAutofillContext, type AutofillContext } from '../../services/autof
 import { handleGeminiError } from '../../services/geminiError';
 import { getQuotaInfo, recordAiQueryUsage } from '../../services/tokenQuotaService';
 import type { User, FundingOpportunityDb } from '../../types';
+import { showConfirm } from '../FeedbackProvider';
 import {
   type PlanDocument, type PlanMeta, type PlanSubsection, type PlanBlock,
   createPlanMeta, newId, documentWordCount, subsectionWordCount,
@@ -677,7 +678,13 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
   };
 
   const deleteSavedPlan = async (planId: string) => {
-    if (!window.confirm('Delete this saved plan? This cannot be undone.')) return;
+    const confirmed = await showConfirm({
+      title: 'Delete saved business plan?',
+      message: 'This saved business plan will be permanently removed and cannot be recovered.',
+      confirmLabel: 'Delete Plan',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await deletePlanDoc(user.id, planId);
       setSavedPlans((prev) => prev.filter((p) => p.id !== planId));

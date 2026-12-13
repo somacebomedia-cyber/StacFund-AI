@@ -143,25 +143,28 @@ async function generateAIImage(
   const promptText = `${visualPrompt || slideTitle}. ${stylePrompt}`;
 
   try {
-    const response = await ai.models.generateImages({
-      model: 'imagen-3.0-generate-002',
-      prompt: promptText,
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash-image',
+      contents: { parts: [{ text: promptText }] },
       config: {
-        numberOfImages: 1,
-        outputMimeType: 'image/jpeg',
-        aspectRatio: '16:9'
-      }
+        imageConfig: {
+          aspectRatio: '16:9',
+        },
+      },
     });
 
-    if (response.generatedImages?.[0]?.image?.imageBytes) {
-      const base64 = response.generatedImages[0].image.imageBytes;
-      return {
-        url: `data:image/jpeg;base64,${base64}`,
-        source: 'ai'
-      };
+    for (const part of response.candidates?.[0]?.content?.parts ?? []) {
+      if ((part as { thought?: boolean }).thought) continue;
+      if (part.inlineData?.data) {
+        const mime = part.inlineData.mimeType || 'image/png';
+        return {
+          url: `data:${mime};base64,${part.inlineData.data}`,
+          source: 'ai',
+        };
+      }
     }
   } catch (err) {
-    console.error('[ImageOrchestrator] Imagen API Error:', err);
+    console.error('[ImageOrchestrator] Gemini Image API Error:', err);
     throw err;
   }
 

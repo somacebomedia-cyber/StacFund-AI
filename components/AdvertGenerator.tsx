@@ -1,9 +1,13 @@
+// components/AdvertGenerator.tsx
 import React, { useState } from 'react';
-import { X, Clapperboard, Loader2, PlaySquare, Download, Sparkles } from 'lucide-react';
-import { GoogleGenAI } from '@google/genai';
+import { X, Megaphone, Loader2, Download, Sparkles, FolderPlus, Check } from 'lucide-react';
+import { addDoc, collection } from 'firebase/firestore';
 import { createGeminiClient } from '../services/geminiClient';
 import { handleGeminiError } from '../services/geminiError';
+import { db, handleFirestoreError, OperationType } from '../services/firebase';
+import { saveDocumentContent } from '../services/documentStorage';
 import { User } from '../types';
+import { showToast } from './FeedbackProvider';
 
 interface AdvertGeneratorProps {
   user: User | null;
@@ -14,100 +18,142 @@ interface AdvertGeneratorProps {
 const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initialPrompt = '' }) => {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedToVault, setSavedToVault] = useState(false);
+  const [generatedVisualUrl, setGeneratedVisualUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
-    
+
     setIsGenerating(true);
     setError(null);
-    
+    setSavedToVault(false);
+
     try {
       const ai = await createGeminiClient();
-      
-      // We will simulate video generation using text generation that outputs a complex visual description 
-      // or placeholder. Or actually, the schema could be video if we use Veo-2.0 but let's mock it for now
-      // since the browser doesn't easily play raw unencoded byte streams without proper headers.
-      // But we CAN use gemini-2.5-flash-image to generate an advert poster (still image) or mock the video loader!
-      
-      // Let's generate a High-Quality "Advert Poster" as a substitute for Veo in this lightweight browser UI:
-      const response = await ai.models.generateImages({
-        model: 'imagen-3.0-generate-001',
-        prompt: `Cinematic, hyper-realistic product advert poster for a business named "${user?.businessName || 'Business'}". Product details: ${prompt}. dramatic lighting, commercial photography, 4k, award-winning composition, marketing asset.`,
+      const advertPrompt = `Create a crisp, high-impact 16:9 marketing poster and product visual for a South African business named "${user?.businessName || 'Business'}". Campaign brief: ${prompt.trim()}. Commercial studio photography aesthetic, dramatic lighting, clean composition, high resolution.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
+        contents: { parts: [{ text: advertPrompt }] },
         config: {
-          numberOfImages: 1,
-          outputMimeType: "image/png"
-        }
+          imageConfig: {
+            aspectRatio: '16:9',
+          },
+        },
       });
 
-      let foundImage = false;
-      const base64Image = response.generatedImages?.[0]?.image?.imageBytes;
-      if (base64Image) {
-        const imageUrl = `data:image/png;base64,${base64Image}`;
-        setGeneratedVideoUrl(imageUrl);
-        foundImage = true;
+      let imageUrl: string | null = null;
+      for (const part of response.candidates?.[0]?.content?.parts ?? []) {
+        if ((part as { thought?: boolean }).thought) continue;
+        if (part.inlineData?.data) {
+          const mime = part.inlineData.mimeType || 'image/png';
+          imageUrl = `data:${mime};base64,${part.inlineData.data}`;
+          break;
+        }
       }
 
-      if (!foundImage) {
-        throw new Error("No visual generated.");
+      if (!imageUrl) {
+        throw new Error('No visual was returned by the model.');
       }
 
+      setGeneratedVisualUrl(imageUrl);
+      showToast('Ad visual generated!', 'success');
     } catch (err) {
-      
       handleGeminiError(err);
-      setError('Failed to generate advert. Please try again.');
+      setError('Failed to generate ad visual. Please adjust your brief and try again.');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleSaveToVault = async () => {
+    if (!user || !generatedVisualUrl || isSaving) return;
+    setIsSaving(true);
+    try {
+      const safeName = (user.businessName || 'Business').replace(/[^\w\- ]/g, '').trim() || 'Business';
+      const fileName = `${safeName}_Ad_Visual_${Date.now().toString().slice(-4)}.png`;
+      const approxBytes = Math.round((generatedVisualUrl.length * 3) / 4);
+      const sizeLabel = approxBytes > 1024 * 1024
+        ? `${(approxBytes / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(approxBytes / 1024))} KB`;
+
+      const docRef = await addDoc(collection(db, 'users', user.id, 'documents'), {
+        name: fileName,
+        category: 'Marketing',
+        size: sizeLabel,
+        type: 'image/png',
+        uploadDate: new Date().toLocaleDateString('en-ZA'),
+        hasChunks: true,
+      });
+
+      await saveDocumentContent(user.id, docRef.id, generatedVisualUrl);
+      setSavedToVault(true);
+      showToast('Ad visual saved to your Documents Vault.', 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `users/${user.id}/documents`);
+      showToast('Could not save visual to your Documents Vault.', 'error');
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose}></div>
-      
-      <div className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-4xl flex flex-col shadow-2xl overflow-hidden">
-        
+
+      <div className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl">
         {/* Header */}
         <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
-              <Clapperboard size={20} />
+              <Megaphone size={20} />
             </div>
             <div>
-              <h2 className="text-xl font-black text-white">AI Video/Ad Generator</h2>
-              <p className="text-sm text-gray-400">Powered by Veo Prompts & Gemini</p>
+              <h2 className="text-xl font-black text-white">AI Marketing &amp; Ad Visual Studio</h2>
+              <p className="text-sm text-gray-400">Generate 16:9 campaign posters &amp; promotional visuals</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
+          <button
+            onClick={onClose}
+            aria-label="Close ad visual studio"
+            className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+          >
             <X size={24} />
           </button>
         </div>
 
         {/* Content */}
         <div className="p-6 md:p-8 flex flex-col md:flex-row gap-8">
-          
           {/* Controls */}
           <div className="flex-1 space-y-6">
             <div>
-              <label className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">Advert Product/Focus</label>
-              <textarea 
+              <label className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">
+                Campaign Brief
+              </label>
+              <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="e.g. A sleek, modern smartwatch shown in a futuristic neon-lit city, dramatic camera pan..."
+                placeholder="e.g. Solar backup power kit installed on a modern Johannesburg home at sunset, warm architectural lighting..."
                 className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-purple-500/50 focus:ring-1 focus:ring-purple-500/50 transition-all h-32 resize-none"
               />
             </div>
 
-            <button 
-              onClick={handleGenerate}
+            <button
+              type="button"
+              onClick={() => void handleGenerate()}
               disabled={isGenerating || !prompt.trim()}
               className="w-full py-4 bg-purple-600 hover:bg-purple-500 disabled:bg-white/5 disabled:text-gray-500 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 disabled:shadow-none"
             >
               {isGenerating ? (
-                <><Loader2 size={20} className="animate-spin" /> Rendering Frame...</>
+                <>
+                  <Loader2 size={20} className="animate-spin" /> Generating Visual...
+                </>
               ) : (
-                <><Sparkles size={20} /> Generate Advert Concept</>
+                <>
+                  <Sparkles size={20} /> Generate Ad Visual
+                </>
               )}
             </button>
 
@@ -120,46 +166,54 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
 
           {/* Preview */}
           <div className="flex-1 flex flex-col items-center justify-center">
-            <div className="w-full aspect-video bg-black border-2 border-dashed border-white/10 rounded-[1.5rem] flex items-center justify-center overflow-hidden relative group">
+            <div className="w-full aspect-video bg-black border-2 border-dashed border-white/10 rounded-[1.5rem] flex items-center justify-center overflow-hidden relative">
               {isGenerating ? (
                 <div className="flex flex-col items-center text-purple-400">
-                  <div className="relative">
-                    <Loader2 size={40} className="animate-spin mb-4 relative z-10" />
-                    <div className="absolute inset-0 bg-purple-500/20 blur-xl rounded-full"></div>
-                  </div>
-                  <p className="text-sm font-bold animate-pulse">Running Diffusion Model...</p>
+                  <Loader2 size={40} className="animate-spin mb-4" />
+                  <p className="text-sm font-bold animate-pulse">Creating campaign visual...</p>
                 </div>
-              ) : generatedVideoUrl ? (
-                <>
-                  <img src={generatedVideoUrl} alt="Generated Advert" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 backdrop-blur-sm">
-                    <button className="w-12 h-12 bg-purple-600 hover:bg-purple-500 text-white rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105">
-                      <PlaySquare size={20} className="ml-1" />
-                    </button>
-                    <a 
-                      href={generatedVideoUrl} 
-                      download="advert_concept.png"
-                      className="w-12 h-12 bg-white text-black hover:bg-gray-200 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105"
-                    >
-                      <Download size={20} />
-                    </a>
-                  </div>
-                </>
+              ) : generatedVisualUrl ? (
+                <img src={generatedVisualUrl} alt="Generated Ad Visual" className="w-full h-full object-cover" />
               ) : (
                 <div className="flex flex-col items-center text-gray-600">
-                  <Clapperboard size={48} className="mb-4 opacity-50" />
-                  <p className="text-sm font-bold">Your Advert Will Appear Here</p>
+                  <Megaphone size={44} className="mb-3 opacity-50" />
+                  <p className="text-sm font-bold">Your Ad Visual Will Appear Here</p>
                 </div>
               )}
             </div>
-            
-            {generatedVideoUrl && !isGenerating && (
-              <p className="text-xs text-gray-500 mt-4 text-center">
-                Note: This is a static conceptual frame of your video advert. Veo 2.0 streaming not supported natively in this viewer.
-              </p>
+
+            {generatedVisualUrl && !isGenerating && (
+              <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4 w-full">
+                <a
+                  href={generatedVisualUrl}
+                  download={`${(user?.businessName || 'business').replace(/\s+/g, '_')}_ad_visual.png`}
+                  className="flex-1 py-2.5 px-4 bg-white text-black hover:bg-gray-200 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Download size={15} /> Download PNG
+                </a>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveToVault()}
+                    disabled={isSaving || savedToVault}
+                    className="flex-1 py-2.5 px-4 bg-white/10 hover:bg-white/20 disabled:opacity-70 text-white font-bold text-xs rounded-xl border border-white/15 flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    {isSaving ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : savedToVault ? (
+                      <>
+                        <Check size={15} className="text-emerald-400" /> Saved to Vault
+                      </>
+                    ) : (
+                      <>
+                        <FolderPlus size={15} /> Save to Vault
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             )}
           </div>
-
         </div>
       </div>
     </div>

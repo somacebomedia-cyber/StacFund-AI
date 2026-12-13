@@ -35,7 +35,7 @@ import {
   SECTION_KIND_BRIEFS,
 } from './proposalSchema';
 
-const MODEL = 'gemini-3.1-flash-lite';
+const MODEL = 'gemini-2.5-flash';
 
 export interface ProposalGenRequest {
   businessName: string;

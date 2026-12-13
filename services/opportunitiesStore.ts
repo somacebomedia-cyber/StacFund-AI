@@ -23,6 +23,11 @@ import { withComputedStatus } from './opportunityStatus';
 let cache: FundingOpportunityDb[] | null = null;
 let inflight: Promise<FundingOpportunityDb[]> | null = null;
 
+/** Synchronous built-in opportunity catalog with live-computed statuses for instant first paint. */
+export function getBuiltinOpportunities(): FundingOpportunityDb[] {
+  return MOCK_FUNDING.map((op) => withComputedStatus(op));
+}
+
 /**
  * Returns the merged opportunity list. Subsequent calls return the cached
  * array; pass `force: true` to re-fetch from Firestore (used after a manual
@@ -35,7 +40,12 @@ export async function loadOpportunities(force = false): Promise<FundingOpportuni
   inflight = (async () => {
     const remote: FundingOpportunityDb[] = [];
     try {
-      const snap = await getDocs(collection(db, 'funding_opportunities'));
+      const snap = await Promise.race([
+        getDocs(collection(db, 'funding_opportunities')),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Firestore funding_opportunities fetch timed out')), 4000)
+        ),
+      ]);
       snap.forEach((docSnap) => {
         const data = docSnap.data() as FundingOpportunityDb;
         // Show only what an admin has reviewed & published. Older hand-made

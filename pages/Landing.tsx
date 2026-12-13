@@ -4,10 +4,13 @@ import { motion, AnimatePresence, useInView, useReducedMotion } from 'motion/rea
 import { ArrowRight, Search, Banknote, Clock, Zap, FolderUp, Radar, Rocket, ShieldCheck, FileText, Target, MessageSquare, Presentation, Brush, Megaphone, CheckCircle2, Lock, Plus, Image as ImageIcon, ThumbsUp, Send } from 'lucide-react';
 import astronautBackground from '../src/assets/images/astronaut_background_png_1779097044670.png';
 
+import { Check, Crown } from 'lucide-react';
+import { PRICING_PLANS } from '../utils/pricing';
+
 interface LandingProps {
   onGetStarted: () => void;
   onLogin: () => void;
-  onSearchFunding: () => void;
+  onSearchFunding: (initialQuery?: string) => void;
 }
 
 // ─── Custom Logo ──────────────────────────────────────────────────────
@@ -39,7 +42,13 @@ const CleanBackground = () => {
 };
 
 // ─── Custom 3D CSS iPhone Mockup ──────────────────────────────────────────────
-const FeatureScreenshot = ({ i }: { i: number }) => {
+const FeatureScreenshot = ({
+  i,
+  onAction,
+}: {
+  i: number;
+  onAction?: () => void;
+}) => {
   switch(i) {
     case 0: // Vault
       return (
@@ -60,7 +69,13 @@ const FeatureScreenshot = ({ i }: { i: number }) => {
               </div>
             ))}
           </div>
-          <button className="mt-auto w-full py-3 rounded-xl bg-emerald-500 font-bold text-sm tracking-wide">Upload Document</button>
+          <button
+            type="button"
+            onClick={onAction}
+            className="mt-auto w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 font-bold text-sm tracking-wide transition-colors"
+          >
+            Upload Document
+          </button>
         </div>
       );
     case 1: // Match
@@ -77,7 +92,13 @@ const FeatureScreenshot = ({ i }: { i: number }) => {
             <div className="mt-8 w-full bg-white/10 p-4 rounded-2xl">
               <h5 className="font-bold text-sm mb-1">NYDA Youth Fund</h5>
               <p className="text-xs text-white/50 mb-3">R250,000 Available</p>
-              <button className="w-full py-2 bg-blue-500 rounded-lg text-xs font-bold">Review Terms</button>
+              <button
+                type="button"
+                onClick={onAction}
+                className="w-full py-2 bg-blue-500 hover:bg-blue-400 rounded-lg text-xs font-bold transition-colors"
+              >
+                Review Terms
+              </button>
             </div>
          </div>
       );
@@ -89,10 +110,6 @@ const FeatureScreenshot = ({ i }: { i: number }) => {
             <h4 className="font-bold">Cover Letter</h4>
           </div>
           <div className="flex-1 bg-white/5 border border-white/10 rounded-xl p-4 relative overflow-hidden">
-             {/* NOTE: was motion.div animating `height` 10→100% on infinite loop, which
-                 triggers layout reflow every frame and is the #2 jank source on the landing
-                 page. Replaced with a `transform: scaleY()` animation that the compositor
-                 can run on the GPU without invalidating layout. */}
              <motion.div 
                 initial={{ scaleY: 0.05 }}
                 animate={{ scaleY: [0.05, 1, 0.05] }}
@@ -191,7 +208,13 @@ const FeatureScreenshot = ({ i }: { i: number }) => {
                <div key={val} className="w-8 h-8 rounded-full border-2 border-white/10 shadow-lg" style={{ backgroundColor: val }} />
              ))}
            </div>
-           <button className="w-full py-2.5 rounded-lg bg-orange-500 font-bold text-xs mt-auto">Download Kit</button>
+           <button
+             type="button"
+             onClick={onAction}
+             className="w-full py-2.5 rounded-lg bg-orange-500 hover:bg-orange-400 font-bold text-xs mt-auto transition-colors"
+           >
+             Download Kit
+           </button>
         </div>
       );
     case 7: // Ad
@@ -227,7 +250,7 @@ const FeatureScreenshot = ({ i }: { i: number }) => {
   }
 }
 
-const IPhone17Model = ({ i, colorHex, frameHex, animated = true }: { i: number, colorHex: string, frameHex: string, animated?: boolean }) => {
+const IPhone17Model = ({ i, colorHex, frameHex, animated = true, onAction }: { i: number, colorHex: string, frameHex: string, animated?: boolean, onAction?: () => void }) => {
   // PERF FIX: Previously zDepth=6 meant 6 layered divs per phone × 8 phones = 48 layered elements
   // continuously animating transforms with preserve-3d, each with a large-blur box-shadow.
   // That's 96 large-blur shadows on screen at all times, even for off-screen phones.
@@ -276,7 +299,7 @@ const IPhone17Model = ({ i, colorHex, frameHex, animated = true }: { i: number, 
 
                {/* Live Component UI */}
                <div className="relative z-10 w-full h-full pt-14 pb-8 px-5">
-                  <FeatureScreenshot i={i} />
+                  <FeatureScreenshot i={i} onAction={onAction} />
                </div>
                
                {/* Home Indicator */}
@@ -317,20 +340,17 @@ const IPhone17Model = ({ i, colorHex, frameHex, animated = true }: { i: number, 
   )
 }
 
-const IPhone17MockupInteractive = ({ feature, i, colorHex, frameHex }: { feature: any, i: number, colorHex: string, frameHex: string }) => {
+const IPhone17MockupInteractive = ({ feature, i, colorHex, frameHex, onAction }: { feature: any, i: number, colorHex: string, frameHex: string, onAction?: () => void }) => {
   const [isZoomed, setIsZoomed] = useState(false);
   const prefersReducedMotion = useReducedMotion();
-  // PERF FIX: gate the continuous floating animation behind an IntersectionObserver.
-  // Previously all 8 phones floated continuously even when off-screen, which kept the
-  // compositor painting 48 layered transforms every frame. Now we use Framer Motion's
-  // useInView hook to pause animation when the phone is more than 200px outside the
-  // viewport. `margin: '0px 0px -200px 0px'` means the phone is "in view" only when
-  // its bottom edge is within 200px of the viewport bottom.
-  // A11y: also respects prefers-reduced-motion — the perpetual float loop is
-  // decorative, not functional, so it's a straightforward one to disable.
   const thumbnailRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(thumbnailRef, { margin: '0px 0px -200px 0px', once: false });
   const shouldAnimate = isInView && !prefersReducedMotion;
+
+  const handlePhoneAction = () => {
+    setIsZoomed(false);
+    if (onAction) onAction();
+  };
 
   return (
     <>
@@ -348,7 +368,6 @@ const IPhone17MockupInteractive = ({ feature, i, colorHex, frameHex }: { feature
            transition={{ duration: 0.8, ease: "easeOut" }}
            viewport={{ once: true, margin: "100px" }}
          >
-            {/* Pass shouldAnimate so the inner floating motion pauses when off-screen or when the user prefers reduced motion. */}
             <IPhone17Model i={i} colorHex={colorHex} frameHex={frameHex} animated={shouldAnimate} />
          </motion.div>
       </div>
@@ -365,9 +384,14 @@ const IPhone17MockupInteractive = ({ feature, i, colorHex, frameHex }: { feature
               onClick={() => setIsZoomed(false)}
             >
                {/* Close button */}
-               <div className="absolute top-6 right-6 md:top-10 md:right-10 bg-white/10 p-3 rounded-full hover:bg-white/20 transition-colors text-white z-50 cursor-pointer flex items-center justify-center">
+               <button
+                 type="button"
+                 onClick={() => setIsZoomed(false)}
+                 aria-label="Close preview"
+                 className="absolute top-6 right-6 md:top-10 md:right-10 bg-white/10 p-3 rounded-full hover:bg-white/20 transition-colors text-white z-50 cursor-pointer flex items-center justify-center"
+               >
                  <Plus className="rotate-45" size={24} />
-               </div>
+               </button>
                
                {/* Interactive full-size phone */}
                <motion.div
@@ -377,9 +401,9 @@ const IPhone17MockupInteractive = ({ feature, i, colorHex, frameHex }: { feature
                  transition={{ type: 'spring', stiffness: 250, damping: 25 }}
                  className="cursor-default pointer-events-auto"
                  style={{ transformStyle: 'preserve-3d', width: 280, height: 580 }}
-                 onClick={e => e.stopPropagation()} // Prevent close when interacting with the phone
+                 onClick={e => e.stopPropagation()}
                >
-                  <IPhone17Model i={i} colorHex={colorHex} frameHex={frameHex} animated={!prefersReducedMotion} />
+                  <IPhone17Model i={i} colorHex={colorHex} frameHex={frameHex} animated={!prefersReducedMotion} onAction={handlePhoneAction} />
                </motion.div>
             </motion.div>
           )}
@@ -391,7 +415,7 @@ const IPhone17MockupInteractive = ({ feature, i, colorHex, frameHex }: { feature
 }
 
 // ─── Extensive Features Section ────────────────────────────────────────────────────────
-const ExtensiveFeatures = () => {
+const ExtensiveFeatures = ({ onGetStarted, onSearchFunding }: { onGetStarted: () => void; onSearchFunding: (q?: string) => void }) => {
   const features = [
     {
       title: "Bank-Grade Document Vault",
@@ -519,7 +543,13 @@ const ExtensiveFeatures = () => {
                      
                      <div className="absolute -top-1 -right-2 md:-top-3 md:-right-6 z-50 group cursor-pointer" title="Click to interact with phone">
                         <div className="scale-[0.4] md:scale-[0.52] origin-top-right">
-                           <IPhone17MockupInteractive feature={feature} i={i} colorHex={feature.hex} frameHex={feature.frameHex} />
+                           <IPhone17MockupInteractive
+                             feature={feature}
+                             i={i}
+                             colorHex={feature.hex}
+                             frameHex={feature.frameHex}
+                             onAction={i === 1 ? () => onSearchFunding('NYDA') : onGetStarted}
+                           />
                         </div>
                         {/* Interaction hint */}
                         <div className="absolute bottom-4 right-2 bg-white/95 text-black px-2 py-0.5 rounded-full text-[10px] font-bold shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
@@ -583,24 +613,25 @@ const HERO_LOGOS = [
 
 const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFunding }) => {
   const prefersReducedMotion = useReducedMotion();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [pricingCycle, setPricingCycle] = useState<'monthly' | 'yearly'>('yearly');
+
+  const handleSearchSubmit = () => {
+    onSearchFunding(searchQuery.trim() || undefined);
+  };
+
   return (
     <div className="min-h-screen relative overflow-hidden text-white">
       <CleanBackground />
 
-      {/* ── Live Opportunity Callout ──
-          NOTE: previously showed a fabricated "R50,000 funded to AgroTech
-          Solutions" notification implying real-time platform activity.
-          Pre-launch, with no real users yet, that's a manufactured trust
-          signal — risky for a product whose entire pitch is trustworthy
-          funding info. Swapped for something equally alive but true: a
-          real, currently-open program. Update/rotate this once you have
-          genuine (even anonymized) user activity to show instead. */}
       <div className="fixed bottom-8 right-8 z-50 hidden lg:block">
-        <motion.div
+        <motion.button
+          type="button"
+          onClick={() => onSearchFunding('NYDA')}
           initial={{ x: 120, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ delay: 2.5, duration: 0.7, ease: 'easeOut' }}
-          className="glass-panel p-4 rounded-2xl flex items-center gap-4 fintech-glow max-w-xs"
+          className="glass-panel p-4 rounded-2xl flex items-center gap-4 fintech-glow max-w-xs text-left hover:border-purple-500/40 transition-colors cursor-pointer"
         >
           <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center text-success shrink-0">
             <Banknote size={20} />
@@ -611,14 +642,13 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
               <span className="text-primary">NYDA Youth Fund</span> — R250,000 available
             </p>
           </div>
-          {/* pulse dot */}
           <span className="relative flex shrink-0">
             {!prefersReducedMotion && (
               <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-success opacity-75" />
             )}
             <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
           </span>
-        </motion.div>
+        </motion.button>
       </div>
 
       {/* ── Nav ── */}
@@ -642,15 +672,31 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
           initial={{ x: 20, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.6 }}
-          className="flex items-center gap-3"
+          className="flex items-center gap-2 sm:gap-3"
         >
           <button
+            type="button"
+            onClick={() => document.getElementById('landing-pricing')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hidden sm:inline-block text-muted-foreground hover:text-white font-bold transition-colors px-3 text-sm"
+          >
+            Pricing
+          </button>
+          <button
+            type="button"
+            onClick={() => onSearchFunding()}
+            className="hidden md:inline-block text-muted-foreground hover:text-white font-bold transition-colors px-3 text-sm"
+          >
+            Explore Grants
+          </button>
+          <button
+            type="button"
             onClick={onLogin}
             className="text-muted-foreground hover:text-white font-bold transition-colors px-4 text-sm"
           >
             Log In
           </button>
           <button
+            type="button"
             onClick={onGetStarted}
             className="relative bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2.5 rounded-full font-bold transition-all text-sm shadow-lg shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
@@ -843,7 +889,139 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
         </motion.div>
 
         {/* ── Extensive Features ── */}
-        <ExtensiveFeatures />
+        <ExtensiveFeatures onGetStarted={onGetStarted} onSearchFunding={onSearchFunding} />
+
+        {/* ── Transparent 3-Tier Pricing Preview ── */}
+        <section id="landing-pricing" className="my-24 text-left">
+          <div className="text-center mb-10">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-400 mb-3">
+              Transparent ZAR Pricing · Paystack Verified
+            </p>
+            <h2 className="font-display text-4xl md:text-5xl font-black tracking-tight mb-4">
+              Start Free. <span className="gradient-text">Scale When Ready.</span>
+            </h2>
+            <p className="text-gray-300 text-base max-w-2xl mx-auto">
+              Every plan includes verified South African funding discovery and compliance tracking. Upgrade anytime as your applications grow.
+            </p>
+            <div className="flex justify-center mt-6">
+              <div className="bg-white/5 p-1 rounded-xl inline-flex border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setPricingCycle('monthly')}
+                  className={`px-5 py-2 rounded-lg text-xs font-bold transition-all ${
+                    pricingCycle === 'monthly' ? 'bg-white text-slate-950' : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPricingCycle('yearly')}
+                  className={`px-5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                    pricingCycle === 'yearly' ? 'bg-white text-slate-950' : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  <span>Yearly</span>
+                  <span className={pricingCycle === 'yearly' ? 'text-emerald-700 font-extrabold' : 'text-emerald-400 font-bold'}>
+                    Save up to 50%
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Cadet */}
+            <div className="glass-panel rounded-3xl p-7 border border-white/10 flex flex-col">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-black uppercase tracking-widest text-gray-400">Cadet</span>
+                <span className="text-[11px] font-bold text-gray-500">Free Forever</span>
+              </div>
+              <div className="flex items-baseline gap-1 mb-2">
+                <span className="text-4xl font-black text-white">R0</span>
+                <span className="text-xs text-gray-400">/ forever</span>
+              </div>
+              <p className="text-xs text-gray-400 mb-6">SA funding search, readiness score, vault & offline form scan.</p>
+              <ul className="space-y-2.5 text-sm text-gray-300 mb-8 flex-1">
+                {['120+ SA Grants, Loans & Equity', 'Compliance Readiness & Vault', 'Application Pipeline & Pack Export', 'Offline Form Digitizer'].map((f) => (
+                  <li key={f} className="flex items-start gap-2.5">
+                    <Check size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={onGetStarted}
+                className="w-full py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider transition-colors"
+              >
+                Start Free on Cadet
+              </button>
+            </div>
+
+            {/* Orbital */}
+            <div className="rounded-3xl p-7 border-2 border-purple-500/80 bg-[#0d0d24]/90 backdrop-blur-xl flex flex-col shadow-2xl shadow-purple-900/30">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-black uppercase tracking-widest text-purple-300">Orbital (Pro)</span>
+                <span className="text-[11px] font-bold text-purple-300 uppercase">Most Popular</span>
+              </div>
+              <div className="flex items-baseline gap-1.5 mb-2">
+                <span className="text-4xl font-black text-white">
+                  R{(pricingCycle === 'monthly' ? PRICING_PLANS.pro.monthlyZar : PRICING_PLANS.pro.yearlyZar).toLocaleString('en-ZA')}
+                </span>
+                <span className="text-xs text-gray-400">/{pricingCycle === 'monthly' ? 'mo' : 'yr'}</span>
+              </div>
+              <p className="text-xs text-purple-200/80 mb-6">For founders actively drafting and applying for funding.</p>
+              <ul className="space-y-2.5 text-sm text-gray-100 mb-8 flex-1">
+                {['Everything in Cadet', 'AI Business Plan & Proposal Studios (text & .docx)', 'Email, Push & WhatsApp Alerts', 'AI Logo & Ad Visual Studios · 1M tokens/mo'].map((f) => (
+                  <li key={f} className="flex items-start gap-2.5">
+                    <Check size={16} className="text-purple-400 shrink-0 mt-0.5" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={onGetStarted}
+                className="w-full py-3.5 rounded-xl bg-white hover:bg-gray-200 text-slate-950 font-black text-xs uppercase tracking-wider transition-colors"
+              >
+                Get Started with Orbital
+              </button>
+            </div>
+
+            {/* Constellation */}
+            <div className="glass-panel rounded-3xl p-7 border border-amber-500/40 bg-gradient-to-b from-amber-500/[0.07] to-transparent flex flex-col">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-black uppercase tracking-widest text-amber-300 flex items-center gap-1.5">
+                  <Crown size={14} /> Constellation
+                </span>
+                <span className="text-[11px] font-bold text-amber-300 uppercase">Full Visual Suite</span>
+              </div>
+              <div className="flex items-baseline gap-1.5 mb-2">
+                <span className="text-4xl font-black text-white">
+                  R{(pricingCycle === 'monthly' ? PRICING_PLANS.business.monthlyZar : PRICING_PLANS.business.yearlyZar).toLocaleString('en-ZA')}
+                </span>
+                <span className="text-xs text-gray-400">/{pricingCycle === 'monthly' ? 'mo' : 'yr'}</span>
+              </div>
+              <p className="text-xs text-amber-200/80 mb-6">Funder-ready designed PDFs, Pitch Decks & Custom Brand Kit.</p>
+              <ul className="space-y-2.5 text-sm text-gray-100 mb-8 flex-1">
+                {['Everything in Orbital', 'Full Visual A4 PDF & Branded Word Exports', 'AI Pitch Deck Designer (PDF & .pptx)', 'Custom Brand Kit · 5M tokens/mo'].map((f) => (
+                  <li key={f} className="flex items-start gap-2.5">
+                    <Check size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={onGetStarted}
+                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider transition-colors"
+              >
+                Get Started with Constellation
+              </button>
+            </div>
+          </div>
+        </section>
 
         {/* CTA Buttons */}
         <motion.div
@@ -853,10 +1031,10 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
           className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-2xl mx-auto mb-14"
         >
           <button
+            type="button"
             onClick={onGetStarted}
             className="w-full sm:w-auto relative bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-2xl shadow-purple-500/30 text-base group overflow-hidden"
           >
-            {/* Shimmer sweep */}
             <motion.div
               className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
               initial={{ x: '-100%' }}
@@ -868,15 +1046,14 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
           </button>
 
           <button
-            onClick={onSearchFunding}
+            type="button"
+            onClick={() => onSearchFunding()}
             className="w-full sm:w-auto bg-white/5 hover:bg-primary/10 text-white font-black py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all border border-white/10 hover:border-primary/30 text-base group"
           >
             <Search size={20} className="text-primary group-hover:scale-110 transition-transform" />
             Search for Funding
           </button>
         </motion.div>
-
-
 
         {/* Search bar */}
         <motion.div
@@ -885,17 +1062,20 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
           transition={{ delay: 1.2 }}
           className="max-w-2xl mx-auto relative group"
         >
-          {/* Glow ring behind input */}
           <div className="absolute -inset-[1px] rounded-full bg-gradient-to-r from-purple-600/30 via-indigo-600/30 to-purple-600/30 opacity-0 group-focus-within:opacity-100 transition-opacity blur-sm" />
           <div className="relative">
             <input
               type="text"
-              placeholder="Search funding opportunities..."
-              className="w-full bg-white/5 border border-white/10 rounded-full py-5 px-10 text-base focus:outline-none focus:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/60 transition-all placeholder:text-gray-600"
-              onKeyDown={(e) => { if (e.key === 'Enter') onSearchFunding(); }}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search funding opportunities (e.g. NYDA, Agriculture, Youth Grant)..."
+              className="w-full bg-white/5 border border-white/10 rounded-full py-5 pl-10 pr-20 text-base focus:outline-none focus:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/60 transition-all placeholder:text-gray-500"
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSearchSubmit(); }}
             />
             <button
-              onClick={onSearchFunding}
+              type="button"
+              onClick={handleSearchSubmit}
+              aria-label="Search funding opportunities"
               className="absolute right-3 top-1/2 -translate-y-1/2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white p-3 rounded-full transition-all shadow-lg shadow-purple-500/30"
             >
               <ArrowRight size={22} />

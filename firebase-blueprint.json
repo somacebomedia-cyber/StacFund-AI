@@ -2,12 +2,17 @@
   "entities": {
     "User": {
       "title": "User Profile",
-      "description": "User account information and business profile",
+      "description": "User account information, subscription plan, and business profile",
       "type": "object",
       "properties": {
-        "businessName": { "type": "string" },
+        "businessName": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "format": "email", "maxLength": 320 },
         "subscriptionPlan": { "type": "string", "enum": ["free", "pro", "business"] },
-        "billingCycle": { "type": "string", "enum": ["monthly", "yearly", null] },
+        "billingCycle": { "type": "string", "enum": ["monthly", "yearly"] },
+        "onboardingComplete": { "type": "boolean" },
+        "logoUrl": { "type": "string", "maxLength": 500000 },
+        "paystackReference": { "type": "string", "maxLength": 120 },
+        "subscriptionUpdatedAt": { "type": "string", "maxLength": 64 },
         "profile": { "type": "object" },
         "ownerInfo": { "type": "object" }
       },
@@ -15,123 +20,221 @@
     },
     "UserBusinessProfile": {
       "title": "User Business Profile",
-      "description": "Details about the user's business for matching",
+      "description": "Structured details about the user's business for funding matching",
       "type": "object",
       "properties": {
-        "user_id": { "type": "string" },
-        "business_status": { "type": "string" },
-        "entity_type": { "type": "string" },
-        "industry": { "type": "string" },
-        "location": { "type": "string" },
-        "revenue_band": { "type": "string" },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "business_status": { "type": "string", "maxLength": 100 },
+        "entity_type": { "type": "string", "maxLength": 100 },
+        "industry": { "type": "string", "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 120 },
+        "revenue_band": { "type": "string", "maxLength": 120 },
         "staff_count": { "type": "number" },
         "has_bank_account": { "type": "boolean" },
         "has_sars_tax": { "type": "boolean" },
         "has_cipc_registration": { "type": "boolean" },
         "age": { "type": "number" },
-        "documents_ready": { "type": "array", "items": { "type": "string" } }
+        "documents_ready": { "type": "array" }
       },
       "required": ["user_id"]
     },
     "FundingOpportunityDb": {
       "title": "Funding Opportunity",
-      "description": "Information about a funding opportunity",
+      "description": "Published South African funding opportunity in the public catalog",
       "type": "object",
       "properties": {
-        "opportunity_id": { "type": "string" },
-        "programme_name": { "type": "string" },
-        "issuer_name": { "type": "string" },
-        "issuer_type": { "type": "string" },
-        "official_status": { "type": "boolean" },
-        "funding_type": { "type": "string" },
-        "target_stage": { "type": "string" },
-        "legal_form_required": { "type": "array", "items": { "type": "string" } },
-        "sector_tags": { "type": "array", "items": { "type": "string" } },
-        "geo_scope": { "type": "string" },
-        "amount_min": { "type": "number" },
-        "amount_max": { "type": "number" },
-        "non_cash_support": { "type": "string" },
-        "eligibility_summary": { "type": "string" },
-        "required_documents": { "type": "array", "items": { "type": "string" } },
-        "application_url": { "type": "string" },
-        "source_url": { "type": "string" },
-        "closing_date": { "type": "string" },
-        "frequency": { "type": "string" },
-        "contact_email": { "type": "string" },
-        "contact_phone": { "type": "string" },
-        "last_verified_at": { "type": "string" },
-        "verification_notes": { "type": "string" },
-        "confidence_score": { "type": "number" }
+        "opportunity_id": { "type": "string", "maxLength": 128 },
+        "programme_name": { "type": "string", "maxLength": 300 },
+        "issuer_name": { "type": "string", "maxLength": 200 },
+        "funding_type": { "type": "string", "maxLength": 64 },
+        "closing_date": { "type": "string", "maxLength": 64 }
       },
       "required": ["opportunity_id", "programme_name"]
     },
-    "Application": {
-      "title": "Funding Application",
-      "description": "An application for a specific funding opportunity",
+    "FundingOpportunityDraft": {
+      "title": "Funding Opportunity Draft",
+      "description": "Admin-only intake queue item awaiting review before publication",
       "type": "object",
       "properties": {
-        "opportunityId": { "type": "string" },
-        "opportunityTitle": { "type": "string" },
-        "provider": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "published", "rejected"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["status"]
+    },
+    "MetadataStats": {
+      "title": "Platform Metadata Stats",
+      "description": "Aggregate signup counter updated atomically during user registration",
+      "type": "object",
+      "properties": {
+        "userCount": { "type": "number" }
+      },
+      "required": ["userCount"]
+    },
+    "Application": {
+      "title": "Funding Application",
+      "description": "A user's funding application draft or submission",
+      "type": "object",
+      "properties": {
+        "opportunityId": { "type": "string", "maxLength": 128 },
+        "opportunityTitle": { "type": "string", "maxLength": 300 },
+        "provider": { "type": "string", "maxLength": 200 },
         "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED"] },
-        "type": { "type": "string" },
-        "date": { "type": "string" },
-        "deadline": { "type": "string" },
+        "type": { "type": "string", "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 64 },
+        "deadline": { "type": "string", "maxLength": 64 },
         "data": { "type": "object" }
       },
       "required": ["opportunityId", "status"]
     },
     "AppDocument": {
       "title": "Business Document",
-      "description": "A document uploaded by the user",
+      "description": "A compliance document or generated asset in the user's vault",
       "type": "object",
       "properties": {
-        "name": { "type": "string" },
-        "type": { "type": "string" },
-        "size": { "type": "string" },
-        "updatedAt": { "type": "string" }
+        "name": { "type": "string", "maxLength": 300 },
+        "type": { "type": "string", "maxLength": 120 },
+        "size": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "hasChunks": { "type": "boolean" }
       },
       "required": ["name", "type"]
     },
-    "AppNotification": {
-      "title": "User Notification",
-      "description": "Notification or deadline alert for user",
+    "DocumentChunk": {
+      "title": "Document Content Chunk",
+      "description": "Chunked file payload belonging to a vault document",
       "type": "object",
       "properties": {
-        "title": { "type": "string" },
-        "message": { "type": "string" },
-        "date": { "type": "string" },
+        "index": { "type": "number" },
+        "data": { "type": "string", "maxLength": 900000 }
+      },
+      "required": ["index", "data"]
+    },
+    "FundingNeed": {
+      "title": "Funding Need Item",
+      "description": "Costed budget line item or supplier quotation tracked by the user",
+      "type": "object",
+      "properties": {
+        "itemName": { "type": "string", "maxLength": 300 },
+        "category": { "type": "string", "maxLength": 120 },
+        "estimatedCost": { "type": "number" },
+        "status": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["itemName"]
+    },
+    "SavedStudioDoc": {
+      "title": "Saved Studio Document",
+      "description": "Cloud-saved Business Plan or Funding Proposal draft",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "BrandKit": {
+      "title": "Brand Kit",
+      "description": "Saved business logo, colors, and typography for visual exports",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "maxLength": 200 },
+        "accentColor": { "type": "string", "maxLength": 32 }
+      }
+    },
+    "AppNotification": {
+      "title": "User Notification",
+      "description": "Notification or funding cutoff alert for a user",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "date": { "type": "string", "maxLength": 64 },
         "isRead": { "type": "boolean" },
         "type": { "type": "string", "enum": ["info", "success", "warning", "alert"] },
-        "actionPage": { "type": "string" }
+        "actionPage": { "type": "string", "maxLength": 64 }
       },
       "required": ["title", "message", "date", "isRead"]
+    },
+    "AlertPreferences": {
+      "title": "Funding Alert Preferences",
+      "description": "Per-user email, WhatsApp, and push notification preferences",
+      "type": "object",
+      "properties": {
+        "emailOptIn": { "type": "boolean" },
+        "whatsappOptIn": { "type": "boolean" },
+        "pushOptIn": { "type": "boolean" },
+        "digest": { "type": "string", "enum": ["immediate", "daily"] }
+      }
+    },
+    "DeviceToken": {
+      "title": "Push Device Token",
+      "description": "Registered browser push notification token",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "maxLength": 500 },
+        "platform": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["token"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
-      "description": "Primary user document"
+      "description": "Primary user document containing profile and subscription tier"
     },
     "/user_business_profiles/{userId}": {
       "schema": "UserBusinessProfile",
-      "description": "Business profile for funding matching"
+      "description": "Structured business profile for funding matching"
     },
     "/funding_opportunities/{opportunityId}": {
       "schema": "FundingOpportunityDb",
-      "description": "Platform funding opportunities"
+      "description": "Published platform funding opportunities catalog"
+    },
+    "/funding_opportunity_drafts/{draftId}": {
+      "schema": "FundingOpportunityDraft",
+      "description": "Admin-only funding opportunity intake review queue"
+    },
+    "/metadata/stats": {
+      "schema": "MetadataStats",
+      "description": "Aggregate signup counter"
     },
     "/users/{userId}/applications/{appId}": {
       "schema": "Application",
-      "description": "User's individual funding applications"
+      "description": "User funding applications"
     },
     "/users/{userId}/documents/{docId}": {
       "schema": "AppDocument",
-      "description": "User's uploaded business documents"
+      "description": "User compliance documents and generated assets"
+    },
+    "/users/{userId}/documents/{docId}/chunks/{chunkId}": {
+      "schema": "DocumentChunk",
+      "description": "Chunked payload data for vault documents"
+    },
+    "/users/{userId}/funding_needs/{needId}": {
+      "schema": "FundingNeed",
+      "description": "User funding needs and supplier quotes"
+    },
+    "/users/{userId}/plans/{planId}": {
+      "schema": "SavedStudioDoc",
+      "description": "User cloud-saved business plans"
+    },
+    "/users/{userId}/proposals/{proposalId}": {
+      "schema": "SavedStudioDoc",
+      "description": "User cloud-saved funding proposals"
+    },
+    "/users/{userId}/brand_kit/{kitId}": {
+      "schema": "BrandKit",
+      "description": "User saved brand kit configuration"
     },
     "/users/{userId}/notifications/{notifId}": {
       "schema": "AppNotification",
-      "description": "User notification messages and cutoff alerts"
+      "description": "User notifications and cutoff alerts"
+    },
+    "/users/{userId}/alert_prefs/{docId}": {
+      "schema": "AlertPreferences",
+      "description": "User funding alert preferences"
+    },
+    "/users/{userId}/device_tokens/{tokenId}": {
+      "schema": "DeviceToken",
+      "description": "User push notification device tokens"
     }
   }
 }

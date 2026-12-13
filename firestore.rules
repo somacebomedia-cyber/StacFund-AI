@@ -1,77 +1,280 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Default deny catch-all
     match /{document=**} {
       allow read, write: if false;
     }
 
+    // ─── Global Security Primitives ─────────────────────────────────────────
     function isSignedIn() {
       return request.auth != null && request.auth.uid != null;
     }
-    
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    match /user_business_profiles/{userId} {
-      allow read, write: if isOwner(userId);
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'somacebomedia@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    // ─── Validation Blueprints ──────────────────────────────────────────────
+    function isValidUserCreate(data) {
+      return !('isAdmin' in data) &&
+        !('role' in data) &&
+        (!('subscriptionPlan' in data) || data.subscriptionPlan == 'free') &&
+        (!('billingCycle' in data) || data.billingCycle == null) &&
+        (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 200)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 320)) &&
+        (!('onboardingComplete' in data) || data.onboardingComplete is bool) &&
+        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500000));
+    }
+
+    function isValidUserUpdate(data) {
+      return (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 200)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 320)) &&
+        (!('subscriptionPlan' in data) || data.subscriptionPlan in ['free', 'pro', 'business']) &&
+        (!('billingCycle' in data) || data.billingCycle == null || data.billingCycle in ['monthly', 'yearly']) &&
+        (!('onboardingComplete' in data) || data.onboardingComplete is bool) &&
+        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500000)) &&
+        (!('savedOpportunities' in data) || (data.savedOpportunities is list && data.savedOpportunities.size() <= 500)) &&
+        (!('paystackReference' in data) || data.paystackReference == null || (data.paystackReference is string && data.paystackReference.size() <= 120));
+    }
+
+    function isAllowedUserSelfUpdate() {
+      let changed = incoming().diff(existing()).affectedKeys();
+      let noProtectedPrivilegeFields = !changed.hasAny(['isAdmin', 'role', 'signupNumber', 'createdAt', 'paystackReference']);
+      let validPlanChange = !changed.hasAny(['subscriptionPlan', 'billingCycle']) ||
+        (incoming().subscriptionPlan == 'free' && (!('billingCycle' in incoming()) || incoming().billingCycle == null));
+      return noProtectedPrivilegeFields && validPlanChange;
+    }
+
+    function isValidBusinessProfile(data, userId) {
+      return (!('user_id' in data) || data.user_id == userId) &&
+        (!('business_status' in data) || (data.business_status is string && data.business_status.size() <= 100)) &&
+        (!('entity_type' in data) || (data.entity_type is string && data.entity_type.size() <= 100)) &&
+        (!('industry' in data) || (data.industry is string && data.industry.size() <= 120)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 120)) &&
+        (!('revenue_band' in data) || (data.revenue_band is string && data.revenue_band.size() <= 120)) &&
+        (!('documents_ready' in data) || (data.documents_ready is list && data.documents_ready.size() <= 100));
+    }
+
+    function isValidApplication(data) {
+      return (!('opportunityId' in data) || (data.opportunityId is string && data.opportunityId.size() <= 128)) &&
+        (!('opportunityTitle' in data) || (data.opportunityTitle is string && data.opportunityTitle.size() <= 300)) &&
+        (!('provider' in data) || (data.provider is string && data.provider.size() <= 200)) &&
+        (!('status' in data) || data.status in ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED']);
+    }
+
+    function isValidDocument(data) {
+      return (!('name' in data) || (data.name is string && data.name.size() <= 300)) &&
+        (!('type' in data) || (data.type is string && data.type.size() <= 120)) &&
+        (!('size' in data) || (data.size is string && data.size.size() <= 64)) &&
+        (!('hasChunks' in data) || data.hasChunks is bool);
+    }
+
+    function isValidChunk(data) {
+      return ('index' in data) && data.index is int && data.index >= 0 &&
+        ('data' in data) && data.data is string && data.data.size() <= 900000;
+    }
+
+    function isValidFundingNeed(data) {
+      return (!('itemName' in data) || (data.itemName is string && data.itemName.size() <= 300)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 120)) &&
+        (!('status' in data) || (data.status is string && data.status.size() <= 64));
+    }
+
+    function isValidStudioDoc(data) {
+      return (!('title' in data) || (data.title is string && data.title.size() <= 300)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidBrandKit(data) {
+      return (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 200)) &&
+        (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() <= 32));
+    }
+
+    function isValidNotification(data) {
+      return ('title' in data) && data.title is string && data.title.size() <= 200 &&
+        ('message' in data) && data.message is string && data.message.size() <= 2000 &&
+        ('isRead' in data) && data.isRead is bool &&
+        (!('type' in data) || data.type in ['info', 'success', 'warning', 'alert']);
+    }
+
+    function isValidAlertPrefs(data) {
+      return (!('emailOptIn' in data) || data.emailOptIn is bool) &&
+        (!('whatsappOptIn' in data) || data.whatsappOptIn is bool) &&
+        (!('pushOptIn' in data) || data.pushOptIn is bool) &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 320)) &&
+        (!('whatsappNumber' in data) || data.whatsappNumber == null || (data.whatsappNumber is string && data.whatsappNumber.size() <= 32)) &&
+        (!('digest' in data) || data.digest in ['immediate', 'daily']);
+    }
+
+    function isValidDeviceToken(data) {
+      return ('token' in data) && data.token is string && data.token.size() > 0 && data.token.size() <= 500 &&
+        (!('platform' in data) || (data.platform is string && data.platform.size() <= 32));
+    }
+
+    // ─── Admin Registry ─────────────────────────────────────────────────────
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // ─── Public Catalog & Health Check ──────────────────────────────────────
     match /funding_opportunities/{opportunityId} {
-      allow read: if true;
-      allow write: if false;
+      allow get: if isValidId(opportunityId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(opportunityId) && isAdmin();
+    }
+
+    match /funding_opportunity_drafts/{draftId} {
+      allow get, create, update, delete: if isValidId(draftId) && isAdmin();
+      allow list: if isAdmin();
+    }
+
+    match /scraper_runs/{runId} {
+      allow get, create, update, delete: if isValidId(runId) && isAdmin();
+      allow list: if isAdmin();
     }
 
     match /test/connection {
-      allow read: if true;
+      allow get: if true;
+      allow list, create, update, delete: if false;
     }
 
+    // Atomic signup counter — users may only increment by +1 inside the exact
+    // transaction that creates their brand-new /users/{uid} document.
     match /metadata/stats {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow get: if true;
+      allow list, delete: if false;
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        incoming().keys().hasOnly(['userCount']) &&
+        incoming().userCount == 1
+      );
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['userCount']) &&
+        incoming().userCount is int &&
+        existing().userCount is int &&
+        incoming().userCount == existing().userCount + 1 &&
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+      );
     }
 
+    // ─── Structured Business Profiles (PII Isolated) ────────────────────────
+    match /user_business_profiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isValidBusinessProfile(incoming(), userId) && (isOwner(userId) || isAdmin());
+      allow update: if isValidId(userId) && isValidBusinessProfile(incoming(), userId) && (isOwner(userId) || isAdmin());
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ─── Users & Owner-Scoped Subcollections ────────────────────────────────
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
-      
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isValidUserCreate(incoming()) && (isOwner(userId) || isAdmin());
+      allow update: if isValidId(userId) && isValidUserUpdate(incoming()) && (isAdmin() || (isOwner(userId) && isAllowedUserSelfUpdate()));
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
       match /applications/{appId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(appId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(appId) && isValidApplication(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(appId) && isValidApplication(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(appId) && (isOwner(userId) || isAdmin());
       }
 
       match /documents/{docId} {
-        allow read, write: if isOwner(userId);
-      }
-      
-      match /documents/{docId}/chunks/{chunkId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(docId) && isValidDocument(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(docId) && isValidDocument(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(docId) && (isOwner(userId) || isAdmin());
+
+        match /chunks/{chunkId} {
+          allow get: if isValidId(docId) && isValidId(chunkId) && (isOwner(userId) || isAdmin());
+          allow list: if isValidId(docId) && (isOwner(userId) || isAdmin());
+          allow create: if isValidId(docId) && isValidId(chunkId) && isValidChunk(incoming()) && (isOwner(userId) || isAdmin());
+          allow update: if isValidId(docId) && isValidId(chunkId) && isValidChunk(incoming()) && (isOwner(userId) || isAdmin());
+          allow delete: if isValidId(docId) && isValidId(chunkId) && (isOwner(userId) || isAdmin());
+        }
       }
 
       match /funding_needs/{needId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(needId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(needId) && isValidFundingNeed(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(needId) && isValidFundingNeed(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(needId) && (isOwner(userId) || isAdmin());
       }
 
       match /plans/{planId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(planId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(planId) && isValidStudioDoc(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(planId) && isValidStudioDoc(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(planId) && (isOwner(userId) || isAdmin());
       }
 
       match /proposals/{proposalId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(proposalId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(proposalId) && isValidStudioDoc(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(proposalId) && isValidStudioDoc(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(proposalId) && (isOwner(userId) || isAdmin());
       }
 
       match /brand_kit/{kitId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(kitId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(kitId) && isValidBrandKit(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(kitId) && isValidBrandKit(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(kitId) && (isOwner(userId) || isAdmin());
       }
 
       match /notifications/{notifId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(notifId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(notifId) && isValidNotification(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(notifId) && isValidNotification(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(notifId) && (isOwner(userId) || isAdmin());
       }
 
       match /alert_prefs/{docId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(docId) && isValidAlertPrefs(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(docId) && isValidAlertPrefs(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(docId) && (isOwner(userId) || isAdmin());
       }
 
       match /device_tokens/{tokenId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidId(tokenId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(tokenId) && isValidDeviceToken(incoming()) && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(tokenId) && isValidDeviceToken(incoming()) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(tokenId) && (isOwner(userId) || isAdmin());
       }
     }
   }

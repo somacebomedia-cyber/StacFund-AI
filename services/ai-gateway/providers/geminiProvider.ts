@@ -156,20 +156,29 @@ export class GeminiProvider implements ProviderAdapter {
         statusCode: 403,
       });
     }
-    const model = 'imagen-3.0-generate-001';
+    const model = 'gemini-2.5-flash-image';
     try {
-      const res = await this.client.models.generateImages({
+      const res = await this.client.models.generateContent({
         model,
-        prompt,
+        contents: { parts: [{ text: prompt }] },
         config: {
-          numberOfImages: opts?.count || 1,
-          aspectRatio: opts?.aspectRatio || '1:1',
+          imageConfig: {
+            aspectRatio: (opts?.aspectRatio || '1:1') as any,
+          },
         },
       });
-      const images = (res.generatedImages || []).map((g) => ({
-        url: `data:image/png;base64,${g.image?.imageBytes || ''}`,
-        mimeType: 'image/png',
-      }));
+      const images: { url: string; mimeType: string }[] = [];
+      for (const candidate of res.candidates || []) {
+        for (const part of candidate.content?.parts || []) {
+          if (part.inlineData?.data) {
+            const mimeType = part.inlineData.mimeType || 'image/png';
+            images.push({
+              url: `data:${mimeType};base64,${part.inlineData.data}`,
+              mimeType,
+            });
+          }
+        }
+      }
       return { images, model };
     } catch (err) {
       throw toGatewayError(err, 'gemini');

@@ -178,13 +178,6 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
     }
   };
 
-  // Calendar export handler
-  const handleCalendarExport = (item: FundingDeadlineItem) => {
-    const event = createCalendarEvent(item);
-    // Open Google Calendar in new tab
-    window.open(event.googleUrl, '_blank', 'noopener,noreferrer');
-  };
-
   // Download .ics file
   const handleDownloadIcs = (item: FundingDeadlineItem, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -540,13 +533,15 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                             <ArrowRight size={14} />
                           </button>
 
-                          <button
-                            onClick={() => handleCalendarExport(item)}
+                          <a
+                            href={createCalendarEvent(item).googleUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             title="Add cutoff reminder to Google Calendar"
-                            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors inline-flex items-center justify-center"
                           >
                             <CalendarPlus size={16} />
-                          </button>
+                          </a>
 
                           <button
                             onClick={(e) => handleDownloadIcs(item, e)}

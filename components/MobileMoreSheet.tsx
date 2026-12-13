@@ -196,7 +196,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     <span className="font-bold text-sm text-white group-hover:text-purple-300 transition-colors">
                       Business Profile & Settings
                     </span>
-                    <p className="text-xs text-gray-400">Company info, sector, turnover & BYOK key</p>
+                    <p className="text-xs text-gray-400">Company info, sector, turnover & subscription</p>
                   </div>
                 </div>
                 <ChevronRight size={18} className="text-gray-500 group-hover:text-white transition-colors" />

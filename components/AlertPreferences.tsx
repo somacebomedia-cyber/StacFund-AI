@@ -2,27 +2,22 @@
 /**
  * Per-user alert preferences UI.
  *
- * Lets a signed-in user opt into email / push / WhatsApp alerts for new
- * funding opportunities that match their profile. Reads & writes via
- * /api/alerts/prefs (server validates body shape and writes to
- * users/{uid}/alert_prefs/main).
- *
- * Also registers the browser for FCM push (when supported) via
- * /api/alerts/device-token.
- *
- * Notes:
- *  - All channels default to ON except WhatsApp (which needs a number).
- *  - The server silently no-ops any channel whose env vars are missing, so
- *    toggling email here does nothing until SMTP creds are added on the server.
- *  - The Push toggle only shows when Notification permission is grantable.
+ * Gated to Orbital (Pro) and Constellation (Business) tiers via
+ * `canUseFundingAlerts`. Persists directly to Firestore at
+ * `users/{uid}/alert_prefs/main` so preferences save reliably without
+ * requiring server-side Admin SDK credentials.
  */
 import React, { useEffect, useState } from 'react';
-import { Bell, Mail, MessageCircle, Smartphone, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { auth } from '../services/firebase';
+import { Bell, Mail, MessageCircle, Smartphone, Loader2, CheckCircle2, AlertTriangle, Lock, Sparkles } from 'lucide-react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../services/firebase';
 import { User } from '../types';
+import { canUseFundingAlerts } from '../utils/pricing';
+import { showToast } from './FeedbackProvider';
 
 interface AlertPreferencesProps {
   user: User | null;
+  onUpgrade?: () => void;
 }
 
 interface Prefs {
@@ -43,13 +38,15 @@ const DEFAULTS: Prefs = {
   digest: 'immediate',
 };
 
-const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
+const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) => {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [pushPermission, setPushPermission] = useState<NotificationPermission>('denied');
+  const [pushPermission, setPushPermission] = useState<NotificationPermission>('default');
+
+  const hasAlertsAccess = canUseFundingAlerts(user?.subscriptionPlan);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -60,69 +57,155 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
   useEffect(() => {
     let cancelled = false;
     const fetchPrefs = async () => {
-      if (!user) { setLoading(false); return; }
+      if (!user || !hasAlertsAccess) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
       try {
-        const token = await auth.currentUser?.getIdToken();
-        if (!token) return;
-        const res = await fetch('/api/alerts/prefs', { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error('Could not load preferences');
-        const data = (await res.json()) as Partial<Prefs>;
-        if (!cancelled) setPrefs({ ...DEFAULTS, ...data, email: data.email ?? user.email ?? null });
+        const prefRef = doc(db, 'users', user.id, 'alert_prefs', 'main');
+        const snap = await getDoc(prefRef);
+        const data = snap.exists() ? (snap.data() as Partial<Prefs>) : {};
+        if (!cancelled) {
+          setPrefs({
+            ...DEFAULTS,
+            ...data,
+            email: data.email ?? user.email ?? null,
+          });
+        }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load preferences');
+        handleFirestoreError(e, OperationType.GET, `users/${user.id}/alert_prefs/main`);
+        if (!cancelled) {
+          setError('Could not load your alert preferences right now.');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
-    fetchPrefs();
-    return () => { cancelled = true; };
-  }, [user]);
+    void fetchPrefs();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, hasAlertsAccess]);
 
   const save = async (next: Prefs) => {
-    if (!user) return;
+    if (!user || !hasAlertsAccess) return;
     setSaving(true);
     setError(null);
     setSaved(false);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error('Please sign in again.');
-      const res = await fetch('/api/alerts/prefs', {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
+      const cleanedEmail =
+        next.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email.trim())
+          ? next.email.trim().toLowerCase()
+          : user.email || null;
+      const digitsOnly = next.whatsappNumber ? next.whatsappNumber.replace(/[^\d]/g, '') : '';
+      const cleanedWhatsapp = digitsOnly ? `+${digitsOnly}` : null;
+
+      const payload: Prefs & { updated_at: string } = {
+        emailOptIn: Boolean(next.emailOptIn),
+        whatsappOptIn: Boolean(next.whatsappOptIn),
+        pushOptIn: Boolean(next.pushOptIn),
+        email: cleanedEmail,
+        whatsappNumber: cleanedWhatsapp,
+        digest: next.digest === 'daily' ? 'daily' : 'immediate',
+        updated_at: new Date().toISOString(),
+      };
+
+      const prefRef = doc(db, 'users', user.id, 'alert_prefs', 'main');
+      await setDoc(prefRef, payload, { merge: true });
+
+      setPrefs({
+        emailOptIn: payload.emailOptIn,
+        whatsappOptIn: payload.whatsappOptIn,
+        pushOptIn: payload.pushOptIn,
+        email: payload.email,
+        whatsappNumber: payload.whatsappNumber,
+        digest: payload.digest,
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `Request failed (${res.status})`);
-      }
-      const savedPrefs = (await res.json()) as Prefs;
-      setPrefs({ ...DEFAULTS, ...savedPrefs });
       setSaved(true);
+      showToast('Alert preferences saved.', 'success');
       setTimeout(() => setSaved(false), 3000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      handleFirestoreError(e, OperationType.UPDATE, `users/${user.id}/alert_prefs/main`);
+      const msg = 'Could not save alert preferences. Please try again.';
+      setError(msg);
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
   };
 
   const requestPushPermission = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    const perm = await Notification.requestPermission();
-    setPushPermission(perm);
-    if (perm === 'granted') {
-      // Tell the user something reassuring; the actual FCM token registration
-      // would normally happen via the firebase-messaging SW + getToken().
-      new Notification('StacFund alerts enabled', { body: 'You will get a notification when a new funding match is published.', icon: '/icon.png' });
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      showToast('Browser notifications are not supported on this device.', 'info');
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      setPushPermission(perm);
+      if (perm === 'granted') {
+        new Notification('StacFund alerts enabled', {
+          body: 'You will be notified when a new matching funding opportunity is published.',
+          icon: '/icon.png',
+        });
+        showToast('Browser notifications enabled.', 'success');
+      } else {
+        showToast('Browser notification permission was not granted.', 'info');
+      }
+    } catch {
+      showToast('Could not request notification permission.', 'error');
     }
   };
 
   if (!user) {
-    return <div className="glass-panel p-6 rounded-2xl text-sm text-gray-400">Sign in to manage your alert preferences.</div>;
+    return (
+      <div className="glass-panel p-6 rounded-2xl text-sm text-gray-400">
+        Sign in to manage your alert preferences.
+      </div>
+    );
+  }
+
+  if (!hasAlertsAccess) {
+    return (
+      <div className="glass-panel p-6 rounded-2xl border border-purple-500/25 bg-gradient-to-br from-purple-950/25 to-white/[0.02] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-300 shrink-0">
+              <Bell size={18} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-bold text-white">Multi-Channel Funding Alerts</h3>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/30 text-[10px] font-bold uppercase tracking-wider text-purple-200">
+                  <Lock size={10} /> Orbital &amp; Constellation
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1 max-w-xl leading-relaxed">
+                Get instant Email, Browser Push, and WhatsApp alerts the moment a South African grant, loan, or tender matches your business profile.
+              </p>
+            </div>
+          </div>
+
+          {onUpgrade && (
+            <button
+              type="button"
+              onClick={onUpgrade}
+              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-200 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+            >
+              <Sparkles size={14} /> Upgrade to Orbital
+            </button>
+          )}
+        </div>
+      </div>
+    );
   }
 
   if (loading) {
-    return <div className="glass-panel p-6 rounded-2xl flex items-center gap-2 text-sm text-gray-400"><Loader2 size={16} className="animate-spin" /> Loading…</div>;
+    return (
+      <div className="glass-panel p-6 rounded-2xl flex items-center gap-2 text-sm text-gray-400">
+        <Loader2 size={16} className="animate-spin" /> Loading alert preferences…
+      </div>
+    );
   }
 
   return (
@@ -130,10 +213,14 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
       <div className="flex items-center gap-2 mb-1">
         <Bell size={18} className="text-cyan-400" />
         <h3 className="text-base font-bold">Funding Alerts</h3>
-        {saved && <span className="ml-auto text-xs text-emerald-400 inline-flex items-center gap-1"><CheckCircle2 size={12} /> Saved</span>}
+        {saved && (
+          <span className="ml-auto text-xs text-emerald-400 inline-flex items-center gap-1">
+            <CheckCircle2 size={12} /> Saved
+          </span>
+        )}
       </div>
       <p className="text-xs text-gray-400 -mt-3 mb-3">
-        Choose how StacFund should reach you when a new funding opportunity matches your profile. The in-app bell always rings; this controls the other channels.
+        Choose how StacFund should reach you when a new funding opportunity matches your profile.
       </p>
 
       {/* Email */}
@@ -142,7 +229,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
           <input
             type="checkbox"
             checked={prefs.emailOptIn}
-            onChange={(e) => save({ ...prefs, emailOptIn: e.target.checked })}
+            onChange={(e) => void save({ ...prefs, emailOptIn: e.target.checked })}
             disabled={saving}
             className="mt-1 h-4 w-4 accent-cyan-500"
           />
@@ -150,12 +237,14 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
             <div className="flex items-center gap-2 font-bold text-sm">
               <Mail size={14} className="text-cyan-400" /> Email alerts
             </div>
-            <p className="text-xs text-gray-400 mt-0.5">Sent to the address you provide. SMTP is server-side — we never share your email.</p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Sent directly to your preferred inbox. We never share your email address.
+            </p>
             <input
               type="email"
               value={prefs.email ?? ''}
               onChange={(e) => setPrefs({ ...prefs, email: e.target.value })}
-              onBlur={() => save(prefs)}
+              onBlur={() => void save(prefs)}
               placeholder={user.email || 'you@example.com'}
               disabled={saving || !prefs.emailOptIn}
               className="mt-2 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40"
@@ -170,7 +259,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
           <input
             type="checkbox"
             checked={prefs.whatsappOptIn}
-            onChange={(e) => save({ ...prefs, whatsappOptIn: e.target.checked })}
+            onChange={(e) => void save({ ...prefs, whatsappOptIn: e.target.checked })}
             disabled={saving}
             className="mt-1 h-4 w-4 accent-emerald-500"
           />
@@ -178,12 +267,14 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
             <div className="flex items-center gap-2 font-bold text-sm">
               <MessageCircle size={14} className="text-emerald-400" /> WhatsApp alerts
             </div>
-            <p className="text-xs text-gray-400 mt-0.5">Sent via the WhatsApp Business API (Twilio). Standard message rates apply.</p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Receive matched funding deadlines and calls on WhatsApp (South African international format).
+            </p>
             <input
               type="tel"
               value={prefs.whatsappNumber ?? ''}
               onChange={(e) => setPrefs({ ...prefs, whatsappNumber: e.target.value })}
-              onBlur={() => save(prefs)}
+              onBlur={() => void save(prefs)}
               placeholder="+27 82 123 4567"
               disabled={saving || !prefs.whatsappOptIn}
               className="mt-2 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40"
@@ -198,15 +289,17 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
           <input
             type="checkbox"
             checked={prefs.pushOptIn}
-            onChange={(e) => save({ ...prefs, pushOptIn: e.target.checked })}
+            onChange={(e) => void save({ ...prefs, pushOptIn: e.target.checked })}
             disabled={saving}
             className="mt-1 h-4 w-4 accent-purple-500"
           />
           <div className="flex-1">
             <div className="flex items-center gap-2 font-bold text-sm">
-              <Smartphone size={14} className="text-purple-400" /> Push notifications
+              <Smartphone size={14} className="text-purple-400" /> Browser push notifications
             </div>
-            <p className="text-xs text-gray-400 mt-0.5">Browser push (Chrome / Edge / Safari). Server-side FCM also works when the browser is closed.</p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Instant desktop and mobile browser notifications when new matching grants go live.
+            </p>
             {pushPermission !== 'granted' && prefs.pushOptIn && (
               <button
                 type="button"
@@ -217,7 +310,9 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
               </button>
             )}
             {pushPermission === 'granted' && prefs.pushOptIn && (
-              <p className="text-xs text-emerald-400 mt-2 inline-flex items-center gap-1"><CheckCircle2 size={12} /> Browser notifications enabled</p>
+              <p className="text-xs text-emerald-400 mt-2 inline-flex items-center gap-1">
+                <CheckCircle2 size={12} /> Browser notifications enabled
+              </p>
             )}
           </div>
         </label>
@@ -231,15 +326,25 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user }) => {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => save({ ...prefs, digest: 'immediate' })}
-            className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold ${prefs.digest === 'immediate' ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-400 border border-white/10'}`}
+            onClick={() => void save({ ...prefs, digest: 'immediate' })}
+            disabled={saving}
+            className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+              prefs.digest === 'immediate'
+                ? 'bg-amber-500 text-black'
+                : 'bg-white/5 text-gray-400 border border-white/10 hover:text-white'
+            }`}
           >
-            Send as soon as a match is published
+            Immediate match alerts
           </button>
           <button
             type="button"
-            onClick={() => save({ ...prefs, digest: 'daily' })}
-            className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold ${prefs.digest === 'daily' ? 'bg-amber-500 text-black' : 'bg-white/5 text-gray-400 border border-white/10'}`}
+            onClick={() => void save({ ...prefs, digest: 'daily' })}
+            disabled={saving}
+            className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+              prefs.digest === 'daily'
+                ? 'bg-amber-500 text-black'
+                : 'bg-white/5 text-gray-400 border border-white/10 hover:text-white'
+            }`}
           >
             Daily digest
           </button>

@@ -46,7 +46,7 @@ export const COLLECTIONS = {
 } as const;
 
 /** Same default model the rest of the app uses; override with GEMINI_EXTRACTION_MODEL. */
-export const EXTRACTION_MODEL = process.env.GEMINI_EXTRACTION_MODEL || 'gemini-3.8-flash';
+export const EXTRACTION_MODEL = process.env.GEMINI_EXTRACTION_MODEL || 'gemini-2.5-flash';
 
 export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB after base64 decoding

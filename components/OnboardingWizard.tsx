@@ -1,19 +1,40 @@
+// components/OnboardingWizard.tsx
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Rocket, Building2, ShieldCheck, Target, ArrowRight, X,
-  Users, Banknote, MapPin, Upload, CheckCircle2, Loader2,
+  Rocket,
+  Building2,
+  ShieldCheck,
+  Target,
+  ArrowRight,
+  X,
+  Users,
+  Banknote,
+  MapPin,
+  Upload,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
 import { doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db } from '../services/firebase';
-
+import { saveDocumentContent } from '../services/documentStorage';
+import { showToast } from './FeedbackProvider';
+import astronautBackground from '../src/assets/images/astronaut_background_png_1779097044670.png';
 import type { User } from '../types';
 
 const INDUSTRIES = [
-  'Agriculture', 'Retail & E-commerce', 'Manufacturing', 'Technology & Software',
-  'Tourism & Hospitality', 'Construction', 'Professional Services', 'Health & Wellness',
-  'Creative & Media', 'Transport & Logistics', 'Education', 'Other',
+  'Agriculture',
+  'Retail & E-commerce',
+  'Manufacturing',
+  'Technology & Software',
+  'Tourism & Hospitality',
+  'Construction',
+  'Professional Services',
+  'Health & Wellness',
+  'Creative & Media',
+  'Transport & Logistics',
+  'Education',
+  'Other',
 ];
 
 const STAGES = [
@@ -26,15 +47,48 @@ const STAGES = [
 const EMPLOYEE_BANDS = ['Just me', '2-5', '6-20', '21-50', '51+'];
 const REVENUE_BANDS = ['Pre-revenue', 'Under R100k', 'R100k - R1m', 'R1m - R5m', 'R5m+'];
 const PROVINCES = [
-  'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
-  'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape',
+  'Eastern Cape',
+  'Free State',
+  'Gauteng',
+  'KwaZulu-Natal',
+  'Limpopo',
+  'Mpumalanga',
+  'Northern Cape',
+  'North West',
+  'Western Cape',
 ];
 
 const TOTAL_STEPS = 4; // 0=welcome, 1=basics, 2=compliance, 3=first win
 
+function employeeBandToCount(band: string): number {
+  switch (band) {
+    case 'Just me':
+      return 1;
+    case '2-5':
+      return 3;
+    case '6-20':
+      return 12;
+    case '21-50':
+      return 35;
+    case '51+':
+      return 60;
+    default:
+      return 1;
+  }
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read selected file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 interface OnboardingWizardProps {
   user: User;
-  onComplete: () => void;
+  onComplete: (updatedBusinessName?: string) => void;
   onSkip: () => void;
 }
 
@@ -62,19 +116,19 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleNext = () => setStep(s => Math.min(s + 1, TOTAL_STEPS - 1));
-  const handleBack = () => setStep(s => Math.max(s - 1, 0));
+  const handleNext = () => setStep((s) => Math.min(s + 1, TOTAL_STEPS - 1));
+  const handleBack = () => setStep((s) => Math.max(s - 1, 0));
 
   const toggleCompliance = (key: keyof typeof compliance) => {
-    setCompliance(prev => ({ ...prev, [key]: !prev[key] }));
+    setCompliance((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+    const MAX_SIZE = 5 * 1024 * 1024; // 5MB matches chunked Firestore vault limit
     if (f.size > MAX_SIZE) {
-      setUploadError('File is too large (max 10MB).');
+      setUploadError('File is too large (max 5MB).');
       return;
     }
     setUploadError(null);
@@ -84,73 +138,94 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
   const handleFinish = async () => {
     setIsSaving(true);
     try {
-      await setDoc(doc(db, 'businessProfiles', user.id), {
-        user_id: user.id,
-        business_status: businessInfo.stage,
-        entity_type: 'Not specified',
-        industry: businessInfo.industry,
-        location: businessInfo.province,
-        revenue_band: businessInfo.revenue,
-        staff_count: 0,
-        has_bank_account: compliance.hasBankAccount,
-        has_sars_tax: compliance.hasSarsTax,
-        has_cipc_registration: compliance.hasCipcRegistration,
-        age: 0,
-        documents_ready: Object.entries(compliance).filter(([, v]) => v).map(([k]) => k),
-        businessName: businessInfo.name,
-        employees: businessInfo.employees,
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+      const documentsReady = Object.entries(compliance)
+        .filter(([, v]) => v)
+        .map(([k]) => k);
 
+      const trimmedName = businessInfo.name.trim() || user.businessName || 'My Business';
+
+      // 1. Save structured profile to user_business_profiles (allowed in firestore.rules)
+      await setDoc(
+        doc(db, 'user_business_profiles', user.id),
+        {
+          user_id: user.id,
+          business_status: businessInfo.stage || 'startup',
+          entity_type: compliance.hasCipcRegistration ? 'Pty Ltd' : 'Sole Proprietor',
+          industry: businessInfo.industry || 'Other',
+          location: businessInfo.province || 'South Africa',
+          revenue_band: businessInfo.revenue || 'Pre-revenue',
+          staff_count: employeeBandToCount(businessInfo.employees),
+          has_bank_account: compliance.hasBankAccount,
+          has_sars_tax: compliance.hasSarsTax,
+          has_cipc_registration: compliance.hasCipcRegistration,
+          age: 0,
+          documents_ready: documentsReady,
+          businessName: trimmedName,
+          employees: businessInfo.employees,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      // 2. Save uploaded document via chunked Firestore vault storage (no unconfigured Storage bucket)
       if (uploadedFile) {
         try {
-          const storage = getStorage();
-          const safeName = uploadedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const storagePath = `users/${user.id}/documents/${Date.now()}_${safeName}`;
-          const fileRef = ref(storage, storagePath);
-
-          await uploadBytes(fileRef, uploadedFile, {
-            contentType: uploadedFile.type || 'application/octet-stream',
-          });
-          const downloadUrl = await getDownloadURL(fileRef);
-
-          await addDoc(collection(db, 'users', user.id, 'documents'), {
+          const dataUrl = await readFileAsDataUrl(uploadedFile);
+          const docRef = await addDoc(collection(db, 'users', user.id, 'documents'), {
             userId: user.id,
             name: uploadedFile.name,
             type: uploadedFile.type || 'application/octet-stream',
             size: uploadedFile.size,
-            storagePath,
-            url: downloadUrl,
-            uploadDate: new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }),
-            category: 'General',
+            uploadDate: new Date().toLocaleDateString('en-ZA', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            }),
+            category: uploadedFile.name.toLowerCase().includes('cipc')
+              ? 'CIPC'
+              : uploadedFile.name.toLowerCase().includes('tax')
+                ? 'Tax'
+                : 'General',
+            hasChunks: true,
             uploadedViaOnboarding: true,
             createdAt: serverTimestamp(),
           });
+          await saveDocumentContent(user.id, docRef.id, dataUrl);
         } catch (uploadErr) {
           console.error('[OnboardingWizard] Document upload failed:', uploadErr);
-          await addDoc(collection(db, 'users', user.id, 'documents'), {
-            userId: user.id,
-            name: uploadedFile.name,
-            type: uploadedFile.type || 'application/octet-stream',
-            size: uploadedFile.size,
-            uploadDate: new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }),
-            category: 'General',
-            uploadedViaOnboarding: true,
-            uploadFailed: true,
-            createdAt: serverTimestamp(),
-          });
+          showToast('Profile saved, but the document could not be uploaded. You can upload it anytime in Documents Vault.', 'warning');
         }
       }
 
-      await setDoc(doc(db, 'users', user.id), {
-        onboardingComplete: true,
-      }, { merge: true });
+      // 3. Persist business profile summary & onboardingComplete on users/{uid}
+      await setDoc(
+        doc(db, 'users', user.id),
+        {
+          businessName: trimmedName,
+          onboardingComplete: true,
+          profile: {
+            name: trimmedName,
+            industry: businessInfo.industry || 'Other',
+            stage: businessInfo.stage || 'startup',
+            employees: businessInfo.employees || 'Just me',
+            revenue: businessInfo.revenue || 'Pre-revenue',
+            province: businessInfo.province || 'Gauteng',
+            hasBankAccount: compliance.hasBankAccount,
+            hasSarsTax: compliance.hasSarsTax,
+            hasCipcRegistration: compliance.hasCipcRegistration,
+            hasBeeCert: compliance.hasBeeCert,
+            hasIdDocs: compliance.hasIdDocs,
+          },
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
 
-
-      onComplete();
+      onComplete(trimmedName);
     } catch (e) {
       console.error('[OnboardingWizard] Failed to save onboarding data:', e);
-      onComplete();
+      showToast('Some onboarding details could not be synced right now. You can update them in Business Profile.', 'warning');
+      onComplete(businessInfo.name.trim() || undefined);
     } finally {
       setIsSaving(false);
     }
@@ -160,13 +235,21 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
   const readinessPct = Math.round((complianceCount / 5) * 100);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-hidden text-white"
-      style={{ backgroundImage: "linear-gradient(rgba(5, 5, 10, 0.85), rgba(5, 5, 10, 0.85)), url('/assets/images/astronaut-bg.png')", backgroundSize: 'cover', backgroundPosition: 'center', backgroundColor: '#050510' }}>
+    <div
+      className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-hidden text-white"
+      style={{
+        backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.85), rgba(5, 5, 10, 0.85)), url(${astronautBackground})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundColor: '#050510',
+      }}
+    >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(139,92,246,0.15),transparent_50%)]" />
 
       <button
+        type="button"
         onClick={onSkip}
-        className="absolute top-6 right-6 z-20 text-gray-500 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-1"
+        className="absolute top-6 right-6 z-20 text-gray-400 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-1"
       >
         Skip for now <X size={14} />
       </button>
@@ -220,8 +303,8 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   Welcome to StacFund, {user.businessName?.split(' ')[0] || 'Founder'}!
                 </h1>
                 <p className="text-gray-400 text-sm sm:text-base leading-relaxed mb-8 max-w-md mx-auto">
-                  Let's get you funding-ready in <span className="text-purple-400 font-bold">3 minutes</span>.
-                  We'll set up your profile, check your compliance, and unlock your first matched opportunities.
+                  Let&apos;s get you funding-ready in <span className="text-purple-400 font-bold">3 minutes</span>.
+                  We&apos;ll set up your profile, check your compliance, and unlock your first matched opportunities.
                 </p>
 
                 <div className="grid grid-cols-3 gap-3 mb-8">
@@ -244,10 +327,11 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleNext}
                   className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)] active:scale-[0.98]"
                 >
-                  Let's Go <ArrowRight size={20} />
+                  Let&apos;s Go <ArrowRight size={20} />
                 </button>
               </motion.div>
             )}
@@ -260,37 +344,42 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 exit={{ opacity: 0, x: -20 }}
               >
                 <h2 className="text-2xl font-black mb-1 tracking-tight">Tell us about your business</h2>
-                <p className="text-gray-500 text-sm mb-6">This powers your funding matches.</p>
+                <p className="text-gray-400 text-sm mb-6">This powers your South African funding matches.</p>
 
                 <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-2 custom-scrollbar">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 block">Business Name</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Business Name</label>
                     <input
                       type="text"
                       value={businessInfo.name}
-                      onChange={e => setBusinessInfo({ ...businessInfo, name: e.target.value })}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, name: e.target.value })}
                       placeholder="e.g., NeoTech Industries"
                       className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 block">Industry</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Industry</label>
                     <select
                       value={businessInfo.industry}
-                      onChange={e => setBusinessInfo({ ...businessInfo, industry: e.target.value })}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, industry: e.target.value })}
                       className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
                     >
                       <option value="">Select industry…</option>
-                      {INDUSTRIES.map(ind => <option key={ind} value={ind}>{ind}</option>)}
+                      {INDUSTRIES.map((ind) => (
+                        <option key={ind} value={ind}>
+                          {ind}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 block">Business Stage</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 block">Business Stage</label>
                     <div className="grid grid-cols-2 gap-2">
-                      {STAGES.map(s => (
+                      {STAGES.map((s) => (
                         <button
+                          type="button"
                           key={s.id}
                           onClick={() => setBusinessInfo({ ...businessInfo, stage: s.id })}
                           className={`p-3 rounded-xl border text-left transition-all ${
@@ -301,7 +390,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                         >
                           <s.icon size={18} className={businessInfo.stage === s.id ? 'text-purple-400' : 'text-gray-500'} />
                           <div className="text-xs font-bold mt-1.5">{s.label}</div>
-                          <div className="text-[10px] text-gray-500 mt-0.5">{s.desc}</div>
+                          <div className="text-[10px] text-gray-400 mt-0.5">{s.desc}</div>
                         </button>
                       ))}
                     </div>
@@ -309,47 +398,70 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 block flex items-center gap-1"><Users size={10} /> Team Size</label>
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
+                        <Users size={10} /> Team Size
+                      </label>
                       <select
                         value={businessInfo.employees}
-                        onChange={e => setBusinessInfo({ ...businessInfo, employees: e.target.value })}
+                        onChange={(e) => setBusinessInfo({ ...businessInfo, employees: e.target.value })}
                         className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-3 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
                       >
                         <option value="">Select…</option>
-                        {EMPLOYEE_BANDS.map(b => <option key={b} value={b}>{b}</option>)}
+                        {EMPLOYEE_BANDS.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 block flex items-center gap-1"><Banknote size={10} /> Revenue</label>
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
+                        <Banknote size={10} /> Revenue
+                      </label>
                       <select
                         value={businessInfo.revenue}
-                        onChange={e => setBusinessInfo({ ...businessInfo, revenue: e.target.value })}
+                        onChange={(e) => setBusinessInfo({ ...businessInfo, revenue: e.target.value })}
                         className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-3 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
                       >
                         <option value="">Select…</option>
-                        {REVENUE_BANDS.map(b => <option key={b} value={b}>{b}</option>)}
+                        {REVENUE_BANDS.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 block flex items-center gap-1"><MapPin size={10} /> Province</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
+                      <MapPin size={10} /> Province
+                    </label>
                     <select
                       value={businessInfo.province}
-                      onChange={e => setBusinessInfo({ ...businessInfo, province: e.target.value })}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, province: e.target.value })}
                       className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
                     >
                       <option value="">Select province…</option>
-                      {PROVINCES.map(p => <option key={p} value={p}>{p}</option>)}
+                      {PROVINCES.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
                 <div className="flex gap-3 mt-6">
-                  <button onClick={handleBack} className="px-5 py-3.5 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-sm font-bold">
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="px-5 py-3.5 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-sm font-bold"
+                  >
                     Back
                   </button>
                   <button
+                    type="button"
                     onClick={handleNext}
                     disabled={!businessInfo.name || !businessInfo.industry || !businessInfo.stage}
                     className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all"
@@ -368,21 +480,26 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 exit={{ opacity: 0, x: -20 }}
               >
                 <h2 className="text-2xl font-black mb-1 tracking-tight">Compliance Pulse</h2>
-                <p className="text-gray-500 text-sm mb-6">What documents do you have ready? We'll track your readiness score.</p>
+                <p className="text-gray-400 text-sm mb-6">What documents do you have ready? We&apos;ll track your readiness score.</p>
 
                 <div className="space-y-3 mb-6">
-                  {[
-                    { key: 'hasBankAccount', label: 'Business Bank Account' },
-                    { key: 'hasSarsTax', label: 'SARS Tax Clearance' },
-                    { key: 'hasCipcRegistration', label: 'CIPC Registration' },
-                    { key: 'hasBeeCert', label: 'B-BBEE Affidavit' },
-                    { key: 'hasIdDocs', label: 'Director ID Copies' },
-                  ].map((item) => (
-                    <label key={item.key} className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition-all cursor-pointer">
+                  {(
+                    [
+                      { key: 'hasBankAccount', label: 'Business Bank Account' },
+                      { key: 'hasSarsTax', label: 'SARS Tax Clearance' },
+                      { key: 'hasCipcRegistration', label: 'CIPC Registration' },
+                      { key: 'hasBeeCert', label: 'B-BBEE Affidavit' },
+                      { key: 'hasIdDocs', label: 'Director ID Copies' },
+                    ] as const
+                  ).map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition-all cursor-pointer"
+                    >
                       <input
                         type="checkbox"
-                        checked={(compliance as any)[item.key]}
-                        onChange={() => toggleCompliance(item.key as any)}
+                        checked={compliance[item.key]}
+                        onChange={() => toggleCompliance(item.key)}
                         className="w-5 h-5 rounded border-gray-600 bg-black/40 checked:bg-purple-500 checked:border-purple-500 focus:ring-purple-500/50"
                       />
                       <span className="text-sm font-medium">{item.label}</span>
@@ -397,17 +514,30 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   </div>
                   <div className="h-12 w-12 rounded-full border-4 border-white/5 relative flex items-center justify-center">
                     <svg className="absolute inset-0 -rotate-90 w-full h-full text-purple-500">
-                      <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray={`${(readinessPct / 100) * 113} 113`} />
+                      <circle
+                        cx="20"
+                        cy="20"
+                        r="18"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                        strokeDasharray={`${(readinessPct / 100) * 113} 113`}
+                      />
                     </svg>
                     <Target size={16} className="text-purple-400" />
                   </div>
                 </div>
 
                 <div className="flex gap-3">
-                  <button onClick={handleBack} className="px-5 py-3.5 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-sm font-bold">
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="px-5 py-3.5 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-sm font-bold"
+                  >
                     Back
                   </button>
                   <button
+                    type="button"
                     onClick={handleNext}
                     className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all"
                   >
@@ -425,11 +555,14 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 exit={{ opacity: 0, x: -20 }}
               >
                 <h2 className="text-2xl font-black mb-1 tracking-tight">Your First Win</h2>
-                <p className="text-gray-500 text-sm mb-6">Upload your CIPC certificate or ID. We'll store it securely in your vault.</p>
+                <p className="text-gray-400 text-sm mb-6">
+                  Optionally upload your CIPC certificate or ID. We&apos;ll store it securely in your Documents Vault.
+                </p>
 
                 <div className="border-2 border-dashed border-white/10 rounded-2xl p-8 text-center bg-white/[0.01] hover:bg-white/[0.03] transition-colors relative">
                   <input
                     type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
                     onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
@@ -439,7 +572,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                         <Upload size={28} className="text-purple-400" />
                       </div>
                       <h3 className="text-lg font-bold mb-1">Tap to upload document</h3>
-                      <p className="text-xs text-gray-500">PDF, JPG, or PNG (Max 10MB)</p>
+                      <p className="text-xs text-gray-400">PDF, JPG, or PNG (Max 5MB)</p>
                       {uploadError && <p className="text-red-400 text-sm mt-2">{uploadError}</p>}
                     </>
                   ) : (
@@ -447,18 +580,24 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                       <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4 border border-emerald-500/30">
                         <CheckCircle2 size={28} className="text-emerald-400" />
                       </div>
-                      <h3 className="text-lg font-bold mb-1 text-emerald-400">Ready to upload</h3>
-                      <p className="text-sm font-mono text-gray-300 truncate max-w-[200px] mx-auto">{uploadedFile.name}</p>
-                      <p className="text-xs text-gray-500 mt-2">Tap to change</p>
+                      <h3 className="text-lg font-bold mb-1 text-emerald-400">Ready to save to vault</h3>
+                      <p className="text-sm font-mono text-gray-300 truncate max-w-[240px] mx-auto">{uploadedFile.name}</p>
+                      <p className="text-xs text-gray-400 mt-2">Tap to change</p>
                     </>
                   )}
                 </div>
 
                 <div className="flex gap-3 mt-8">
-                  <button onClick={handleBack} disabled={isSaving} className="px-5 py-3.5 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-sm font-bold disabled:opacity-50">
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    disabled={isSaving}
+                    className="px-5 py-3.5 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-sm font-bold disabled:opacity-50"
+                  >
                     Back
                   </button>
                   <button
+                    type="button"
                     onClick={handleFinish}
                     disabled={isSaving}
                     className="flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-70 text-white font-black py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(16,185,129,0.3)]"

@@ -182,24 +182,9 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
           <div className="mb-10 text-center">
             <h3 className="text-3xl font-black mb-3">Application Tracker</h3>
             <p className="text-gray-400 text-sm max-w-md mx-auto leading-relaxed">
-              Real-time progression of your submission based on {application.provider}'s standard processing timelines.
+              Estimated milestones based on typical {application.provider} processing timelines.
             </p>
           </div>
-
-          {/* Special Indicator for Direct Connect */}
-          {isDirect && (
-            <div className="mb-12 bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-start gap-4">
-              <div className="p-2 bg-amber-500/20 rounded-xl shrink-0">
-                <Rocket className="text-amber-400" size={20} />
-              </div>
-              <div>
-                <h4 className="text-amber-400 font-bold mb-1">Direct Connect Fast-Track Active</h4>
-                <p className="text-sm text-amber-400/80 leading-relaxed">
-                  You submitted this application directly via StacFund API. The timelines below reflect the accelerated processing speed specific to direct system-to-system submissions.
-                </p>
-              </div>
-            </div>
-          )}
 
           {/* Timeline visualization */}
           <div className="relative mb-12">

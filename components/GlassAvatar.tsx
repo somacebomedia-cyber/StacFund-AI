@@ -3,6 +3,7 @@ import { Camera, Image as ImageIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { updateDoc, setDoc, doc } from 'firebase/firestore';
 import { db, auth, hasValidFirebaseConfig } from '../services/firebase';
+import { showToast } from './FeedbackProvider';
 
 interface GlassAvatarProps {
   initialLogoUrl?: string;
@@ -74,7 +75,7 @@ const GlassAvatar: React.FC<GlassAvatarProps> = ({ initialLogoUrl, onUpdate, bus
       }
     } catch (error) {
       console.error('Error uploading image:', error);
-      alert('Failed to process image. Try a smaller file.');
+      showToast('Failed to process image. Try a smaller file.', 'error');
     } finally {
       setIsUploading(false);
     }

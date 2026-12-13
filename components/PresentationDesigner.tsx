@@ -1,22 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Sparkles, Layout, Image as ImageIcon, Download, ChevronLeft, ChevronRight, Palette, Wand2, Loader2, Printer, Type as TypeIcon, PieChart, ListChecks, Video, AlertTriangle } from 'lucide-react';
+import { X, Sparkles, Layout, Image as ImageIcon, Download, ChevronLeft, ChevronRight, Palette, Wand2, Loader2, PieChart, ListChecks, Video, AlertTriangle, FileSpreadsheet, BookOpen, FileText, Building2, Lock } from 'lucide-react';
 import { Type } from '@google/genai';
 import { createGeminiClient } from '../services/geminiClient';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '../services/firebase';
+import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
+import { auth, db } from '../services/firebase';
 import { handleGeminiError } from '../services/geminiError';
 import { User, AppDocument } from '../types';
 import OutlineEditor from './OutlineEditor';
-import { generateOutline, handleGeminiError as outlineHandleGeminiError } from '../utils/outlineGenerator';
-import { OutlineSlide, OutlineStrategy, getStrategyById, getDefaultStrategy, STRATEGIES } from '../utils/outlineStrategies';
-import { generateSlideImage as orchestratorGenerateImage, deriveStockSearchQuery, getImageSourceModeLabel, getImageSourceModeDescription, type ImageSourceMode, type ImageAttribution } from '../utils/imageOrchestrator';
+import { generateOutline } from '../utils/outlineGenerator';
+import { OutlineSlide, getStrategyById, getDefaultStrategy } from '../utils/outlineStrategies';
+import { generateSlideImage as orchestratorGenerateImage, deriveStockSearchQuery, getImageSourceModeDescription, type ImageSourceMode, type ImageAttribution } from '../utils/imageOrchestrator';
 import { el } from '../utils/elementTypes';
-import { exportSlidesToVideo, isVideoExportSupported, downloadVideoBlob, paintElementToCanvas, type VideoExportOptions } from '../utils/videoExporter';
+import { exportSlidesToVideo, isVideoExportSupported, downloadVideoBlob, paintElementToCanvas } from '../utils/videoExporter';
 import { captureElementToCanvas, addCanvasToPdf, createPdfDocument } from '../utils/pdfExporter';
+import { exportSlidesToPptx } from '../utils/exportPptx';
+import { canUsePitchDeck } from '../utils/pricing';
+import { listSavedPlans, getPlanDoc, listSavedProposals, getProposalDoc, type SavedDocSummary } from '../services/studioDocs';
+import { showPrompt, showToast } from './FeedbackProvider';
 
 interface PresentationDesignerProps {
   user: User | null;
   onClose: () => void;
+  onUpgrade?: () => void;
 }
 
 interface Slide {
@@ -174,49 +179,54 @@ const SlideRenderer = ({ slide, theme, index, total }: { slide: Slide, theme: ty
   </div>
 );
 
-const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClose }) => {
+const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClose, onUpgrade }) => {
   const [step, setStep] = useState<'select' | 'outline-loading' | 'outline' | 'generating' | 'editor'>('select');
   const [documents, setDocuments] = useState<AppDocument[]>([]);
+  const [savedPlans, setSavedPlans] = useState<SavedDocSummary[]>([]);
+  const [savedProposals, setSavedProposals] = useState<SavedDocSummary[]>([]);
+  const [profileBrief, setProfileBrief] = useState<string>('');
+  const [customBrief, setCustomBrief] = useState<string>('');
   const [slides, setSlides] = useState<Slide[]>([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
-  const [theme, setTheme] = useState(THEMES[0]); // gamma-purple is now the default
+  const [theme, setTheme] = useState(THEMES[0]);
   const [pdfExportProgress, setPdfExportProgress] = useState<{ current: number; total: number } | null>(null);
   const [pdfExportError, setPdfExportError] = useState<string | null>(null);
+  const [pptxExporting, setPptxExporting] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   const [syncingBrand, setSyncingBrand] = useState(false);
-  // ─── Outline-first state ────────────────────────────────────────────
-  // The draft outline (from AI or strategy-seeded) shown in OutlineEditor.
-  // The user reviews/edits here before full slide generation begins.
   const [outlineSlides, setOutlineSlides] = useState<OutlineSlide[]>([]);
   const [outlineStrategyId, setOutlineStrategyId] = useState<string | undefined>(undefined);
   const [outlineSourceDoc, setOutlineSourceDoc] = useState<AppDocument | null>(null);
   const [outlineLoadingMessage, setOutlineLoadingMessage] = useState('');
-  // ─── Image source mode ──────────────────────────────────────────────
-  // Controls whether slides use AI-generated images (Imagen), stock photos
-  // (Pexels/Pixabay), or auto-fallback (AI first → stock on failure).
-  // Default: 'auto' — best of both worlds. User can switch in editor sidebar.
   const [imageSourceMode, setImageSourceMode] = useState<ImageSourceMode>('auto');
-  // ─── Video export state ──────────────────────────────────────────────
-  // Tracks the progress of video recording (slide N of M). Null when not recording.
-  // Hidden render container ref — used by video exporter to paint slides to canvas.
   const [videoProgress, setVideoProgress] = useState<{ current: number; total: number } | null>(null);
   const videoRenderRef = useRef<HTMLDivElement>(null);
   const videoAbortRef = useRef<AbortController | null>(null);
 
+  const hasAccess = canUsePitchDeck(user?.subscriptionPlan);
+
   const handleBrandSync = async () => {
-    const url = prompt("Enter your website URL (e.g., https://example.com) to extract brand colors:");
-    if (!url) return;
-    
+    const url = await showPrompt({
+      title: 'Sync Brand Colors',
+      message: 'Enter your website URL (e.g., https://example.co.za) to extract brand colors:',
+      placeholder: 'https://yourbusiness.co.za',
+      confirmLabel: 'Extract Colors',
+    });
+    if (!url || !url.trim()) return;
+
     setSyncingBrand(true);
     try {
+      const idToken = await auth.currentUser?.getIdToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
+
       const res = await fetch('/api/brand-sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url })
+        headers,
+        body: JSON.stringify({ url: url.trim() }),
       });
       if (res.ok) {
         const data = await res.json();
-        // Create a custom theme based on the extracted colors
         const primary = data.primaryColor || '#a855f7';
         const secondary = data.secondaryColor || '#6d28d9';
         const customTheme = {
@@ -228,65 +238,79 @@ const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClo
           font: data.font || 'font-sans',
           graphColor: primary,
           gradient: `linear-gradient(135deg, #0a0a1a 0%, ${secondary} 50%, ${primary} 100%)`,
-          swatch: ['#0a0a1a', secondary, primary]
+          swatch: ['#0a0a1a', secondary, primary],
         };
-        // Add to themes and set as active
-        if (!THEMES.find(t => t.id === 'custom-brand')) {
+        if (!THEMES.find((t) => t.id === 'custom-brand')) {
           THEMES.push(customTheme);
         } else {
-          const index = THEMES.findIndex(t => t.id === 'custom-brand');
+          const index = THEMES.findIndex((t) => t.id === 'custom-brand');
           THEMES[index] = customTheme;
         }
         setTheme(customTheme);
-        alert(`Successfully synced brand colors from ${url}`);
+        showToast(`Synced brand colors from ${url.trim()}`, 'success');
       } else {
-        alert('Failed to extract brand colors.');
+        const errBody = await res.json().catch(() => ({}));
+        showToast(errBody.error || 'Could not extract brand colors from that URL.', 'error');
       }
-    } catch (e) {
-      alert('Error connecting to brand sync service.');
+    } catch {
+      showToast('Could not connect to the brand sync service.', 'error');
     } finally {
       setSyncingBrand(false);
     }
   };
 
   useEffect(() => {
-    const fetchDocs = async () => {
-      if (!user) return;
+    const fetchSources = async () => {
+      if (!user || !hasAccess) return;
       try {
-        const docsRef = collection(db, 'users', user.id, 'documents');
-        const docSnapshot = await getDocs(docsRef);
-        const fetchedDocs = docSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AppDocument));
-        setDocuments(fetchedDocs.filter(d => d.type === 'text/plain' || d.content));
+        const [docsSnap, userSnap, plans, proposals] = await Promise.all([
+          getDocs(collection(db, 'users', user.id, 'documents')),
+          getDoc(doc(db, 'users', user.id)),
+          listSavedPlans(user.id),
+          listSavedProposals(user.id),
+        ]);
+
+        const fetchedDocs = docsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as AppDocument));
+        setDocuments(fetchedDocs.filter((d) => d.type === 'text/plain' || Boolean(d.content)));
+        setSavedPlans(plans);
+        setSavedProposals(proposals);
+
+        if (userSnap.exists()) {
+          const data = userSnap.data();
+          const p = data.profile || {};
+          const summaryParts = [
+            `Business Name: ${data.businessName || p.name || user.businessName || ''}`,
+            p.industry ? `Industry: ${p.industry}` : '',
+            p.location || p.province ? `Location: ${p.location || p.province}` : '',
+            p.stage ? `Stage: ${p.stage}` : '',
+            p.revenue || p.annualRevenue ? `Revenue: ${p.revenue || p.annualRevenue}` : '',
+            p.fundingGoal || p.fundingNeeded ? `Funding Goal: ${p.fundingGoal || p.fundingNeeded}` : '',
+            p.productsServices ? `Products & Services: ${p.productsServices}` : '',
+            p.description ? `Business Description: ${p.description}` : '',
+          ].filter(Boolean);
+          if (summaryParts.length > 1) {
+            setProfileBrief(summaryParts.join('\n'));
+          }
+        }
       } catch (error) {
-        console.error('Error fetching documents:', error);
+        console.error('Error fetching pitch deck sources:', error);
       }
     };
-    fetchDocs();
-  }, [user]);
+    void fetchSources();
+  }, [user, hasAccess]);
 
-  // ─── Outline-first flow ─────────────────────────────────────────────
-  // Phase 1: generateOutline() produces a draft OutlineSlide[] (fast — no images).
-  // Phase 2: OutlineEditor lets user review/edit/reorder/add/remove slides.
-  // Phase 3: generateFullPresentation() takes the user-approved outline and
-  //          generates the full slide deck (titles, points, visualPrompts) —
-  //          using the outline as strong structural guidance.
-  //
-  // This is the Gamma UX pattern: outline → review → generate.
-
-  // Entry point — called when user clicks a document in the select step.
-  // Generates the draft outline (with default strategy = SA Funding Pitch).
-  const startOutlineGeneration = async (doc: AppDocument, strategyId?: string) => {
+  const startOutlineGeneration = async (sourceDoc: AppDocument, strategyId?: string) => {
     setStep('outline-loading');
     setOutlineLoadingMessage(strategyId ? 'Adapting outline to your document...' : 'Drafting outline...');
-    setOutlineSourceDoc(doc);
+    setOutlineSourceDoc(sourceDoc);
 
     try {
       const strategy = strategyId ? getStrategyById(strategyId) : getDefaultStrategy();
       if (!strategy) throw new Error('Strategy not found');
       const result = await generateOutline({
-        documentName: doc.name,
+        documentName: sourceDoc.name,
         businessName: user?.businessName,
-        documentContent: doc.content,
+        documentContent: sourceDoc.content,
         strategy,
       });
       setOutlineSlides(result.slides);
@@ -294,15 +318,87 @@ const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClo
       setStep('outline');
     } catch (error) {
       handleGeminiError(error);
-      alert('Failed to generate outline. Please try again.');
+      showToast('Failed to generate outline. Please try again.', 'error');
       setStep('select');
     }
   };
 
-  // Called when user switches strategy in OutlineEditor — re-seed the outline.
+  const startFromSavedPlan = async (summary: SavedDocSummary) => {
+    if (!user) return;
+    setStep('outline-loading');
+    setOutlineLoadingMessage('Loading your saved Business Plan...');
+    try {
+      const loaded = await getPlanDoc(user.id, summary.id);
+      if (!loaded) {
+        showToast('Could not load that business plan.', 'error');
+        setStep('select');
+        return;
+      }
+      const planText = loaded.plan.chapters
+        .map((ch) => {
+          const body = ch.blocks
+            .map((b) => {
+              if (b.type === 'paragraph') return b.text;
+              if (b.type === 'bullets') return b.items.join('; ');
+              if (b.type === 'callout') return `${b.title}: ${b.body}`;
+              return '';
+            })
+            .filter(Boolean)
+            .join('\n');
+          return `## ${ch.title}\n${body}`;
+        })
+        .join('\n\n')
+        .slice(0, 14000);
+
+      await startOutlineGeneration({
+        id: summary.id,
+        name: summary.title,
+        category: 'Business Plan',
+        uploadDate: new Date(summary.updatedAt).toLocaleDateString('en-ZA'),
+        size: `${summary.pagesEst} pages`,
+        type: 'text/plain',
+        content: planText,
+      });
+    } catch {
+      showToast('Could not open that saved business plan.', 'error');
+      setStep('select');
+    }
+  };
+
+  const startFromSavedProposal = async (summary: SavedDocSummary) => {
+    if (!user) return;
+    setStep('outline-loading');
+    setOutlineLoadingMessage('Loading your saved Proposal...');
+    try {
+      const loaded = await getProposalDoc(user.id, summary.id);
+      if (!loaded) {
+        showToast('Could not load that proposal.', 'error');
+        setStep('select');
+        return;
+      }
+      const proposalText = loaded.sections
+        .filter((s) => s.include)
+        .map((s) => `## ${s.title}\n${s.paragraphs.join('\n')}\n${s.bullets.join('\n')}`)
+        .join('\n\n')
+        .slice(0, 14000);
+
+      await startOutlineGeneration({
+        id: summary.id,
+        name: summary.title,
+        category: 'Proposal',
+        uploadDate: new Date(summary.updatedAt).toLocaleDateString('en-ZA'),
+        size: `${summary.pagesEst} pages`,
+        type: 'text/plain',
+        content: proposalText,
+      });
+    } catch {
+      showToast('Could not open that saved proposal.', 'error');
+      setStep('select');
+    }
+  };
+
   const handleStrategyChange = async (strategyId: string) => {
     if (!outlineSourceDoc) return;
-    // Re-run outline generation with the new strategy
     await startOutlineGeneration(outlineSourceDoc, strategyId);
   };
 
@@ -348,7 +444,7 @@ South African context. All financial figures in ZAR.
 Output MUST be valid JSON matching the responseSchema. Array length must equal input length (${editedOutline.length}).`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
         config: {
           responseMimeType: 'application/json',
@@ -401,7 +497,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
       });
     } catch (error) {
       handleGeminiError(error);
-      alert('Failed to generate full deck. Please try again.');
+      showToast('Failed to generate full deck. Please try again.', 'error');
       setStep('outline');
     }
   };
@@ -458,10 +554,28 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
   // PitchDeckDocument: render each slide into the hidden off-screen
   // container (the same one handleVideoExport uses — they're never active
   // at once), capture it, and build a PDF directly, one click, no dialog.
+  const handlePptxExport = async () => {
+    if (slides.length === 0) {
+      showToast('No slides to export.', 'error');
+      return;
+    }
+    setPptxExporting(true);
+    try {
+      const safeBiz = (user?.businessName || 'Business').replace(/[^\w\- ]/g, '').trim().replace(/\s+/g, '_') || 'Business';
+      await exportSlidesToPptx(slides, theme, `${safeBiz}_Pitch_Deck.pptx`, user?.businessName);
+      showToast('PowerPoint (.pptx) deck downloaded!', 'success');
+    } catch (error) {
+      console.error('PPTX export failed:', error);
+      showToast('Could not export PowerPoint deck. Please try again.', 'error');
+    } finally {
+      setPptxExporting(false);
+    }
+  };
+
   const handlePdfExport = async () => {
     if (!videoRenderRef.current) return;
     if (slides.length === 0) {
-      alert('No slides to export.');
+      showToast('No slides to export.', 'error');
       return;
     }
 
@@ -510,8 +624,6 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
           continue;
         }
 
-        // 'expand' mode: an over-long slide shrinks to fit one page instead
-        // of being split across two — splitting a single slide would look broken.
         addCanvasToPdf(
           pdf,
           canvas,
@@ -525,6 +637,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
 
       const filename = `${user?.businessName || 'Business'}_Pitch_Deck.pdf`;
       pdf.save(filename);
+      showToast('Pitch deck PDF downloaded!', 'success');
 
       if (failedSlides.length) {
         setPdfExportError(
@@ -542,40 +655,36 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
     }
   };
 
-  // ─── Video export ────────────────────────────────────────────────────
-  // Records the slide deck as a video by:
-  //   1. Creating a hidden render container at slide dimensions
-  //   2. For each slide: render it via SlideRenderer into the hidden container,
-  //      use html2canvas to paint it onto the recording canvas
-  //   3. MediaRecorder captures the canvas stream while slides advance
-  //   4. Output: .webm (Chrome/Firefox) or .mp4 (Safari) — auto-detected
   const handleVideoExport = async () => {
     if (!videoRenderRef.current) return;
     if (slides.length === 0) {
-      alert('No slides to export.');
+      showToast('No slides to export.', 'error');
       return;
     }
     if (!isVideoExportSupported()) {
-      alert('Video export is not supported in this browser. Try Chrome, Firefox, or Safari 14+.');
+      showToast('Video export is not supported in this browser. Try Chrome, Firefox, or Safari 14+.', 'error');
       return;
     }
 
     videoAbortRef.current = new AbortController();
 
-    // Ask the user for seconds per slide (default 3)
-    const input = prompt('Seconds per slide?', '3');
+    const input = await showPrompt({
+      title: 'Export Pitch Deck Video',
+      message: 'How many seconds should each slide display? (1 to 10)',
+      defaultValue: '3',
+      placeholder: '3',
+      confirmLabel: 'Start Recording',
+    });
     if (!input) return;
     const secondsPerSlide = Math.max(1, Math.min(10, parseInt(input, 10) || 3));
 
     setVideoProgress({ current: 0, total: slides.length });
 
-    // Set up the hidden render container at slide dimensions (16:9)
     const renderEl = videoRenderRef.current;
     renderEl.style.width = '1280px';
     renderEl.style.height = '720px';
     renderEl.style.display = 'block';
 
-    // We use a stable React root to render each slide into the hidden container
     const { createRoot } = await import('react-dom/client');
     const root = createRoot(renderEl);
 
@@ -583,18 +692,15 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
       const result = await exportSlidesToVideo(
         slides,
         async (slide, canvas, width, height, index) => {
-          // Render the slide into the hidden container via React
           await new Promise<void>((resolve) => {
             root.render(
               <div style={{ width: '1280px', height: '720px' }}>
                 <SlideRenderer slide={slide} theme={theme} index={index} total={slides.length} />
               </div>
             );
-            // Wait for React to flush + images to potentially load
             setTimeout(resolve, 200);
           });
 
-          // Paint the rendered slide onto the recording canvas via html2canvas
           const slideEl = renderEl.firstElementChild as HTMLElement;
           if (slideEl) {
             await paintElementToCanvas(slideEl, canvas, width, height);
@@ -605,7 +711,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
           fps: 30,
           width: 1280,
           height: 720,
-          onProgress: (current, total, title) => {
+          onProgress: (current, total) => {
             setVideoProgress({ current, total });
           },
           signal: videoAbortRef.current.signal,
@@ -614,15 +720,15 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
 
       const filename = `${user?.businessName || 'Business'} Pitch Deck Video`;
       downloadVideoBlob(result.blob, filename, result.extension);
+      showToast('Pitch deck video exported!', 'success');
       setVideoProgress(null);
     } catch (error) {
       console.error('Video export failed:', error);
       if ((error as Error).message !== 'Export cancelled by user') {
-        alert('Video export failed: ' + (error as Error).message);
+        showToast('Video export failed: ' + (error as Error).message, 'error');
       }
       setVideoProgress(null);
     } finally {
-      // Clean up
       root.unmount();
       renderEl.style.display = 'none';
       renderEl.innerHTML = '';
@@ -633,6 +739,48 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
   const handleCancelVideoExport = () => {
     videoAbortRef.current?.abort();
   };
+
+  if (!hasAccess) {
+    return (
+      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+        <div className="relative w-full max-w-lg bg-[#050510] rounded-3xl border border-amber-500/30 p-8 text-center shadow-2xl space-y-5">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-5 right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"
+          >
+            <X size={20} />
+          </button>
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+            <Lock size={28} />
+          </div>
+          <h2 className="text-2xl font-black text-white">Constellation Feature</h2>
+          <p className="text-sm text-gray-400 leading-relaxed">
+            The AI Pitch Deck Designer with editable slides and PowerPoint (.pptx), PDF, and Video exports is available on the Constellation plan.
+          </p>
+          <div className="flex gap-3 justify-center pt-2">
+            <button
+              onClick={onClose}
+              className="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-bold border border-white/10"
+            >
+              Close
+            </button>
+            {onUpgrade && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onUpgrade();
+                }}
+                className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black"
+              >
+                Upgrade to Constellation
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
@@ -689,37 +837,135 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
         </button>
 
         {step === 'select' && (
-          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
-            <div className="w-24 h-24 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-3xl flex items-center justify-center mb-8 shadow-2xl shadow-cyan-500/20">
-              <Layout size={48} className="text-white" />
+          <div className="flex-1 flex flex-col items-center p-6 sm:p-10 overflow-y-auto custom-scrollbar">
+            <div className="w-20 h-20 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-3xl flex items-center justify-center mb-5 shadow-2xl shadow-cyan-500/20 shrink-0">
+              <Layout size={40} className="text-white" />
             </div>
-            <h2 className="text-4xl font-black mb-4">Presentation Designer</h2>
-            <p className="text-gray-400 max-w-lg mb-12 text-lg">
-              Pick a document to start. We'll draft an outline you can edit, then generate the full deck — Gamma-style.
+            <h2 className="text-3xl sm:text-4xl font-black mb-2 text-center">AI Pitch Deck Designer</h2>
+            <p className="text-gray-400 max-w-xl mb-8 text-sm sm:text-base text-center">
+              Start from your saved Business Profile, a Business Plan or Proposal, a Vault document, or a quick pitch brief below.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">
-              {documents.length > 0 ? (
-                documents.map(doc => (
-                  <button 
-                    key={doc.id}
-                    onClick={() => startOutlineGeneration(doc)}
-                    className="p-6 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-cyan-500/50 transition-all group text-left flex items-center gap-4"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 group-hover:text-cyan-400 group-hover:scale-110 transition-all">
-                      <ListChecks size={24} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-white group-hover:text-cyan-400 transition-colors truncate w-48">{doc.name}</h4>
-                      <p className="text-xs text-gray-500">Outline-first • AI Generated</p>
-                    </div>
-                  </button>
-                ))
-              ) : (
-                <div className="col-span-2 p-8 rounded-2xl border border-dashed border-white/20 text-gray-500">
-                  No generated text documents found. Go to Profile &gt; Documents and generate a Business Plan first.
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-3xl mb-6">
+              {profileBrief && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void startOutlineGeneration({
+                      id: 'business-profile',
+                      name: `${user?.businessName || 'My Business'} Profile`,
+                      category: 'Business Profile',
+                      uploadDate: new Date().toLocaleDateString('en-ZA'),
+                      size: 'Live Profile',
+                      type: 'text/plain',
+                      content: profileBrief,
+                    })
+                  }
+                  className="p-5 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/35 transition-all group text-left flex items-center gap-4"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-300 shrink-0">
+                    <Building2 size={24} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-white group-hover:text-cyan-300 transition-colors truncate">
+                      Use My Business Profile
+                    </h4>
+                    <p className="text-xs text-cyan-200/70">Instant deck from your saved profile</p>
+                  </div>
+                </button>
               )}
+
+              {savedPlans.map((plan) => (
+                <button
+                  key={`plan-${plan.id}`}
+                  type="button"
+                  onClick={() => void startFromSavedPlan(plan)}
+                  className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-indigo-400/50 transition-all group text-left flex items-center gap-4"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-indigo-500/15 flex items-center justify-center text-indigo-300 shrink-0">
+                    <BookOpen size={22} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-white group-hover:text-indigo-300 transition-colors truncate">
+                      {plan.title}
+                    </h4>
+                    <p className="text-xs text-gray-400">Saved Business Plan · ~{plan.pagesEst} pages</p>
+                  </div>
+                </button>
+              ))}
+
+              {savedProposals.map((proposal) => (
+                <button
+                  key={`prop-${proposal.id}`}
+                  type="button"
+                  onClick={() => void startFromSavedProposal(proposal)}
+                  className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-emerald-400/50 transition-all group text-left flex items-center gap-4"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-300 shrink-0">
+                    <FileText size={22} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-white group-hover:text-emerald-300 transition-colors truncate">
+                      {proposal.title}
+                    </h4>
+                    <p className="text-xs text-gray-400">Saved Funding Proposal · ~{proposal.pagesEst} pages</p>
+                  </div>
+                </button>
+              ))}
+
+              {documents.map((docItem) => (
+                <button
+                  key={docItem.id}
+                  type="button"
+                  onClick={() => void startOutlineGeneration(docItem)}
+                  className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-cyan-500/50 transition-all group text-left flex items-center gap-4"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 group-hover:text-cyan-400 shrink-0">
+                    <ListChecks size={22} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-white group-hover:text-cyan-400 transition-colors truncate">
+                      {docItem.name}
+                    </h4>
+                    <p className="text-xs text-gray-500">Vault Document · Outline-first</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {/* Always-available Quick Pitch Brief */}
+            <div className="w-full max-w-3xl p-5 sm:p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-left space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Sparkles size={15} className="text-amber-400" /> Or start from a quick pitch brief
+                </h4>
+                <span className="text-[10px] uppercase tracking-wider font-bold text-gray-500">No document required</span>
+              </div>
+              <textarea
+                value={customBrief}
+                onChange={(e) => setCustomBrief(e.target.value)}
+                rows={3}
+                placeholder={`Describe ${user?.businessName || 'your business'}, the problem you solve, traction so far, and how much funding (in ZAR) you are raising...`}
+                className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-cyan-500/50 resize-none"
+              />
+              <button
+                type="button"
+                disabled={!customBrief.trim()}
+                onClick={() =>
+                  void startOutlineGeneration({
+                    id: `brief-${Date.now()}`,
+                    name: `${user?.businessName || 'Business'} Pitch Brief`,
+                    category: 'Pitch Brief',
+                    uploadDate: new Date().toLocaleDateString('en-ZA'),
+                    size: 'Custom Brief',
+                    type: 'text/plain',
+                    content: customBrief.trim(),
+                  })
+                }
+                className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:bg-white/5 disabled:text-gray-500 text-black font-black text-xs inline-flex items-center gap-2 transition-colors"
+              >
+                <Sparkles size={14} /> Draft Pitch Deck Outline
+              </button>
             </div>
           </div>
         )}
@@ -844,11 +1090,19 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                 </div>
               </div>
 
-              <div className="mt-8 pt-8 border-t border-white/10">
+              <div className="mt-8 pt-8 border-t border-white/10 space-y-3">
+                <button
+                  onClick={() => void handlePptxExport()}
+                  disabled={pptxExporting}
+                  className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-black font-black rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-amber-500/20"
+                >
+                  {pptxExporting ? <Loader2 size={18} className="animate-spin" /> : <FileSpreadsheet size={18} />}
+                  {pptxExporting ? 'Building PPTX...' : 'Export PowerPoint (.pptx)'}
+                </button>
                 <button
                   onClick={handlePdfExport}
                   disabled={!!pdfExportProgress}
-                  className="w-full py-4 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 text-black font-black rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20"
+                  className="w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 text-black font-black rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20"
                 >
                   {pdfExportProgress ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
                   {pdfExportProgress ? 'Generating PDF...' : 'Export PDF'}

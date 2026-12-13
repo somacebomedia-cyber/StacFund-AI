@@ -8,10 +8,10 @@ import {
   ShieldCheck, 
   Wand2, 
   FileText, 
-  MessageCircle, 
+  BookOpen,
+  Image as ImageIcon,
   Sparkles, 
   ChevronRight,
-  Zap,
   ArrowUpRight
 } from 'lucide-react';
 
@@ -67,12 +67,35 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
       },
     },
     {
+      id: 'business_plan',
+      title: 'Business Plan Studio',
+      description: 'Draft bankable SA business plans with financials',
+      icon: BookOpen,
+      gradient: 'from-indigo-500 to-purple-500',
+      badge: 'AI Powered',
+      action: () => {
+        onTriggerTool('business_plan');
+        onClose();
+      },
+    },
+    {
+      id: 'proposal',
+      title: 'Proposal Studio',
+      description: 'Write tailored grant bids & institutional proposals',
+      icon: FileText,
+      gradient: 'from-fuchsia-500 to-pink-500',
+      action: () => {
+        onTriggerTool('proposal');
+        onClose();
+      },
+    },
+    {
       id: 'presentation',
       title: 'AI Pitch Deck Builder',
-      description: 'Generate investor-ready slide deck in seconds',
+      description: 'Generate investor-ready slide decks & export PPTX',
       icon: Presentation,
       gradient: 'from-purple-500 to-indigo-500',
-      badge: 'AI Powered',
+      badge: 'Constellation',
       action: () => {
         onTriggerTool('presentation');
         onClose();
@@ -90,17 +113,6 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
       },
     },
     {
-      id: 'proposal',
-      title: 'Proposal & Business Plan',
-      description: 'Draft bankable institutional plans & grant bids',
-      icon: FileText,
-      gradient: 'from-fuchsia-500 to-pink-500',
-      action: () => {
-        onTriggerTool('proposal');
-        onClose();
-      },
-    },
-    {
       id: 'logo',
       title: 'AI Brand & Logo Studio',
       description: 'Generate commercial business logos & palettes',
@@ -112,13 +124,13 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
       },
     },
     {
-      id: 'whatsapp',
-      title: 'WhatsApp Crowdsourcer',
-      description: 'Mobilize local backers & community supporters',
-      icon: MessageCircle,
-      gradient: 'from-green-500 to-emerald-600',
+      id: 'advert',
+      title: 'AI Marketing & Ad Visuals',
+      description: 'Generate campaign creatives for your business',
+      icon: ImageIcon,
+      gradient: 'from-pink-500 to-rose-500',
       action: () => {
-        onTriggerTool('whatsapp');
+        onTriggerTool('advert');
         onClose();
       },
     },

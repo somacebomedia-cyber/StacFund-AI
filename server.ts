@@ -172,90 +172,86 @@ const safeHttpAgent = new http.Agent({ lookup: safeLookup as any });
 const safeHttpsAgent = new https.Agent({ lookup: safeLookup as any });
 
 
-const optionalAuth = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(204);
-  }
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.split('Bearer ')[1];
-    if (adminAuth) {
-      try {
-        const decodedToken = await adminAuth.verifyIdToken(token);
-        (req as any).user = decodedToken;
-      } catch (error) {
-        // Proceed without user
-      }
-    } else {
-      try {
-        const parts = token.split('.');
-        if (parts.length === 3) {
-          const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
-          (req as any).user = {
-            uid: payload.user_id || payload.sub,
-            email: payload.email,
-            ...payload
-          };
-        }
-      } catch (e) {
-        // Proceed without user
+async function verifyFirebaseIdToken(token: string): Promise<{ uid: string; email?: string; email_verified?: boolean; [key: string]: unknown }> {
+  if (adminAuth) {
+    try {
+      const decodedToken = await adminAuth.verifyIdToken(token);
+      return decodedToken as unknown as { uid: string; email?: string; email_verified?: boolean; [key: string]: unknown };
+    } catch (adminErr: any) {
+      // Only fall back to Firebase Auth REST lookup if the Admin SDK itself failed to obtain
+      // credentials/project config — NEVER fall back on a genuine token rejection error.
+      const code = String(adminErr?.code || '');
+      if (code.startsWith('auth/')) {
+        throw adminErr;
       }
     }
   }
-  next();
-};
+
+  const apiKey = typeof config?.apiKey === 'string' ? config.apiKey : process.env.VITE_FIREBASE_API_KEY;
+  if (!apiKey) {
+    throw new Error('Firebase Auth verification is not configured');
+  }
+
+  const lookupRes = await axios.post(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+    { idToken: token },
+    { timeout: 5000, validateStatus: (s) => s === 200 }
+  );
+
+  const account = lookupRes.data?.users?.[0];
+  if (!account?.localId) {
+    throw new Error('Invalid or expired Firebase ID token');
+  }
+
+  return {
+    uid: String(account.localId),
+    email: typeof account.email === 'string' ? account.email : undefined,
+    email_verified: Boolean(account.emailVerified),
+  };
+}
+
+function applySameOriginCors(req: express.Request, res: express.Response, methods: string, headers: string): boolean {
+  const origin = req.headers.origin;
+  const host = req.headers.host;
+  if (origin && host) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.host === host) {
+        res.header('Access-Control-Allow-Origin', origin);
+        res.header('Vary', 'Origin');
+      }
+    } catch {
+      // Ignore malformed origin header
+    }
+  }
+  res.header('Access-Control-Allow-Methods', methods);
+  res.header('Access-Control-Allow-Headers', headers);
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(204);
+    return true;
+  }
+  return false;
+}
 
 const requireAuth = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (req.method === 'OPTIONS') {
     return res.sendStatus(204);
   }
-  // SECURITY (2026-10-20): The legacy `x-custom-gemini-key` header previously
-  // bypassed authentication entirely on this route. That allowed any client
-  // to consume the server's proxy with their own Gemini key — but it also
-  // allowed anonymous abuse of any other logic chained behind requireAuth.
-  //
-  // The header is now DISABLED by default. To re-enable the BYOK mechanism
-  // (e.g. for local development where you want to test with your own key),
-  // set STACFUND_ALLOW_CUSTOM_GEMINI_KEY=true. In production, leave it off
-  // and keep all provider credentials server-side only.
-  if (req.headers['x-custom-gemini-key'] && process.env.STACFUND_ALLOW_CUSTOM_GEMINI_KEY === 'true') {
-    return next();
-  }
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: "Unauthorized: Missing token" });
   }
-  const token = authHeader.split('Bearer ')[1];
-
-  if (!adminAuth) {
-    // Graceful parsing fallback when Firebase Admin is not fully initialized
-    try {
-      const parts = token.split('.');
-      if (parts.length === 3) {
-        const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
-        if (payload.exp && payload.exp > Date.now() / 1000) {
-          (req as any).user = {
-            uid: payload.user_id || payload.sub,
-            email: payload.email,
-            ...payload
-          };
-          return next();
-        } else {
-          return res.status(401).json({ error: "Unauthorized: Token expired" });
-        }
-      }
-    } catch (e) {
-      console.warn("Failed to parse JWT in fallback auth handler:", e);
-    }
-    return res.status(500).json({ error: "Firebase Admin not configured" });
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    return res.status(401).json({ error: "Unauthorized: Missing token" });
   }
 
   try {
-    const decodedToken = await adminAuth.verifyIdToken(token);
+    const decodedToken = await verifyFirebaseIdToken(token);
     (req as any).user = decodedToken;
     next();
-  } catch (error) {
-    return res.status(401).json({ error: "Unauthorized: Invalid token" });
+  } catch {
+    return res.status(401).json({ error: "Unauthorized: Invalid or expired token" });
   }
 };
 
@@ -349,13 +345,10 @@ async function startServer() {
     next();
   });
 
-  // CORS middleware for Gemini proxy endpoints
+  // Same-origin CORS middleware for Gemini proxy endpoints
   app.use(['/api/gemini', '/api/v1beta', '/api/v1', '/v1beta', '/v1'], (req, res, next) => {
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, x-custom-gemini-key, User-Agent, user-agent');
-    if (req.method === 'OPTIONS') {
-      return res.sendStatus(204);
+    if (applySameOriginCors(req, res, 'GET, POST, PUT, DELETE, OPTIONS', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, User-Agent, user-agent')) {
+      return;
     }
     next();
   });
@@ -363,7 +356,7 @@ async function startServer() {
   // Proxy for Gemini API (placed before express.json() so raw body streaming is preserved)
   app.use(
     ['/api/gemini', '/api/v1beta', '/api/v1', '/v1beta', '/v1'],
-    optionalAuth,
+    requireAuth,
     geminiLimiter,
     createProxyMiddleware({
       target: 'https://generativelanguage.googleapis.com',
@@ -380,9 +373,9 @@ async function startServer() {
         if (!cleanedPath.startsWith('/')) {
           cleanedPath = '/' + cleanedPath;
         }
-        // Route requests from quota-exhausted or legacy models to gemini-3.1-flash-lite which has active quota on Free Tier
-        if (/models\/gemini-(3\.8-flash|3\.5-flash|2\.5-flash|flash-latest)/.test(cleanedPath)) {
-          cleanedPath = cleanedPath.replace(/models\/gemini-(3\.8-flash|3\.5-flash|2\.5-flash|flash-latest)/, 'models/gemini-3.1-flash-lite');
+        // Only normalize legacy/retired text model identifiers — preserve image models like gemini-2.5-flash-image intact
+        if (/models\/gemini-(3\.8-flash|3\.5-flash|flash-latest)(?=:|$)/.test(cleanedPath)) {
+          cleanedPath = cleanedPath.replace(/models\/gemini-(3\.8-flash|3\.5-flash|flash-latest)(?=:|$)/, 'models/gemini-2.5-flash');
         }
         return search ? `${cleanedPath}?${search}` : cleanedPath;
       },
@@ -390,7 +383,6 @@ async function startServer() {
         error: (err, req: any, res: any) => {
           console.error('[Gemini Proxy Error]:', err);
           if (!res.headersSent) {
-            res.header('Access-Control-Allow-Origin', '*');
             res.status(500).json({ 
               error: {
                 code: 500,
@@ -402,18 +394,13 @@ async function startServer() {
         },
         proxyReq: (proxyReq, req: any) => {
           proxyReq.removeHeader('Authorization');
-          
-          // Use client's custom API key if provided, otherwise fallback to server's key
-          const customKey = req.headers['x-custom-gemini-key'];
-          const apiKeyToUse = customKey || process.env.GEMINI_API_KEY;
+          proxyReq.removeHeader('x-custom-gemini-key');
 
+          const apiKeyToUse = process.env.GEMINI_API_KEY;
           if (apiKeyToUse) {
             proxyReq.setHeader('x-goog-api-key', apiKeyToUse);
           }
           proxyReq.setHeader('user-agent', 'aistudio-build');
-
-          // Remove custom key header before sending to upstream to avoid leaking it
-          proxyReq.removeHeader('x-custom-gemini-key');
 
           // Ensure any query parameter key= is stripped from proxyReq.path to prevent upstream gateway from validating 'proxy'
           let targetPath = proxyReq.path;
@@ -564,17 +551,15 @@ async function startServer() {
   }
 
   // Mount the multi-provider AI Gateway routes under /api/ai/gateway/*.
-  // These routes require Firebase auth (via optionalAuth set earlier in the chain).
+  // Every gateway route requires a verified Firebase ID token.
   try {
     const { mountGatewayRoutes } = await import('./services/ai-gateway/httpRoutes');
-    // Apply auth + CORS to the gateway routes
     app.use('/api/ai/gateway', (req, res, next) => {
-      res.header('Access-Control-Allow-Origin', '*');
-      res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-      if (req.method === 'OPTIONS') return res.sendStatus(204);
+      if (applySameOriginCors(req, res, 'GET, POST, OPTIONS', 'Origin, X-Requested-With, Content-Type, Accept, Authorization')) {
+        return;
+      }
       next();
-    }, optionalAuth);
+    }, requireAuth);
     mountGatewayRoutes(app);
   } catch (e) {
     console.error('[Server] Failed to mount AI Gateway routes:', e);
@@ -776,7 +761,7 @@ async function startServer() {
   // resolves to a public IP now and a private one a moment later (DNS
   // rebinding) is still blocked, and so is a redirect straight into a
   // private host.
-  app.post("/api/brand-sync", async (req, res) => {
+  app.post("/api/brand-sync", requireAuth, async (req, res) => {
     try {
       const { url } = req.body;
       if (!url) return res.status(400).json({ error: "URL is required" });
@@ -794,7 +779,12 @@ async function startServer() {
       // Fast literal check (handles raw IP literals and obvious local hostnames
       // before we even attempt a DNS lookup).
       const hostname = parsedUrl.hostname.toLowerCase();
-      if (BLOCKED_HOSTNAMES.has(hostname) || (net.isIP(hostname) && isBlockedIp(hostname))) {
+      if (
+        BLOCKED_HOSTNAMES.has(hostname) ||
+        hostname.endsWith('.local') ||
+        hostname.endsWith('.internal') ||
+        (net.isIP(hostname) && isBlockedIp(hostname))
+      ) {
         return res.status(400).json({ error: "Blocked host" });
       }
 
@@ -1105,6 +1095,24 @@ Include these slides:
     express.text({ type: ['text/plain', 'text/plain; charset=utf-8'], limit: '32mb' }),
     async (req, res) => {
       try {
+        // Enforce paid-tier visual export gate server-side when Firestore Admin is available
+        const uid = (req as express.Request & { user?: { uid?: string } }).user?.uid;
+        if (db && uid) {
+          try {
+            const snap = await db.collection(USERS_COLLECTION).doc(uid).get();
+            if (snap.exists) {
+              const plan = (snap.data() as { subscriptionPlan?: string } | undefined)?.subscriptionPlan;
+              if (!canUseVisualExports(plan)) {
+                return res.status(403).json({
+                  error: 'Branded PDF export requires an Orbital or Constellation subscription.',
+                });
+              }
+            }
+          } catch {
+            // Proceed if Admin SDK read is unavailable in preview
+          }
+        }
+
         const html = typeof req.body === 'string' ? req.body : '';
         if (!html || html.length < 200) {
           return res.status(400).json({ error: 'Empty document — nothing to export.' });

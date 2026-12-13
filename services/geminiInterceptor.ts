@@ -56,24 +56,34 @@ function checkAndReportQuotaError(error: any) {
   }
 }
 
-// Helper to normalize any deprecated model names to modern supported models
+// Helper to normalize any retired model names to supported Gemini 2.5 models
 export function normalizeModelName(modelName?: string): string {
-  if (!modelName) return 'gemini-3.8-flash';
+  if (!modelName) return 'gemini-2.5-flash';
   const lower = modelName.toLowerCase();
-  if (lower.includes('2.5-flash') || lower.includes('2.0-flash') || lower.includes('1.5-flash')) {
-    return 'gemini-3.8-flash';
+  // Never rewrite image-generation models (e.g. gemini-2.5-flash-image) to text models
+  if (lower.includes('image')) {
+    return modelName;
   }
-  if (lower.includes('2.5-pro') || lower.includes('2.0-pro') || lower.includes('1.5-pro')) {
-    return 'gemini-3.1-pro-preview';
+  if (
+    lower.includes('3.8-flash') ||
+    lower.includes('3.5-flash') ||
+    lower.includes('3.1-flash-lite') ||
+    lower.includes('2.0-flash') ||
+    lower.includes('1.5-flash')
+  ) {
+    return 'gemini-2.5-flash';
+  }
+  if (lower.includes('2.0-pro') || lower.includes('1.5-pro')) {
+    return 'gemini-2.5-pro';
   }
   return modelName;
 }
 
-// Helper to check if a model name is a standard flash model that can fall back to lite
+// Helper to check if a model name can fall back to standard flash on temporary overload
 export function canFallbackToLite(modelName: string): boolean {
   if (!modelName) return false;
   const lower = modelName.toLowerCase();
-  return (lower.includes('3.8-flash') || lower.includes('flash')) && !lower.includes('image') && !lower.includes('lite');
+  return lower.includes('pro') && !lower.includes('image');
 }
 
 const wrappedModels = new WeakMap<any, any>();
@@ -119,8 +129,8 @@ Object.defineProperty(GoogleGenAI.prototype, 'models', {
 
               if (isRetryableError(error)) {
                 if (canFallbackToLite(currentModel)) {
-                  console.warn(`[Gemini Interceptor] High demand detected for ${currentModel}. Falling back to gemini-3.1-flash-lite.`);
-                  currentModel = 'gemini-3.1-flash-lite';
+                  console.warn(`[Gemini Interceptor] High demand detected for ${currentModel}. Falling back to gemini-2.5-flash.`);
+                  currentModel = 'gemini-2.5-flash';
                 }
 
                 retryCount++;
@@ -170,8 +180,8 @@ Object.defineProperty(GoogleGenAI.prototype, 'models', {
 
               if (isRetryableError(error)) {
                 if (canFallbackToLite(currentModel)) {
-                  console.warn(`[Gemini Interceptor] High demand detected for ${currentModel}. Falling back stream to gemini-3.1-flash-lite.`);
-                  currentModel = 'gemini-3.1-flash-lite';
+                  console.warn(`[Gemini Interceptor] High demand detected for ${currentModel}. Falling back stream to gemini-2.5-flash.`);
+                  currentModel = 'gemini-2.5-flash';
                 }
 
                 retryCount++;
@@ -244,8 +254,8 @@ Object.defineProperty(GoogleGenAI.prototype, 'chats', {
 
                   if (isRetryableError(error)) {
                     if (canFallbackToLite(chatInstance.model)) {
-                      console.warn(`[Gemini Interceptor] High demand detected for ${chatInstance.model}. Falling back chat to gemini-3.1-flash-lite.`);
-                      chatInstance.model = 'gemini-3.1-flash-lite';
+                      console.warn(`[Gemini Interceptor] High demand detected for ${chatInstance.model}. Falling back chat to gemini-2.5-flash.`);
+                      chatInstance.model = 'gemini-2.5-flash';
                     }
 
                     retryCount++;
@@ -280,8 +290,8 @@ Object.defineProperty(GoogleGenAI.prototype, 'chats', {
 
                   if (isRetryableError(error)) {
                     if (canFallbackToLite(chatInstance.model)) {
-                      console.warn(`[Gemini Interceptor] High demand detected for ${chatInstance.model}. Falling back stream chat to gemini-3.1-flash-lite.`);
-                      chatInstance.model = 'gemini-3.1-flash-lite';
+                      console.warn(`[Gemini Interceptor] High demand detected for ${chatInstance.model}. Falling back stream chat to gemini-2.5-flash.`);
+                      chatInstance.model = 'gemini-2.5-flash';
                     }
 
                     retryCount++;

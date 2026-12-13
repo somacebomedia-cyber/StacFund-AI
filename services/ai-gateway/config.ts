@@ -111,18 +111,13 @@ export function loadProviderConfigs(): Record<ProviderId, ProviderConfig> {
 
   // ── Gemini ─────────────────────────────────────────────────────────────
   const geminiKey = process.env.GEMINI_API_KEY;
-  const geminiDefaultModel = process.env.GEMINI_DEFAULT_MODEL || 'gemini-3.8-flash';
+  const geminiDefaultModel = process.env.GEMINI_DEFAULT_MODEL || 'gemini-2.5-flash';
   const geminiAvailableModels = envList('GEMINI_AVAILABLE_MODELS').length
     ? envList('GEMINI_AVAILABLE_MODELS')
     : [
-        'gemini-3.8-flash',
-        'gemini-3.8-pro',
         'gemini-2.5-flash',
-        'gemini-2.5-flash-lite',
         'gemini-2.5-pro',
-        'gemini-2.0-flash',
-        'gemini-1.5-flash',
-        'gemini-1.5-pro',
+        'gemini-2.5-flash-image',
       ];
   const geminiEnabled = !!geminiKey && !envBool('STACFUND_AI_DISABLE_GEMINI', false);
 
@@ -179,7 +174,7 @@ export function loadProviderConfigs(): Record<ProviderId, ProviderConfig> {
       capabilities: {
         text: true,
         vision: true,
-        imageGeneration: isPaidModelAllowed('imagen-3.0-generate-001'), // paid by default
+        imageGeneration: isPaidModelAllowed('gemini-2.5-flash-image'), // paid-opt-in by default
         structuredOutput: true,
         toolCalling: true,
         streaming: true,

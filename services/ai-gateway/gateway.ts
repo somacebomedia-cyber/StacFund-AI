@@ -285,7 +285,7 @@ class AIGateway {
       throw new GatewayError({
         kind: 'no_provider',
         message:
-          'Image generation is disabled. Set STACFUND_ENABLE_PAID_AI=true (paid) or add "imagen-3.0-generate-001" to STACFUND_AI_PAID_ALLOWLIST.',
+          'Image generation is disabled. Set STACFUND_ENABLE_PAID_AI=true or add "gemini-2.5-flash-image" to STACFUND_AI_PAID_ALLOWLIST.',
         provider: 'gemini',
         statusCode: 403,
         requestId,

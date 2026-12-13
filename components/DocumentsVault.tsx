@@ -4,6 +4,7 @@ import { db } from '../services/firebase';
 import { AppDocument, User } from '../types';
 import { FolderOpen, FileText, Upload, Download, Trash2, Loader2, Image as ImageIcon, File, Info } from 'lucide-react';
 import { saveDocumentContent, getDocumentContent, deleteDocumentContent } from '../services/documentStorage';
+import { showToast, showConfirm } from './FeedbackProvider';
 
 interface DocumentsVaultProps {
   user: User | null;
@@ -28,11 +29,11 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
           fetchedDocs.push({ id: snap.id, ...snap.data() } as AppDocument);
         });
         
-        // Sort by uploadDate descending
         fetchedDocs.sort((a, b) => new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime());
         setDocuments(fetchedDocs);
       } catch (e) {
         console.error("Failed to fetch documents", e);
+        showToast("Could not load your Documents Vault right now.", "error");
       } finally {
         setIsLoading(false);
       }
@@ -45,7 +46,7 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
     if (!file || !user) return;
 
     if (file.size > 5 * 1024 * 1024) {
-       alert("File is too large. Maximum size is 5MB.");
+       showToast("File is too large. Maximum size is 5MB.", "warning");
        return;
     }
 
@@ -72,14 +73,15 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
             await saveDocumentContent(user.id, docRef.id, base64);
           } catch (chunkErr) {
             console.error("Chunk save failed", chunkErr);
-            await deleteDoc(docRef); // Cleanup metadata if chunks fail
+            await deleteDoc(docRef);
             throw new Error("Failed to save document content");
           }
           
-          setDocuments([{ id: docRef.id, ...newDoc }, ...documents]);
+          setDocuments((prev) => [{ id: docRef.id, ...newDoc }, ...prev]);
+          showToast(`Uploaded ${file.name} to your vault.`, "success");
         } catch (err) {
           console.error("Document upload processing failed:", err);
-          alert("Failed to upload document content. Please try again.");
+          showToast("Failed to upload document content. Please try again.", "error");
         } finally {
           setIsUploading(false);
         }
@@ -87,6 +89,7 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
       reader.readAsDataURL(file);
     } catch (error) {
       console.error("Upload error", error);
+      showToast("Could not read that file. Please try again.", "error");
       setIsUploading(false);
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -95,30 +98,35 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user || !window.confirm("Are you sure you want to delete this document?")) return;
+    if (!user) return;
+    const confirmed = await showConfirm({
+      title: "Delete Document",
+      message: "Are you sure you want to delete this document from your vault?",
+      confirmLabel: "Delete",
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
-      // Delete chunks first
       await deleteDocumentContent(user.id, id);
-      // Delete metadata
       await deleteDoc(doc(db, 'users', user.id, 'documents', id));
-      setDocuments(documents.filter(d => d.id !== id));
+      setDocuments((prev) => prev.filter(d => d.id !== id));
+      showToast("Document deleted.", "info");
     } catch (error) {
       console.error("Delete error", error);
+      showToast("Failed to delete document. Please try again.", "error");
     }
   };
 
   const handleDownload = async (documentObj: AppDocument) => {
     if (!user) return;
     
-    // Legacy support for docs that stored content directly
     if (documentObj.content) {
       triggerDownload(documentObj.content, documentObj.name);
       return;
     }
     
-    // If it doesn't have chunks or content, it might just be metadata
     if (!documentObj.hasChunks && !documentObj.content) {
-      alert("This document's content is not available.");
+      showToast("This document's file content is not available for download.", "warning");
       return;
     }
 
@@ -128,11 +136,11 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
       if (content) {
         triggerDownload(content, documentObj.name);
       } else {
-        alert("Failed to retrieve document content.");
+        showToast("Failed to retrieve document content.", "error");
       }
     } catch (e) {
       console.error("Download error", e);
-      alert("An error occurred while preparing the download.");
+      showToast("An error occurred while preparing the download.", "error");
     } finally {
       setDownloadingDocId(null);
     }
@@ -212,7 +220,7 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
                 <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
                   {getFileIcon(doc.type)}
                 </div>
-                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <button 
                     onClick={() => handleDownload(doc)}
                     disabled={downloadingDocId === doc.id}

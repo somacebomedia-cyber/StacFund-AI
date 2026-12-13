@@ -1,10 +1,10 @@
 
-import React, { useState, useEffect } from 'react';
-import { CheckCircle, Upload, Star, Trophy, FileText, Zap, Plus, Search, Clock, AlertCircle, Sparkles, Loader2, Target, ChevronRight, Info, WifiOff, AlertTriangle, XCircle, ShieldCheck, FolderOpen, ScanLine, Smartphone, Presentation, Lock, Wand2, Building, Trash2, MessageCircle } from 'lucide-react';
-import { GoogleGenAI, Type } from '@google/genai';
+import React, { useState, useEffect, useCallback } from 'react';
+import { CheckCircle, Upload, Star, Trophy, FileText, Zap, Plus, Search, Clock, AlertCircle, Sparkles, Loader2, Target, ChevronRight, WifiOff, XCircle, ShieldCheck, ScanLine, Smartphone, Presentation, Lock, Wand2, Trash2, BookOpen, Megaphone } from 'lucide-react';
+import { Type } from '@google/genai';
 import { createGeminiClient } from '../services/geminiClient';
 import { motion } from 'motion/react';
-import { collection, getDocs, query, where, getDoc, doc, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, getDoc, doc, deleteDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../services/firebase';
 import { handleGeminiError } from '../services/geminiError';
 import StatCard from '../components/StatCard';
@@ -12,10 +12,11 @@ import ComplianceTracker from '../components/ComplianceTracker';
 import GlassAvatar from '../components/GlassAvatar';
 import { MOCK_ACHIEVEMENTS } from '../constants';
 import { loadOpportunities } from '../services/opportunitiesStore';
-import { User, Application, ApplicationStatus, FundingType, AppDocument, FundingOpportunityDb, ReadinessInfo } from '../types';
+import { User, Application, ApplicationStatus, FundingType, FundingOpportunityDb, ReadinessInfo } from '../types';
 import FormDigitizer from '../components/FormDigitizer';
 import PresentationDesigner from '../components/PresentationDesigner';
 import ProposalStudio from '../components/proposal/ProposalStudio';
+import BusinessPlanStudio from '../components/businessPlan/BusinessPlanStudio';
 import AILogoGenerator from '../components/AILogoGenerator';
 import AdvertGenerator from '../components/AdvertGenerator';
 import FundingNeedsTracker from '../components/FundingNeedsTracker';
@@ -29,6 +30,7 @@ import FundingAnalyticsSection from '../components/FundingAnalyticsSection';
 import ApplicationFunnelChart from '../components/ApplicationFunnelChart';
 import AlertPreferences from '../components/AlertPreferences';
 import BrandKitPanel from '../components/BrandKitPanel';
+import { showConfirm, showToast } from '../components/FeedbackProvider';
 import { compileUserDeadlines, getCutoffCountdown, parseCutoffDate } from '../services/fundingDeadlineService';
 import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
 
@@ -116,7 +118,7 @@ const ApplicationLogo = ({ app }: { app: Application }) => {
 };
 
 const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFunding, onAvatarUpdate, onUpgrade, user, activeSection = 'overview', onNavigateToSection }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'applications' | 'opportunities' | 'needs' | 'tools'>(activeSection);
+  const [activeTab, setActiveTab] = useState<'overview' | 'applications' | 'opportunities' | 'needs' | 'tools' | 'documents'>(activeSection);
   
   useEffect(() => {
     setActiveTab(activeSection);
@@ -132,14 +134,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
   const [aiMatches, setAiMatches] = useState<AIMatch[]>([]);
   const [isLoadingAI, setIsLoadingAI] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
-  const [businessInfo, setBusinessInfo] = useState<any>({});
-  const [ownerInfo, setOwnerInfo] = useState<any>({});
+  const [businessInfo, setBusinessInfo] = useState<Record<string, unknown>>({});
+  const [ownerInfo, setOwnerInfo] = useState<Record<string, unknown>>({});
   const [readiness, setReadiness] = useState<ReadinessInfo | null>(null);
   const [isLoadingReadiness, setIsLoadingReadiness] = useState(false);
   
   const [showFormDigitizer, setShowFormDigitizer] = useState(false);
   const [showPresentationDesigner, setShowPresentationDesigner] = useState(false);
   const [showProposalStudio, setShowProposalStudio] = useState(false);
+  const [showBusinessPlanStudio, setShowBusinessPlanStudio] = useState(false);
+  const [businessPlanPrefill, setBusinessPlanPrefill] = useState<{ amount?: string; purpose?: string } | undefined>(undefined);
   const [showLogoGenerator, setShowLogoGenerator] = useState(false);
   const [showAdvertGenerator, setShowAdvertGenerator] = useState(false);
   const [showWhatsAppIngestion, setShowWhatsAppIngestion] = useState(false);
@@ -175,17 +179,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
     }
   }, [points, prevTotalCoins]);
 
-  // Real Data Fetching
-  useEffect(() => {
-    const handleOpenAiTool = (event: any) => {
-      const { tool, prompt } = event.detail;
-      
+  const launchTool = useCallback(
+    (
+      tool: string,
+      detail?: { prompt?: string; prefill?: { amount?: string; purpose?: string } }
+    ) => {
       if (tool === 'presentation' && !canUsePitchDeck(user?.subscriptionPlan)) {
         onUpgrade();
         return;
       }
 
-      if (tool !== 'digitizer' && !canUsePaidDraftingTools(user?.subscriptionPlan)) {
+      if (tool !== 'digitizer' && tool !== 'whatsapp' && !canUsePaidDraftingTools(user?.subscriptionPlan)) {
         onUpgrade();
         return;
       }
@@ -193,7 +197,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
       if (tool === 'logo') {
         setShowLogoGenerator(true);
       } else if (tool === 'advert') {
-        if (prompt) setInitialAdvertPrompt(prompt);
+        if (detail?.prompt) setInitialAdvertPrompt(detail.prompt);
         setShowAdvertGenerator(true);
       } else if (tool === 'digitizer') {
         setShowFormDigitizer(true);
@@ -201,15 +205,53 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
         setShowPresentationDesigner(true);
       } else if (tool === 'proposal') {
         setShowProposalStudio(true);
+      } else if (tool === 'business_plan') {
+        setBusinessPlanPrefill(detail?.prefill);
+        setShowBusinessPlanStudio(true);
+      } else if (tool === 'whatsapp' && isIntakeAdmin) {
+        setShowWhatsAppIngestion(true);
       }
+    },
+    [user?.subscriptionPlan, onUpgrade, isIntakeAdmin]
+  );
+
+  // Consume any queued tool launch from sidebar / AI Assistant navigation
+  useEffect(() => {
+    try {
+      const pending = sessionStorage.getItem('stacfund_pending_tool');
+      if (pending) {
+        sessionStorage.removeItem('stacfund_pending_tool');
+        launchTool(pending);
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, [launchTool]);
+
+  // Listen for in-page tool launch events
+  useEffect(() => {
+    const handleOpenAiTool = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        tool?: string;
+        prompt?: string;
+        prefill?: { amount?: string; purpose?: string };
+      }>;
+      const tool = customEvent.detail?.tool;
+      if (!tool) return;
+      try {
+        sessionStorage.removeItem('stacfund_pending_tool');
+      } catch {
+        // ignore
+      }
+      launchTool(tool, customEvent.detail);
     };
     window.addEventListener('open_ai_tool', handleOpenAiTool);
     return () => window.removeEventListener('open_ai_tool', handleOpenAiTool);
-  }, [user, onUpgrade]);
+  }, [launchTool]);
 
   useEffect(() => {
     const handleUpdateTab = (event: any) => {
-      if (['overview', 'applications', 'opportunities', 'needs', 'tools'].includes(event.detail.tab)) {
+      if (['overview', 'applications', 'opportunities', 'needs', 'tools', 'documents'].includes(event.detail.tab)) {
         if (onNavigateToSection) {
           onNavigateToSection(event.detail.tab);
         } else {
@@ -249,72 +291,43 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
   }, []);
 
   useEffect(() => {
-    const applyLocalDemoFallback = (uid: string) => {
+    const fetchDashboardData = async () => {
+      if (!user) return;
+
       try {
-        const localAppsRaw = localStorage.getItem(`stacfund_demo_apps_${uid}`);
-        if (localAppsRaw) {
-          setApplications(JSON.parse(localAppsRaw));
+        // 1. Fetch Applications from Subcollection
+        const appsRef = collection(db, 'users', user.id, 'applications');
+        const appSnapshot = await getDocs(appsRef);
+        const fetchedApps = appSnapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Application));
+        setApplications(fetchedApps);
+
+        // 2. Fetch Document Count
+        const docsRef = collection(db, 'users', user.id, 'documents');
+        const docSnapshot = await getDocs(docsRef);
+        setDocCount(docSnapshot.size);
+
+        // 3. Fetch Profile for Readiness
+        const userDocRef = doc(db, 'users', user.id);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+          const data = userDoc.data();
+          if (data.profile) {
+            setHasProfile(true);
+            setBusinessInfo(data.profile);
+            setOwnerInfo(data.ownerInfo || {});
+            const combinedProfile = {
+              ...data.profile,
+              ownerInfo: data.ownerInfo || {},
+            };
+            calculateReadiness(JSON.stringify(combinedProfile), docSnapshot.size);
+          }
         }
-        const localProfRaw = localStorage.getItem(`stacfund_demo_profile_${uid}`);
-        if (localProfRaw) {
-          const prof = JSON.parse(localProfRaw);
-          setHasProfile(true);
-          setBusinessInfo(prof);
-          setDocCount(3);
-          setReadiness({
-            score: 82,
-            tips: [
-              'Upload your latest 6-month management accounts to boost readiness above 90%.',
-              'Include a signed B-BBEE sworn affidavit for South African grant multipliers.',
-              'Highlight your R2.4M annual revenue traction in your executive summary.'
-            ]
-          });
-        }
-      } catch {
-        // ignore parse errors
+      } catch (e: unknown) {
+        handleFirestoreError(e, OperationType.GET, `users/${user.id}`);
       }
     };
 
-    const fetchDashboardData = async () => {
-        if (!user) return;
-
-        try {
-            // 1. Fetch Applications from Subcollection
-            const appsRef = collection(db, 'users', user.id, 'applications');
-            const appSnapshot = await getDocs(appsRef);
-            const fetchedApps = appSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Application));
-            setApplications(fetchedApps);
-
-            // 2. Fetch Document Count
-            const docsRef = collection(db, 'users', user.id, 'documents');
-            const docSnapshot = await getDocs(docsRef);
-            setDocCount(docSnapshot.size);
-
-            // 3. Fetch Profile for Readiness
-            const userDocRef = doc(db, 'users', user.id);
-            const userDoc = await getDoc(userDocRef);
-            if (userDoc.exists()) {
-                const data = userDoc.data();
-                if (data.profile) {
-                    setHasProfile(true);
-                    setBusinessInfo(data.profile);
-                    setOwnerInfo(data.ownerInfo || {});
-                    const combinedProfile = {
-                      ...data.profile,
-                      ownerInfo: data.ownerInfo || {}
-                    };
-                    calculateReadiness(JSON.stringify(combinedProfile), docSnapshot.size);
-                }
-            } else {
-                applyLocalDemoFallback(user.id);
-            }
-        } catch (e: any) {
-            applyLocalDemoFallback(user.id);
-            handleFirestoreError(e, OperationType.GET, `users/${user.id}`);
-        }
-    };
-
-    fetchDashboardData();
+    void fetchDashboardData();
   }, [user]);
 
   // Network Status listener
@@ -338,7 +351,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
       Return a JSON object with "score" (0-100) representing funding readiness and "tips" (array of 3 short strings) to improve it.`;
       
       const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
         config: { 
           responseMimeType: 'application/json',
@@ -386,7 +399,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
       `;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
         config: { 
           responseMimeType: 'application/json',
@@ -423,35 +436,32 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
     }
   }, [activeTab]);
 
-  const handleToolClick = (tool: 'digitizer' | 'presentation' | 'proposal' | 'logo' | 'register' | 'whatsapp') => {
-    if (tool === 'presentation' && !canUsePitchDeck(user?.subscriptionPlan)) {
-      onUpgrade();
-      return;
-    }
-
-    if (tool !== 'digitizer' && tool !== 'whatsapp' && !canUsePaidDraftingTools(user?.subscriptionPlan)) {
-      onUpgrade();
-      return;
-    }
-    
-    if (tool === 'digitizer') setShowFormDigitizer(true);
-    if (tool === 'presentation') setShowPresentationDesigner(true);
-    if (tool === 'proposal') setShowProposalStudio(true);
-    if (tool === 'logo') setShowLogoGenerator(true);
-    if (tool === 'whatsapp') setShowWhatsAppIngestion(true);
+  const handleToolClick = (tool: 'digitizer' | 'presentation' | 'proposal' | 'business_plan' | 'logo' | 'advert' | 'whatsapp') => {
+    launchTool(tool);
   };
 
   const clearAllApplications = async () => {
     if (!user) return;
-    
+    const confirmed = await showConfirm({
+      title: 'Clear all tracked applications?',
+      message: 'This will remove every application in your pipeline. You cannot undo this action.',
+      confirmLabel: 'Clear All',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
     try {
       const appsRef = collection(db, 'users', user.id, 'applications');
       const appSnapshot = await getDocs(appsRef);
-      const deletePromises = appSnapshot.docs.map(document => deleteDoc(doc(db, 'users', user.id, 'applications', document.id)));
+      const deletePromises = appSnapshot.docs.map((document) =>
+        deleteDoc(doc(db, 'users', user.id, 'applications', document.id))
+      );
       await Promise.all(deletePromises);
       setApplications([]);
+      showToast('All applications cleared.', 'info');
     } catch (e) {
-      console.error("Failed to clear applications:", e);
+      handleFirestoreError(e, OperationType.DELETE, `users/${user.id}/applications`);
+      showToast('Could not clear applications. Please try again.', 'error');
     }
   };
 
@@ -504,10 +514,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
         <FormDigitizer user={user} onClose={() => setShowFormDigitizer(false)} />
       )}
       {showPresentationDesigner && (
-        <PresentationDesigner user={user} onClose={() => setShowPresentationDesigner(false)} />
+        <PresentationDesigner user={user} onClose={() => setShowPresentationDesigner(false)} onUpgrade={onUpgrade} />
       )}
       {showProposalStudio && (
         <ProposalStudio user={user} onClose={() => setShowProposalStudio(false)} onUpgrade={onUpgrade} />
+      )}
+      {showBusinessPlanStudio && (
+        <BusinessPlanStudio
+          user={user}
+          onClose={() => {
+            setShowBusinessPlanStudio(false);
+            setBusinessPlanPrefill(undefined);
+          }}
+          prefill={businessPlanPrefill}
+          onUpgrade={onUpgrade}
+        />
       )}
       {showLogoGenerator && (
         <AILogoGenerator user={user} onClose={() => setShowLogoGenerator(false)} />
@@ -701,7 +722,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                         </div>
                         <div className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-black border uppercase tracking-wider shrink-0 ${getStatusStyle(app.status)}`}>
                           {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : (app.status || '').replace('_', ' ')}
-                          {app.submissionMethod === 'DIRECT_API' && <Zap size={10} className="text-amber-400 fill-amber-400" title="Direct Connect Fast-Track" />}
                         </div>
                       </div>
                     ))
@@ -801,11 +821,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                                 </span>
                                 <span className={`text-xs font-black px-2 py-0.5 rounded-md ${app.status === ApplicationStatus.REJECTED ? 'bg-red-500/10 text-red-400' : 'text-white'}`}>
                                   {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : (app.status || '').replace('_', ' ')}
-                                  {app.submissionMethod === 'DIRECT_API' && (
-                                    <span className="ml-2 text-amber-400 inline-flex items-center gap-1 bg-amber-400/10 px-1.5 py-0.5 rounded text-[8px]">
-                                      <Zap size={10} className="fill-amber-400" /> FAST-TRACK
-                                    </span>
-                                  )}
                                 </span>
                               </div>
                               <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
@@ -912,6 +927,31 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                   </div>
 
+                  {/* AI Business Plan Studio Card */}
+                  <div
+                    onClick={() => handleToolClick('business_plan')}
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-indigo-500/50 hover:bg-indigo-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                  >
+                    {!isPaid && (
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                        <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+                          <Lock size={12} /> Orbital Feature
+                        </div>
+                      </div>
+                    )}
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-indigo-500/20 rounded-full blur-[50px] group-hover:bg-indigo-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-6 shadow-lg shadow-indigo-500/10">
+                      <BookOpen size={32} />
+                    </div>
+                    <h4 className="text-xl font-black mb-2 group-hover:text-indigo-400 transition-colors">AI Business Plan Studio</h4>
+                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                      Generate funder-ready South African business plans with built-in 3-year ZAR financials. Export text &amp; Word on Orbital, or branded PDFs on Constellation.
+                    </p>
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                      <Sparkles size={14} className="text-indigo-400" /> Built-In Financials
+                    </div>
+                  </div>
+
                   {/* Proposal Studio Card */}
                   <div 
                     onClick={() => handleToolClick('proposal')}
@@ -955,10 +995,35 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-pink-400 transition-colors">AI Logo Generator</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Generate professional, high-quality logos for your business instantly using advanced AI image generation.
+                      Generate professional, high-quality logos for your business instantly and save them directly to your Documents Vault.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
                        <Sparkles size={14} className="text-pink-400" /> Custom Branding
+                    </div>
+                  </div>
+
+                  {/* AI Marketing & Ad Visuals Card */}
+                  <div
+                    onClick={() => handleToolClick('advert')}
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-violet-500/50 hover:bg-violet-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                  >
+                    {!isPaid && (
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                        <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+                          <Lock size={12} /> Orbital Feature
+                        </div>
+                      </div>
+                    )}
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-violet-500/20 rounded-full blur-[50px] group-hover:bg-violet-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-violet-500/10 text-violet-400 flex items-center justify-center mb-6 shadow-lg shadow-violet-500/10">
+                      <Megaphone size={32} />
+                    </div>
+                    <h4 className="text-xl font-black mb-2 group-hover:text-violet-400 transition-colors">AI Ad Visuals Studio</h4>
+                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                      Create campaign-ready product posters and marketing visuals for social media, pitches, and customer outreach.
+                    </p>
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                      <Sparkles size={14} className="text-violet-400" /> Campaign Creative
                     </div>
                   </div>
 
@@ -987,7 +1052,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 {user && (
                   <div className="mt-8 space-y-6">
                     <BrandKitPanel user={user} onUpgrade={onUpgrade} />
-                    <AlertPreferences user={user} />
+                    <AlertPreferences user={user} onUpgrade={onUpgrade} />
                   </div>
                 )}
               </div>

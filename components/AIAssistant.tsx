@@ -2,13 +2,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MessageSquare, X, Send, Sparkles, Loader2, Bot, Minimize2, ArrowUpRight, Mic, MicOff, RotateCcw, Zap, Command, CreditCard, Shield, Paperclip, FileText, Image as ImageIcon } from 'lucide-react';
-import { GoogleGenAI, GenerateContentResponse, Type, FunctionDeclaration } from '@google/genai';
+import { Type, FunctionDeclaration } from '@google/genai';
 import { createGeminiClient } from '../services/geminiClient';
-import { collection, getDocs, updateDoc, doc, query, deleteDoc, setDoc } from 'firebase/firestore';
+import { collection, getDoc, getDocs, updateDoc, doc, deleteDoc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
-import { User, Application } from '../types';
-import { MOCK_FUNDING } from '../constants';
+import { User } from '../types';
 import { handleGeminiError } from '../services/geminiError';
+import { showConfirm, showToast } from './FeedbackProvider';
 
 export interface FileAttachment {
   name: string;
@@ -102,20 +102,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
         }
       },
       {
-        name: 'register_business',
-        description: 'Open the Business Registration wizard to let the user register a new company (e.g. CIPC).',
-        parameters: {
-          type: Type.OBJECT,
-          properties: {}
-        }
-      },
-      {
-        name: 'create_video_advert',
-        description: 'Generate a product or business video advert using the latest Veo model. Takes a prompt.',
+        name: 'create_ad_visual',
+        description: 'Open the AI Marketing & Ad Visual Studio to generate a 16:9 product poster or marketing visual.',
         parameters: {
           type: Type.OBJECT,
           properties: {
-            prompt: { type: Type.STRING, description: 'The prompt to use for creating the video advert.' }
+            prompt: { type: Type.STRING, description: 'The visual campaign brief to use for creating the ad visual.' }
           },
           required: ['prompt']
         }
@@ -283,7 +275,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      alert("File size exceeds 10MB limit. Please attach a smaller file.");
+      showToast('File size exceeds 10MB limit. Please attach a smaller file.', 'error');
       return;
     }
 
@@ -341,11 +333,22 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
 
     try {
       const ai = await createGeminiClient();
-      const profileData = user ? localStorage.getItem(`stacfund_profile_${user.id}`) : null;
-      const parsedProfile = profileData ? JSON.parse(profileData) : null;
+      let parsedProfile: Record<string, unknown> = {};
+      try {
+        const userSnap = await getDoc(doc(db, 'users', user.id));
+        if (userSnap.exists()) {
+          const data = userSnap.data();
+          parsedProfile = {
+            businessName: data.businessName || user.businessName,
+            ...(data.profile || {}),
+          };
+        }
+      } catch {
+        // fallback to basic user metadata
+      }
       
       const sessionChat = ai.chats.create({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-2.5-flash',
         config: {
           tools: [tools],
           systemInstruction: `You are the StacFund AI Assistant. You are AGENTIC. 
@@ -356,19 +359,18 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
           - Search and filter funding using 'filter_marketplace'.
           - Read/edit user documents using 'read_document' and 'edit_document'.
           - Open Logo generator using 'generate_logo'.
-          - Generate Video Adverts using 'create_video_advert'.
-          - Register a business with CIPC using 'register_business'.
+          - Generate Marketing & Ad Visuals using 'create_ad_visual'.
           - Access user applications via 'get_applications' and 'clear_applications'.
           - Open the offline form digitizer with 'open_form_digitizer'.
-          - Open the Business Plan Studio with 'open_business_plan_studio' — a full 70-120 page funder-ready business plan. Pass amount/purpose when the user gave them.
-          - Open the Proposal Studio with 'open_proposal_studio' — a designed funding proposal from premium templates.
+          - Open the Business Plan Studio with 'open_business_plan_studio' — a full funder-ready business plan with built-in ZAR financials. Pass amount/purpose when the user gave them.
+          - Open the Proposal Studio with 'open_proposal_studio' — a funder-aligned funding proposal.
           - Open the AI pitch deck designer with 'open_presentation_designer'.
           - List all uploaded documents with 'list_documents'.
-          - Switch Dashboard tabs using 'open_dashboard_tab' (e.g. applications, opportunities, needs, tools).
+          - Switch Dashboard tabs using 'open_dashboard_tab' (e.g. applications, opportunities, needs, tools, documents).
           
           CONTEXT:
           - Business Name: ${user?.businessName || 'N/A'}
-          - Full Profile Data: ${JSON.stringify(parsedProfile || {})}
+          - Full Profile Data: ${JSON.stringify(parsedProfile)}
           
           MULTIMODAL DOCUMENT & IMAGE ANALYSIS:
           - When the user attaches an image or PDF document, analyze it in detail for funding readiness, compliance, and pitch clarity.
@@ -381,11 +383,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
           BEHAVIOR:
           1. Actively use 'read_document' if the user asks about their business plan, pitch deck, or what documents they have. Read the document to answer their question!
           2. Use 'edit_document' if they ask you to modify, add to, or rewrite a section of a document.
-          3. For adverts, call 'create_video_advert' and generate a highly detailed, cinematic prompt for Veo 2.
+          3. For marketing visuals or adverts, call 'create_ad_visual' with a vivid campaign brief.
           4. For logos, call 'generate_logo' and direct the user to the popup.
-          5. For business registration (CIPC), call 'register_business'.
-          6. ALWAYS ACT on the user's behalf if a tool exists for it. DO NOT just give instructions.
-          7. Keep conversational responses brief. Let the tools do the work!`,
+          5. ALWAYS ACT on the user's behalf if a tool exists for it. DO NOT just give instructions.
+          6. Keep conversational responses brief. Let the tools do the work!`,
         },
       });
 
@@ -430,33 +431,32 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
             result = { success: true, detail: `Navigated user to ${fc.args.page}` };
           }
           else if (fc.name === 'filter_marketplace') {
-            if (onNavigate) onNavigate('marketplace');
-            window.dispatchEvent(new CustomEvent('update_marketplace_filter', { 
-              detail: { search: fc.args.search || '', category: fc.args.category || 'All' } 
-            }));
-            result = { success: true, detail: `Filtered marketplace for: ${fc.args.search || 'anything'} ${fc.args.category ? `in category ${fc.args.category}` : ''}` };
+            if (onNavigate) onNavigate('funding');
+            setTimeout(() => {
+              window.dispatchEvent(new CustomEvent('update_marketplace_filter', {
+                detail: { search: fc.args.search || '', category: fc.args.category || 'All' }
+              }));
+            }, 60);
+            result = { success: true, detail: `Filtered Funding Explorer for: ${fc.args.search || 'all opportunities'} ${fc.args.category ? `in category ${fc.args.category}` : ''}` };
           }
           else if (fc.name === 'generate_logo') {
+            try { sessionStorage.setItem('stacfund_pending_tool', 'logo'); } catch { /* ignore */ }
             if (onNavigate) onNavigate('dashboard');
             window.dispatchEvent(new CustomEvent('open_ai_tool', { detail: { tool: 'logo' } }));
-            result = { success: true, detail: `Navigated to dashboard and opened Logo Generator popup.` };
+            result = { success: true, detail: `Navigated to dashboard and opened Logo Generator.` };
           }
-          else if (fc.name === 'register_business') {
-            if (onNavigate) onNavigate('dashboard');
-            window.dispatchEvent(new CustomEvent('open_ai_tool', { detail: { tool: 'register' } }));
-            result = { success: true, detail: `Navigated to dashboard and opened Business Registration popup.` };
-          }
-          else if (fc.name === 'create_video_advert') {
+          else if (fc.name === 'create_ad_visual' || fc.name === 'create_video_advert') {
+            try { sessionStorage.setItem('stacfund_pending_tool', 'advert'); } catch { /* ignore */ }
             if (onNavigate) onNavigate('dashboard');
             window.dispatchEvent(new CustomEvent('open_ai_tool', { detail: { tool: 'advert', prompt: fc.args.prompt } }));
-            result = { success: true, detail: `Started generating a Video Advert for the user context with prompt: ${fc.args.prompt}` };
+            result = { success: true, detail: `Opened AI Marketing & Ad Visual Studio with prompt: ${fc.args.prompt}` };
           }
           else if (fc.name === 'read_document') {
              if (user) {
                try {
                  const docsRef = collection(db, 'users', user.id, 'documents');
                  const docSnap = await getDocs(docsRef);
-                 const foundDoc = docSnap.docs.map(doc => ({id: doc.id, ...doc.data()})).find((d: any) => d.name?.toLowerCase().includes(String(fc.args.titleKeyword).toLowerCase()));
+                 const foundDoc = docSnap.docs.map(docItem => ({id: docItem.id, ...docItem.data()})).find((d: any) => d.name?.toLowerCase().includes(String(fc.args.titleKeyword).toLowerCase()));
                  if (foundDoc) {
                    result = { success: true, detail: `Found document "${(foundDoc as any).name}" (ID: ${(foundDoc as any).id}). Content: ${(foundDoc as any).content || 'No text content available'}` };
                  } else {
@@ -491,31 +491,35 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
              }
           }
           else if (fc.name === 'open_form_digitizer') {
+            try { sessionStorage.setItem('stacfund_pending_tool', 'digitizer'); } catch { /* ignore */ }
             if (onNavigate) onNavigate('dashboard');
             window.dispatchEvent(new CustomEvent('open_ai_tool', { detail: { tool: 'digitizer' } }));
-            result = { success: true, detail: `Navigated to dashboard and opened Form Digitizer popup.` };
+            result = { success: true, detail: `Navigated to dashboard and opened Offline Form Digitizer.` };
           }
           else if (fc.name === 'open_business_plan_studio') {
+            try { sessionStorage.setItem('stacfund_pending_tool', 'business_plan'); } catch { /* ignore */ }
             if (onNavigate) onNavigate('dashboard');
             window.dispatchEvent(new CustomEvent('open_ai_tool', { detail: { tool: 'business_plan', prefill: { amount: fc.args?.amount || undefined, purpose: fc.args?.purpose || undefined } } }));
-            result = { success: true, detail: `Opened the Business Plan Studio${fc.args?.amount ? ` prefilled with ${fc.args.amount}` : ''}. The studio shows the target length (70-120 pages) based on the funder and amount before generating.` };
+            result = { success: true, detail: `Opened the Business Plan Studio${fc.args?.amount ? ` prefilled with ${fc.args.amount}` : ''}.` };
           }
           else if (fc.name === 'open_proposal_studio' || fc.name === 'open_funding_proposal') {
+            try { sessionStorage.setItem('stacfund_pending_tool', 'proposal'); } catch { /* ignore */ }
             if (onNavigate) onNavigate('dashboard');
             window.dispatchEvent(new CustomEvent('open_ai_tool', { detail: { tool: 'proposal' } }));
-            result = { success: true, detail: `Opened the Proposal Studio. Templates first, then details, then the AI outline.` };
+            result = { success: true, detail: `Opened the Proposal Studio.` };
           }
           else if (fc.name === 'open_presentation_designer') {
+            try { sessionStorage.setItem('stacfund_pending_tool', 'presentation'); } catch { /* ignore */ }
             if (onNavigate) onNavigate('dashboard');
             window.dispatchEvent(new CustomEvent('open_ai_tool', { detail: { tool: 'presentation' } }));
-            result = { success: true, detail: `Navigated to dashboard and opened AI Pitch Deck Designer popup.` };
+            result = { success: true, detail: `Navigated to dashboard and opened AI Pitch Deck Designer.` };
           }
           else if (fc.name === 'get_applications') {
             if (user) {
               try {
                 const appsRef = collection(db, 'users', user.id, 'applications');
                 const appSnap = await getDocs(appsRef);
-                const apps = appSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const apps = appSnap.docs.map(docItem => ({ id: docItem.id, ...docItem.data() }));
                 result = { success: true, detail: `User has ${apps.length} applications: ${JSON.stringify(apps)}` };
               } catch (e) {
                 result = { success: false, detail: `Failed to fetch applications: ${e}` };
@@ -526,15 +530,25 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
           }
           else if (fc.name === 'clear_applications') {
             if (user) {
-              try {
-                const appsRef = collection(db, 'users', user.id, 'applications');
-                const appSnap = await getDocs(appsRef);
-                const deletePromises = appSnap.docs.map(document => deleteDoc(doc(db, 'users', user.id, 'applications', document.id)));
-                await Promise.all(deletePromises);
-                result = { success: true, detail: `Successfully cleared all ${appSnap.docs.length} applications.` };
-                if (onNavigate) onNavigate('dashboard'); // Trigger re-render or navigation to see changes
-              } catch (e) {
-                result = { success: false, detail: `Failed to clear applications: ${e}` };
+              const confirmed = await showConfirm({
+                title: 'Clear all funding applications?',
+                message: 'StacFund AI requested to delete all applications in your tracker. Confirm to proceed.',
+                confirmLabel: 'Clear All',
+                destructive: true,
+              });
+              if (!confirmed) {
+                result = { success: false, detail: 'User cancelled clearing applications.' };
+              } else {
+                try {
+                  const appsRef = collection(db, 'users', user.id, 'applications');
+                  const appSnap = await getDocs(appsRef);
+                  const deletePromises = appSnap.docs.map(document => deleteDoc(doc(db, 'users', user.id, 'applications', document.id)));
+                  await Promise.all(deletePromises);
+                  result = { success: true, detail: `Successfully cleared all ${appSnap.docs.length} applications.` };
+                  if (onNavigate) onNavigate('dashboard');
+                } catch (e) {
+                  result = { success: false, detail: `Failed to clear applications: ${e}` };
+                }
               }
             } else {
               result = { success: false, detail: 'User not logged in.' };

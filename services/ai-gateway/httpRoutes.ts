@@ -36,19 +36,25 @@ function userContext(req: Request): { userId: string; plan: string } {
   return { userId, plan };
 }
 
-/** Admin-only middleware — checks the request has the admin secret header. */
+/** Admin-only middleware — checks admin secret header or ADMIN_EMAILS/ADMIN_UIDS allowlist. */
 function requireAdmin(req: Request, res: Response, next: any) {
-  const secret = process.env.STACFUND_ADMIN_SECRET;
-  if (!secret) {
-    // If no admin secret is configured, fall back to: must be a verified user.
-    // In production you should ALWAYS set STACFUND_ADMIN_SECRET.
-    if ((req as any).user?.uid) return next();
-    return res.status(403).json({ error: 'Admin endpoints require STACFUND_ADMIN_SECRET to be configured.' });
+  const secret = process.env.STACFUND_ADMIN_SECRET || process.env.ADMIN_API_SECRET;
+  if (secret && req.headers['x-admin-secret'] === secret) {
+    return next();
   }
-  if (req.headers['x-admin-secret'] !== secret) {
-    return res.status(401).json({ error: 'Unauthorized: admin secret required.' });
+
+  const u = (req as any).user as { uid?: string; email?: string; email_verified?: boolean } | undefined;
+  const adminUids = (process.env.ADMIN_UIDS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+  if (u?.uid && adminUids.includes(u.uid)) {
+    return next();
   }
-  next();
+  if (u?.email && u.email_verified === true && adminEmails.includes(u.email.toLowerCase())) {
+    return next();
+  }
+
+  return res.status(403).json({ error: 'Forbidden: administrator access required.' });
 }
 
 export function mountGatewayRoutes(app: Express) {
@@ -144,7 +150,7 @@ export function mountGatewayRoutes(app: Express) {
   });
 
   // ── GET /api/ai/gateway/health ────────────────────────────────────────
-  app.get('/api/ai/gateway/health', (req, res) => {
+  app.get('/api/ai/gateway/health', requireAdmin, (req, res) => {
     res.json({ providers: getAllHealthSnapshots(), timestamp: new Date().toISOString() });
   });
 
@@ -171,8 +177,8 @@ export function mountGatewayRoutes(app: Express) {
   });
 
   // ── GET /api/ai/gateway/config ────────────────────────────────────────
-  // Safe to expose — no secrets, just provider metadata for the admin UI.
-  app.get('/api/ai/gateway/config', (req, res) => {
+  // Admin-only provider metadata.
+  app.get('/api/ai/gateway/config', requireAdmin, (req, res) => {
     const configs = gateway.getConfigs();
     const safe = (Object.values(configs) as any[]).map((c) => ({
       id: c.id,
