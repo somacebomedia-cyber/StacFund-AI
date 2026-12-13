@@ -22,6 +22,7 @@ import {
   X, Sparkles, Loader2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
   Trash2, Plus, RefreshCw, Download, Palette, ZoomIn, ZoomOut, Check,
   ShieldCheck, AlertTriangle, HelpCircle, FileText, Wand2, PenLine, Cloud, FolderOpen,
+  Copy, Crown, Lock,
 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../services/firebase';
@@ -29,6 +30,8 @@ import { loadOpportunities, getOpportunityById } from '../../services/opportunit
 import { buildAutofillContext, type AutofillContext } from '../../services/autofillContext';
 import { exportElementsToPdf } from '../../utils/pdfExporter';
 import { exportProposalDocx } from '../../utils/studioDocxExport';
+import { downloadPlainTextFile, proposalToPlainText } from '../../utils/plainTextExport';
+import { canUseBrandKit, canUseVisualExports } from '../../utils/pricing';
 import { handleGeminiError } from '../../services/geminiError';
 import { loadBrandKit, type BrandKit } from '../../services/brandKit';
 import {
@@ -76,6 +79,7 @@ interface ProposalStudioProps {
   user: User;
   onClose: () => void;
   prefill?: ProposalPrefill;
+  onUpgrade?: () => void;
 }
 
 function formatRandLabel(raw: string): string {
@@ -84,9 +88,13 @@ function formatRandLabel(raw: string): string {
   return `R${Number(digits).toLocaleString('en-ZA').replace(/,/g, ' ')}`;
 }
 
-const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill }) => {
+const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill, onUpgrade }) => {
+  const hasVisualExports = canUseVisualExports(user.subscriptionPlan);
+  const hasBrandKit = canUseBrandKit(user.subscriptionPlan);
+
   // ── Step + design state ──────────────────────────────────────────────────
-  const [step, setStep] = useState<Step>('template');
+  const [step, setStep] = useState<Step>(hasVisualExports ? 'template' : 'setup');
+  const [copiedText, setCopiedText] = useState(false);
   const [templateId, setTemplateId] = useState('protea');
   const [accentOverride, setAccentOverride] = useState<string | undefined>(undefined);
   const template = useMemo(() => getProposalTemplate(templateId), [templateId]);
@@ -193,14 +201,16 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
       } catch (e) {
         console.warn('[ProposalStudio] opportunities load failed', e);
       }
-      // Brand kit: default accent + live logo on covers (best-effort).
-      loadBrandKit(user.id).then((kit) => {
-        if (!alive || !kit) return;
-        setBrandKit(kit);
-        setAccentOverride((prev) => prev || (kit.accentColor ? kit.accentColor : prev));
-        if (kit.tagline) setTagline((prev) => prev || kit.tagline);
-      });
-      // Saved proposals for the resume list on the template step.
+      // Brand kit: default accent + live logo on covers (Constellation only).
+      if (hasBrandKit) {
+        loadBrandKit(user.id).then((kit) => {
+          if (!alive || !kit) return;
+          setBrandKit(kit);
+          setAccentOverride((prev) => prev || (kit.accentColor ? kit.accentColor : prev));
+          if (kit.tagline) setTagline((prev) => prev || kit.tagline);
+        });
+      }
+      // Saved proposals for the resume list.
       listSavedProposals(user.id).then((list) => { if (alive) setSavedProposals(list); });
     })();
     return () => { alive = false; };
@@ -385,6 +395,28 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, proposalDoc]);
 
+  const plainTextProposal = useMemo(
+    () => (!hasVisualExports ? proposalToPlainText(proposalDoc) : ''),
+    [proposalDoc, hasVisualExports]
+  );
+
+  const handleCopyPlainText = async () => {
+    try {
+      await navigator.clipboard.writeText(proposalToPlainText(proposalDoc));
+      setCopiedText(true);
+      setToast('Full proposal text copied to clipboard.');
+      window.setTimeout(() => setCopiedText(false), 2400);
+    } catch {
+      setExportError('Could not access clipboard. Use Download .txt instead.');
+    }
+  };
+
+  const handleDownloadTxt = () => {
+    const filename = `${(meta.businessName || 'Business').replace(/\s+/g, '_')}_Funding_Proposal.txt`;
+    downloadPlainTextFile(proposalToPlainText(proposalDoc), filename);
+    setToast('Plain text (.txt) proposal downloaded.');
+  };
+
   // ── Word export ───────────────────────────────────────────────────────────
   const handleExportDocx = async () => {
     setDocxExporting(true);
@@ -392,17 +424,19 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
     try {
       const filename = `${(meta.businessName || 'Business').replace(/\s+/g, '_')}_Funding_Proposal.docx`;
       const accent = accentOverride || template.accent;
-      const brand = {
-        businessName: brandKit?.businessName || meta.businessName,
-        tagline: brandKit?.tagline || meta.tagline,
-        logoDataUrl: brandKit?.logoDataUrl || '',
-        logoWidth: brandKit?.logoWidth || 0,
-        logoHeight: brandKit?.logoHeight || 0,
-        accentColor: accent,
-      };
-      const result = await exportProposalDocx(proposalDoc, filename, brand);
+      const brand = hasVisualExports
+        ? {
+            businessName: brandKit?.businessName || meta.businessName,
+            tagline: brandKit?.tagline || meta.tagline,
+            logoDataUrl: brandKit?.logoDataUrl || '',
+            logoWidth: brandKit?.logoWidth || 0,
+            logoHeight: brandKit?.logoHeight || 0,
+            accentColor: accent,
+          }
+        : undefined;
+      const result = await exportProposalDocx(proposalDoc, filename, brand, { plainTextOnly: !hasVisualExports });
       if (!result.ok) setExportError(result.error || 'Word export failed. Please try again.');
-      else setToast('Word document downloaded — fully editable.');
+      else setToast(hasVisualExports ? 'Branded Word document downloaded — fully editable.' : 'Plain-text Word (.docx) downloaded.');
     } catch (e: any) {
       setExportError(e?.message || 'Word export failed. Please try again.');
     } finally {
@@ -412,6 +446,15 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
 
   // ── Export ───────────────────────────────────────────────────────────────
   const handleExport = async () => {
+    if (!hasVisualExports) {
+      if (onUpgrade) {
+        onClose();
+        onUpgrade();
+      } else {
+        setToast('Upgrade to Constellation to export designed visual PDFs.');
+      }
+      return;
+    }
     const container = previewRef.current;
     if (!container) return;
     setExporting(true);
@@ -482,8 +525,12 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
     </div>
   ) : null;
 
-  const stepIndex = step === 'template' ? 1 : step === 'setup' ? 2 : step === 'outline' ? 3 : 4;
-  const stepLabels = ['Template', 'Details', 'Outline', 'Edit & Export'];
+  const stepIndex = hasVisualExports
+    ? (step === 'template' ? 1 : step === 'setup' ? 2 : step === 'outline' ? 3 : 4)
+    : (step === 'setup' ? 1 : step === 'outline' ? 2 : 3);
+  const stepLabels = hasVisualExports
+    ? ['Template', 'Details', 'Outline', 'Edit & Export']
+    : ['Details', 'Outline', 'Edit & Export'];
 
   const stepsBar = (
     <div className="flex items-center gap-2">
@@ -526,12 +573,14 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
           </div>
           <div className="min-w-0">
             <div className="text-xs sm:text-sm font-bold text-white leading-tight truncate">Proposal Studio</div>
-            <div className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">Premium funding proposals, written with AI</div>
+            <div className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">
+              {hasVisualExports ? 'Designed funding proposals, written with AI' : 'Orbital Text-Only Mode · Copy, .txt & Plain Word'}
+            </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          {stepIndex > 1 && stepIndex < 4 && readinessChip && (
+          {stepIndex > 1 && step !== 'editor' && readinessChip && (
             <div className="hidden md:block">{readinessChip}</div>
           )}
           <div className="scale-90 sm:scale-100 origin-right">
@@ -543,29 +592,60 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
               <button
                 onClick={() => void cloudSave(false)}
                 disabled={savingCloud}
-                className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition"
+                className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
                 title="Save to your account"
               >
                 {savingCloud ? <Loader2 size={13} className="animate-spin" /> : <Cloud size={13} />}
                 <span>Save</span>
               </button>
+              {!hasVisualExports && (
+                <>
+                  <button
+                    onClick={() => void handleCopyPlainText()}
+                    className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+                    title="Copy full plain text"
+                  >
+                    {copiedText ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                    <span>{copiedText ? 'Copied' : 'Copy text'}</span>
+                  </button>
+                  <button
+                    onClick={handleDownloadTxt}
+                    className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+                    title="Download plain text (.txt)"
+                  >
+                    <Download size={13} />
+                    <span>.txt</span>
+                  </button>
+                </>
+              )}
               <button
                 onClick={handleExportDocx}
                 disabled={docxExporting}
-                className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition"
-                title="Download as an editable Word document"
+                className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+                title={hasVisualExports ? 'Download as a branded editable Word document' : 'Download as a plain text-only Word document'}
               >
                 {docxExporting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-                <span>Word</span>
+                <span>{hasVisualExports ? 'Word' : 'Plain .docx'}</span>
               </button>
-              <button
-                onClick={handleExport}
-                disabled={exporting}
-                className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-sm px-4 py-2 rounded-lg transition"
-              >
-                {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-                {exporting ? 'Rendering…' : 'Download PDF'}
-              </button>
+              {hasVisualExports ? (
+                <button
+                  onClick={handleExport}
+                  disabled={exporting}
+                  className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-sm px-4 py-2 rounded-lg transition whitespace-nowrap"
+                >
+                  {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                  {exporting ? 'Rendering…' : 'Download PDF'}
+                </button>
+              ) : (
+                <button
+                  onClick={handleExport}
+                  className="flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
+                  title="Upgrade to Constellation for designed visual PDFs"
+                >
+                  <Crown size={13} />
+                  <span>Visual PDF</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -674,11 +754,47 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-6xl mx-auto px-6 py-8 grid lg:grid-cols-[1fr_420px] gap-10">
             <div>
-              <button onClick={() => setStep('template')} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white mb-5 transition">
-                <ChevronLeft size={14} /> Change template
-              </button>
+              {hasVisualExports ? (
+                <button onClick={() => setStep('template')} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white mb-5 transition">
+                  <ChevronLeft size={14} /> Change template
+                </button>
+              ) : (
+                savedProposals.length > 0 && (
+                  <div className="mb-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <FolderOpen size={14} className="text-slate-400" />
+                      <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">Continue a saved proposal</span>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-2">
+                      {savedProposals.map((p) => (
+                        <div key={p.id} className="flex items-center gap-3 rounded-lg bg-slate-800/50 border border-slate-800 px-3 py-2.5">
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[13px] font-semibold text-slate-200 truncate">{p.title}</div>
+                            <div className="text-[11px] text-slate-500">
+                              updated {new Date(p.updatedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => void openSavedProposal(p.id)}
+                            className="flex-shrink-0 text-[11px] font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-md transition"
+                          >
+                            Open
+                          </button>
+                          <button
+                            onClick={() => void deleteSavedProposal(p.id)}
+                            className="flex-shrink-0 p-1.5 text-slate-600 hover:text-red-400 transition"
+                            title="Delete proposal"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              )}
               <h2 className="text-xl font-extrabold text-white mb-1">Tell us about the proposal</h2>
-              <p className="text-sm text-slate-400 mb-6">We prefill from your profile. Link a funding opportunity and the AI writes to that funder's exact rules.</p>
+              <p className="text-sm text-slate-400 mb-6">We prefill from your profile. Link a funding opportunity and the AI writes to that funder&apos;s exact rules.</p>
 
               <div className="space-y-5">
                 <div>
@@ -743,22 +859,49 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
               </div>
             </div>
 
-            {/* Live cover preview while typing */}
+            {/* Right column: Live cover preview (Constellation) or Text-Only Mode card (Orbital) */}
             <div className="hidden lg:block">
-              <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Live preview</div>
-              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-                <div style={{ width: 340, overflow: 'hidden', margin: '0 auto' }}>
-                  <div style={{ transform: 'scale(0.428)', transformOrigin: 'top left', width: A4_WIDTH_PX }}>
-                    <ProposalDocumentPages
-                      doc={{ ...proposalDoc, meta: { ...meta, businessName: businessName || meta.businessName, preparedFor: preparedFor || meta.preparedFor, requestedAmountLabel: formatRandLabel(amount) || meta.requestedAmountLabel, tagline: tagline || meta.tagline } }}
-                      template={template}
-                      hideClosing
-                      logoUrl={brandKit?.logoDataUrl || undefined}
-                    />
+              {hasVisualExports ? (
+                <>
+                  <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Live preview</div>
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+                    <div style={{ width: 340, overflow: 'hidden', margin: '0 auto' }}>
+                      <div style={{ transform: 'scale(0.428)', transformOrigin: 'top left', width: A4_WIDTH_PX }}>
+                        <ProposalDocumentPages
+                          doc={{ ...proposalDoc, meta: { ...meta, businessName: businessName || meta.businessName, preparedFor: preparedFor || meta.preparedFor, requestedAmountLabel: formatRandLabel(amount) || meta.requestedAmountLabel, tagline: tagline || meta.tagline } }}
+                          template={template}
+                          hideClosing
+                          logoUrl={brandKit?.logoDataUrl || undefined}
+                        />
+                      </div>
+                    </div>
+                    <div className="text-center text-[11px] text-slate-500 mt-4">{template.name} · cover updates as you type</div>
                   </div>
+                </>
+              ) : (
+                <div className="rounded-2xl border border-amber-500/25 bg-slate-900/70 p-6 space-y-4">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+                    <FileText size={14} /> Orbital · Text-Only Proposal Mode
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Your proposal will still be written to the funder&apos;s exact rules and compliance checklist. Export via <strong className="text-white">Copy Text</strong>, plain <strong className="text-white">.txt</strong>, or unbranded <strong className="text-white">.docx</strong>.
+                  </p>
+                  <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2 text-xs text-slate-400">
+                    <div className="font-semibold text-slate-200">Want designed covers &amp; branded PDFs?</div>
+                    <p className="leading-relaxed">
+                      Constellation unlocks visual cover templates, your custom Brand Kit logo &amp; accent colour, paginated A4 layouts, and designed PDF &amp; Word exports.
+                    </p>
+                  </div>
+                  {onUpgrade && (
+                    <button
+                      onClick={onUpgrade}
+                      className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition whitespace-nowrap"
+                    >
+                      Upgrade to Constellation
+                    </button>
+                  )}
                 </div>
-                <div className="text-center text-[11px] text-slate-500 mt-4">{template.name} · cover updates as you type</div>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -889,38 +1032,61 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
 
           {/* Toolbar */}
           <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2 border-b border-slate-800 bg-slate-900/60 overflow-x-auto shrink-0">
-            <div className="flex items-center gap-2">
-              <Palette size={14} className="text-slate-500 shrink-0" />
-              {PROPOSAL_TEMPLATES.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => { setTemplateId(t.id); setAccentOverride(undefined); }}
-                  className={`text-xs font-bold px-3 py-1.5 rounded-lg transition shrink-0 ${t.id === templateId ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
-                >
-                  {t.name}
-                </button>
-              ))}
-              <div className="w-px h-5 bg-slate-700 mx-1 shrink-0" />
-              {template.accentChoices.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setAccentOverride(c === template.palette.accent ? undefined : c)}
-                  className={`w-6 h-6 rounded-full border-2 transition shrink-0 ${resolveAccent(template, accentOverride) === c ? 'border-white scale-110' : 'border-transparent hover:scale-110'}`}
-                  style={{ background: c }}
-                  aria-label={`Accent ${c}`}
-                />
-              ))}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="hidden lg:block">{readinessChip}</div>
-              <button onClick={() => setShowCoverEditor((v) => !v)} className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition ${showCoverEditor ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}>
-                <PenLine size={13} /> <span className="hidden sm:inline">Cover details</span>
-              </button>
-              <div className="w-px h-5 bg-slate-700" />
-              <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg" aria-label="Zoom out"><ZoomOut size={15} /></button>
-              <span className="text-[11px] text-slate-500 w-9 text-center">{Math.round(zoom * 100)}%</span>
-              <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg" aria-label="Zoom in"><ZoomIn size={15} /></button>
-            </div>
+            {hasVisualExports ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <Palette size={14} className="text-slate-500 shrink-0" />
+                  {PROPOSAL_TEMPLATES.map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => { setTemplateId(t.id); setAccentOverride(undefined); }}
+                      className={`text-xs font-bold px-3 py-1.5 rounded-lg transition shrink-0 ${t.id === templateId ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                  <div className="w-px h-5 bg-slate-700 mx-1 shrink-0" />
+                  {template.accentChoices.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => setAccentOverride(c === template.palette.accent ? undefined : c)}
+                      className={`w-6 h-6 rounded-full border-2 transition shrink-0 ${resolveAccent(template, accentOverride) === c ? 'border-white scale-110' : 'border-transparent hover:scale-110'}`}
+                      style={{ background: c }}
+                      aria-label={`Accent ${c}`}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="hidden lg:block">{readinessChip}</div>
+                  <button onClick={() => setShowCoverEditor((v) => !v)} className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition ${showCoverEditor ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}>
+                    <PenLine size={13} /> <span className="hidden sm:inline">Cover details</span>
+                  </button>
+                  <div className="w-px h-5 bg-slate-700" />
+                  <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg" aria-label="Zoom out"><ZoomOut size={15} /></button>
+                  <span className="text-[11px] text-slate-500 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                  <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg" aria-label="Zoom in"><ZoomIn size={15} /></button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <Lock size={13} className="text-amber-400 shrink-0" />
+                  <span className="font-semibold">Orbital Text-Only Mode</span>
+                  <span className="text-slate-500 hidden sm:inline">· Visual templates &amp; designed PDFs unlock on Constellation</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="hidden lg:block">{readinessChip}</div>
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 transition whitespace-nowrap"
+                  >
+                    <Crown size={13} />
+                    <span>Upgrade to Constellation</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Cover details drawer */}
@@ -1194,11 +1360,37 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
               }`}
               ref={previewRef}
             >
-              <div style={{ width: A4_WIDTH_PX * zoom, margin: '0 auto' }}>
-                <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
-                  <ProposalDocumentPages doc={proposalDoc} template={template} logoUrl={brandKit?.logoDataUrl || undefined} />
+              {hasVisualExports ? (
+                <div style={{ width: A4_WIDTH_PX * zoom, margin: '0 auto' }}>
+                  <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
+                    <ProposalDocumentPages doc={proposalDoc} template={template} logoUrl={hasBrandKit ? (brandKit?.logoDataUrl || undefined) : undefined} />
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="max-w-3xl mx-auto space-y-4">
+                  <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-amber-300">Orbital Text-Only Output</div>
+                      <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                        Copy your proposal text or download as .txt or plain .docx. Upgrade to Constellation for designed visual PDFs, templates, and Brand Kit styling.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleExport}
+                      className="shrink-0 flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
+                    >
+                      <Crown size={13} />
+                      Upgrade to Constellation
+                    </button>
+                  </div>
+                  <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 shadow-xl">
+                    <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200 select-text">
+                      {plainTextProposal}
+                    </pre>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1212,22 +1404,41 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill 
             >
               {savingCloud ? <Loader2 size={15} className="animate-spin text-emerald-400" /> : <Cloud size={15} />}
             </button>
+            {!hasVisualExports && (
+              <button
+                onClick={() => void handleCopyPlainText()}
+                className="p-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
+                title="Copy full text"
+              >
+                {copiedText ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
+              </button>
+            )}
             <button
               onClick={handleExportDocx}
               disabled={docxExporting}
               className="p-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
-              title="Download Word Document"
+              title={hasVisualExports ? 'Download Branded Word Document' : 'Download Plain Word (.docx)'}
             >
               {docxExporting ? <Loader2 size={15} className="animate-spin text-emerald-400" /> : <FileText size={15} />}
             </button>
-            <button
-              onClick={handleExport}
-              disabled={exporting}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition shadow-lg shadow-emerald-500/20"
-            >
-              {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-              <span>{exporting ? 'Rendering…' : 'Download PDF'}</span>
-            </button>
+            {hasVisualExports ? (
+              <button
+                onClick={handleExport}
+                disabled={exporting}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition shadow-lg shadow-emerald-500/20"
+              >
+                {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                <span>{exporting ? 'Rendering…' : 'Download PDF'}</span>
+              </button>
+            ) : (
+              <button
+                onClick={handleDownloadTxt}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition"
+              >
+                <Download size={14} />
+                <span>Download .txt</span>
+              </button>
+            )}
             <button
               onClick={() => setMobileTab((t) => (t === 'sections' ? 'preview' : 'sections'))}
               className="px-2.5 py-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-xs font-semibold shrink-0"

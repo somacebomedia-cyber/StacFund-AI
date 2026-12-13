@@ -11,7 +11,7 @@
  * is built from those figures), the Brand Kit accent, and cloud-saved plans.
  */
 import React from 'react';
-import { Loader2, Sparkles, ShieldCheck, AlertTriangle, HelpCircle, BookOpen, Cloud, Wallet, Trash2, FolderOpen } from 'lucide-react';
+import { Loader2, Sparkles, ShieldCheck, AlertTriangle, HelpCircle, BookOpen, Cloud, Wallet, Trash2, FolderOpen, Lock, Crown } from 'lucide-react';
 import type { FundingOpportunityDb } from '../../types';
 import type { AutofillContext } from '../../services/autofillContext';
 import type { DepthProfile, DepthOverride } from '../../services/businessPlan/planDepth';
@@ -57,6 +57,8 @@ export interface PlanSetupPanelProps {
   onDiscardResume: () => void;
   onGenerate: () => void;
   busy: boolean;
+  allowVisualThemes?: boolean;
+  onUpgrade?: () => void;
 }
 
 const labelCls = 'block text-[10px] font-bold text-slate-400 uppercase tracking-[0.12em] mb-1.5';
@@ -74,7 +76,7 @@ const OVERRIDES: { id: DepthOverride; label: string }[] = [
 const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
   state, patch, opportunities, ctx, ctxLoading, depth, quota, estTokens,
   fundingNeeds, brandAccent, savedPlans, onOpenSavedPlan, onDeleteSavedPlan,
-  resume, onResume, onDiscardResume, onGenerate, busy,
+  resume, onResume, onDiscardResume, onGenerate, busy, allowVisualThemes = true, onUpgrade,
 }) => {
   const fmtRand = (raw: string): string => {
     const digits = raw.replace(/[^\d]/g, '');
@@ -360,35 +362,57 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="text-sm font-bold text-white mb-1">Look</div>
-          <p className="text-[11px] text-slate-500 mb-4">Professional &amp; sober — serif text, one accent colour, thin rules. No stock imagery, no decorative graphics.</p>
-          <div className="grid grid-cols-2 gap-2.5">
-            {PLAN_THEMES.map((t) => (
+        {allowVisualThemes ? (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+            <div className="text-sm font-bold text-white mb-1">Look</div>
+            <p className="text-[11px] text-slate-500 mb-4">Professional &amp; sober — serif text, one accent colour, thin rules. No stock imagery, no decorative graphics.</p>
+            <div className="grid grid-cols-2 gap-2.5">
+              {PLAN_THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => patch({ themeId: t.id })}
+                  className={`flex items-center gap-2.5 p-2.5 rounded-lg border transition text-left ${
+                    state.themeId === t.id ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-800 hover:border-slate-600'
+                  }`}
+                >
+                  <span className="w-7 h-7 rounded-md flex-shrink-0" style={{ background: `linear-gradient(135deg, ${t.accent} 0%, ${t.accentDark} 100%)` }} />
+                  <span className="text-[11.5px] font-bold text-slate-200 leading-tight">{t.name}</span>
+                </button>
+              ))}
+              {brandAccent && /^#[0-9a-fA-F]{6}$/.test(brandAccent) && (
+                <button
+                  onClick={() => patch({ themeId: 'brand' })}
+                  className={`flex items-center gap-2.5 p-2.5 rounded-lg border transition text-left ${
+                    state.themeId === 'brand' ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-800 hover:border-slate-600'
+                  }`}
+                >
+                  <span className="w-7 h-7 rounded-md flex-shrink-0" style={{ background: brandAccent }} />
+                  <span className="text-[11.5px] font-bold text-slate-200 leading-tight">Brand accent</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-5">
+            <div className="flex items-center gap-2 text-sm font-bold text-white mb-1.5">
+              <Lock size={14} className="text-amber-400" />
+              <span>Text-Only Mode (Orbital)</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed mb-3">
+              Your full AI business plan and financial projections will be generated as clean, editable text with Copy, .txt, and plain .docx export.
+            </p>
+            {onUpgrade && (
               <button
-                key={t.id}
-                onClick={() => patch({ themeId: t.id })}
-                className={`flex items-center gap-2.5 p-2.5 rounded-lg border transition text-left ${
-                  state.themeId === t.id ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-800 hover:border-slate-600'
-                }`}
+                type="button"
+                onClick={onUpgrade}
+                className="w-full flex items-center justify-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold py-2.5 px-3 rounded-lg transition"
               >
-                <span className="w-7 h-7 rounded-md flex-shrink-0" style={{ background: `linear-gradient(135deg, ${t.accent} 0%, ${t.accentDark} 100%)` }} />
-                <span className="text-[11.5px] font-bold text-slate-200 leading-tight">{t.name}</span>
-              </button>
-            ))}
-            {brandAccent && /^#[0-9a-fA-F]{6}$/.test(brandAccent) && (
-              <button
-                onClick={() => patch({ themeId: 'brand' })}
-                className={`flex items-center gap-2.5 p-2.5 rounded-lg border transition text-left ${
-                  state.themeId === 'brand' ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-800 hover:border-slate-600'
-                }`}
-              >
-                <span className="w-7 h-7 rounded-md flex-shrink-0" style={{ background: brandAccent }} />
-                <span className="text-[11.5px] font-bold text-slate-200 leading-tight">Brand accent</span>
+                <Crown size={13} />
+                Unlock Visual PDFs &amp; Brand Kit on Constellation
               </button>
             )}
           </div>
-        </div>
+        )}
 
         <button
           onClick={onGenerate}

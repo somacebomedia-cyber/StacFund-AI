@@ -10,6 +10,7 @@ import BusinessPlanDocument from './BusinessPlanDocument';
 import PitchDeckDocument from './PitchDeckDocument';
 import ProposalStudio from './proposal/ProposalStudio';
 import BusinessPlanStudio from './businessPlan/BusinessPlanStudio';
+import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
 
 interface FundingNeedsTrackerProps {
   user: User | null;
@@ -302,7 +303,7 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
   };
 
   const handleGeneratePitchDeck = async (need: FundingNeed) => {
-    if (user?.subscriptionPlan === 'free') { onUpgrade(); return; }
+    if (!canUsePitchDeck(user?.subscriptionPlan)) { onUpgrade(); return; }
     if (!user || (!businessInfo?.name && !user.businessName)) { alert('Please fill in your business name in your profile before generating a document.'); return; }
 
     setIsGeneratingProposal(true);
@@ -350,7 +351,7 @@ WRITING REQUIREMENTS:
   };
 
   const handleGenerateProposal = async (type: 'proposal' | 'businessplan', need: FundingNeed) => {
-    if (user?.subscriptionPlan === 'free') {
+    if (!canUsePaidDraftingTools(user?.subscriptionPlan)) {
       onUpgrade();
       return;
     }
@@ -1060,7 +1061,13 @@ WRITING REQUIREMENTS:
                    <div className="w-full lg:w-72 space-y-3">
                       <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Generate Document</p>
                       <button 
-                        onClick={() => setActiveProposalNeed(need)}
+                        onClick={() => {
+                          if (!canUsePaidDraftingTools(user?.subscriptionPlan)) {
+                            onUpgrade();
+                            return;
+                          }
+                          setActiveProposalNeed(need);
+                        }}
                         className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-cyan-500/10 hover:border-cyan-500/30 transition-all text-left"
                       >
                          <div className="flex items-center gap-3">
@@ -1071,7 +1078,13 @@ WRITING REQUIREMENTS:
                       </button>
                       
                       <button 
-                        onClick={() => setActivePlanNeed(need)}
+                        onClick={() => {
+                          if (!canUsePaidDraftingTools(user?.subscriptionPlan)) {
+                            onUpgrade();
+                            return;
+                          }
+                          setActivePlanNeed(need);
+                        }}
                         className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all text-left"
                       >
                          <div className="flex items-center gap-3">
@@ -1127,6 +1140,7 @@ WRITING REQUIREMENTS:
         <ProposalStudio
           user={user}
           onClose={() => setActiveProposalNeed(null)}
+          onUpgrade={onUpgrade}
           prefill={{
             businessName: businessInfo?.name || user.businessName || '',
             amount: activeProposalNeed.estimatedCost ? String(activeProposalNeed.estimatedCost) : '',
@@ -1140,6 +1154,7 @@ WRITING REQUIREMENTS:
         <BusinessPlanStudio
           user={user}
           onClose={() => setActivePlanNeed(null)}
+          onUpgrade={onUpgrade}
           prefill={{
             businessName: businessInfo?.name || user.businessName || '',
             amount: activePlanNeed.estimatedCost ? String(activePlanNeed.estimatedCost) : '',

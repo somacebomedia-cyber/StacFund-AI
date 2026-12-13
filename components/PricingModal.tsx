@@ -1,302 +1,625 @@
+// components/PricingModal.tsx
 
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle2, Zap, Rocket, Loader2, CreditCard, Calendar, Lock, ChevronLeft, ShieldCheck, AlertCircle } from 'lucide-react';
+import {
+  X,
+  Check,
+  Minus,
+  Zap,
+  Rocket,
+  Crown,
+  Loader2,
+  AlertCircle,
+} from 'lucide-react';
 import { User } from '../types';
 import { usePaystackPayment } from 'react-paystack';
-import { collection, query, where, getCountFromServer } from 'firebase/firestore';
-import { db } from '../services/firebase';
+import { collection, doc, getCountFromServer, query, setDoc, where } from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from '../services/firebase';
+import {
+  BillingCycle,
+  getPlanAmountInCents,
+  normalizePlan,
+  PaidPlan,
+  PAYSTACK_CURRENCY,
+  PRICING_PLANS,
+  USERS_COLLECTION,
+} from '../utils/pricing';
 
 interface PricingModalProps {
   user: User | null;
   onClose: () => void;
-  onUpgrade: (plan: 'pro' | 'business', cycle: 'monthly' | 'yearly') => void;
+  onUpgrade: (plan: PaidPlan, cycle: BillingCycle) => void;
 }
 
+interface PaystackSuccessPayload {
+  reference?: string;
+  trxref?: string;
+  status?: string;
+}
+
+interface PaystackVerifyResponse {
+  status?: boolean;
+  verified?: boolean;
+  firestoreUpdated?: boolean;
+  error?: string;
+  data?: {
+    status?: string;
+  };
+}
+
+interface ComparisonRow {
+  label: string;
+  cadet: string | boolean;
+  orbital: string | boolean;
+  constellation: string | boolean;
+}
+
+const CADET_FEATURES: string[] = [
+  'SA Funding Directory & Eligibility Search',
+  'Compliance Readiness Score & Documents Vault',
+  'Application Pipeline & Cutoff Countdown Radar',
+  'Offline Form Digitizer (Camera Scan)',
+  '1 Business Profile · 500k AI tokens / mo',
+];
+
+const ORBITAL_FEATURES: string[] = [
+  'Everything in Cadet',
+  'Funding Alerts (Email, Push & WhatsApp)',
+  'Funder Form Auto-Fill (NYDA, SEFA & Municipal)',
+  'AI Business Plan Studio (text-only · built-in financials)',
+  'AI Proposal Studio (text-only · Copy, .txt & plain .docx)',
+  'AI Logo & Advert Generator · 1M AI tokens / mo',
+];
+
+const CONSTELLATION_FEATURES: string[] = [
+  'Everything in Orbital',
+  'Full Visual Business Plan & Proposal Designer (PDF & branded .docx)',
+  'AI Pitch Deck Designer (visual slides & PPTX/PDF export)',
+  'Custom Brand Kit (logo, colours & tagline across exports)',
+  '5× AI Quota (5M tokens / mo) & Priority 24/7 Support',
+];
+
+const COMPARISON_ROWS: ComparisonRow[] = [
+  {
+    label: 'SA Funding Search, Readiness & Vault',
+    cadet: true,
+    orbital: true,
+    constellation: true,
+  },
+  {
+    label: 'Cutoff Countdowns & Offline Form Digitizer',
+    cadet: true,
+    orbital: true,
+    constellation: true,
+  },
+  {
+    label: 'Multi-Channel Funding Alerts',
+    cadet: false,
+    orbital: 'Email, Push & WhatsApp',
+    constellation: 'Email, Push & WhatsApp',
+  },
+  {
+    label: 'Funder Form Auto-Fill, AI Logo & Adverts',
+    cadet: false,
+    orbital: true,
+    constellation: true,
+  },
+  {
+    label: 'AI Business Plans (incl. Financials) & Proposals',
+    cadet: false,
+    orbital: 'Text-only (Copy, .txt, .docx)',
+    constellation: 'Full Visual (PDF & Branded .docx)',
+  },
+  {
+    label: 'Visual Templates & Custom Brand Kit',
+    cadet: false,
+    orbital: false,
+    constellation: true,
+  },
+  {
+    label: 'AI Pitch Deck Designer & Slide Export',
+    cadet: false,
+    orbital: false,
+    constellation: true,
+  },
+  {
+    label: 'Monthly AI Token Quota',
+    cadet: '500k',
+    orbital: '1M',
+    constellation: '5M',
+  },
+  {
+    label: 'Support',
+    cadet: 'Standard',
+    orbital: 'Standard',
+    constellation: 'Priority 24/7',
+  },
+];
+
+const formatRand = (amount: number): string => `R${amount.toLocaleString('en-ZA')}`;
+
+const renderComparisonCell = (value: string | boolean, accent: 'slate' | 'purple' | 'amber') => {
+  if (value === true) {
+    const iconColor =
+      accent === 'amber'
+        ? 'text-amber-400'
+        : accent === 'purple'
+          ? 'text-purple-400'
+          : 'text-emerald-400';
+    return <Check size={16} className={`mx-auto ${iconColor}`} aria-label="Included" />;
+  }
+  if (value === false) {
+    return <Minus size={15} className="mx-auto text-slate-600" aria-label="Not included" />;
+  }
+  const textColor =
+    accent === 'amber'
+      ? 'text-amber-200 font-semibold'
+      : accent === 'purple'
+        ? 'text-slate-100 font-semibold'
+        : 'text-slate-400';
+  return <span className={`text-xs tabular-nums ${textColor}`}>{value}</span>;
+};
+
 const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade }) => {
-  const [selectedPlan, setSelectedPlan] = useState<'pro' | 'business' | null>(null);
-  const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
+  const [selectedPlan, setSelectedPlan] = useState<PaidPlan | null>(null);
+  const [billing, setBilling] = useState<BillingCycle>('yearly');
   const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
-  
-  // Checkout State
   const [isProcessing, setIsProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  const currentPlan = normalizePlan(user?.subscriptionPlan);
 
   useEffect(() => {
     const fetchSpots = async () => {
       try {
         const q = query(
-          collection(db, 'users'),
+          collection(db, USERS_COLLECTION),
           where('subscriptionPlan', 'in', ['pro', 'business'])
         );
         const snapshot = await getCountFromServer(q);
         const count = snapshot.data().count;
         setSpotsLeft(Math.max(0, 1000 - count));
-      } catch (err) {
-        setSpotsLeft(1000); // Fallback if query fails
+      } catch {
+        setSpotsLeft(1000);
       }
     };
-    fetchSpots();
+    void fetchSpots();
   }, []);
 
-  const getAmount = (plan: 'pro' | 'business') => {
-    if (plan === 'pro') {
-      return (billing === 'monthly' ? 149 : 799) * 100;
+  const publicKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '';
+  const initializePayment = usePaystackPayment({ publicKey });
+
+  const handleSuccess = async (
+    rawPayload: PaystackSuccessPayload | string | undefined,
+    plan: PaidPlan,
+    cycle: BillingCycle
+  ) => {
+    const reference =
+      typeof rawPayload === 'string'
+        ? rawPayload
+        : rawPayload?.reference || rawPayload?.trxref || '';
+
+    if (!reference) {
+      setCheckoutError('Payment succeeded, but no transaction reference was returned. Please contact support.');
+      return;
     }
-    const amountStr = billing === 'monthly' ? '699' : '6999';
-    return parseInt(amountStr.replace(',', ''), 10) * 100;
-  };
 
-  const publicKey = (import.meta as any).env?.VITE_PAYSTACK_PUBLIC_KEY || '';
-
-  // Pro Config
-  const proConfig = {
-      reference: 'pro_' + new Date().getTime().toString(),
-      email: user?.email || 'user@example.com',
-      amount: getAmount('pro'),
-      publicKey: publicKey,
-      currency: "ZAR",
-  };
-  const initializeProPayment = usePaystackPayment(proConfig);
-
-  // Business Config
-  const businessConfig = {
-      reference: 'bus_' + new Date().getTime().toString(),
-      email: user?.email || 'user@example.com',
-      amount: getAmount('business'),
-      publicKey: publicKey,
-      currency: "ZAR",
-  };
-  const initializeBusinessPayment = usePaystackPayment(businessConfig);
-
-
-  const handleSuccess = async (referenceInfo: any, plan: 'pro' | 'business') => {
-    console.log("Payment Successful:", referenceInfo);
     setIsProcessing(true);
-    
+    setCheckoutError(null);
+
     try {
-      // Verify the transaction securely on the backend
+      const currentAuthUser = auth.currentUser;
+      if (!currentAuthUser) {
+        setCheckoutError(
+          `Your session expired before verification completed. Please sign in again and share reference ${reference} with support.`
+        );
+        return;
+      }
+
+      const idToken = await currentAuthUser.getIdToken();
+
       const response = await fetch('/api/paystack/verify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          reference: referenceInfo.reference,
-          userId: user?.id,
-          plan: plan,
-          cycle: billing
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          reference,
+          plan,
+          cycle,
         }),
       });
-      
-      const data = await response.json();
-      
-      if (response.ok && data.status === true && data.data.status === 'success') {
-        onUpgrade(plan, billing);
+
+      const data = (await response.json()) as PaystackVerifyResponse;
+
+      if (response.ok && (data.verified === true || (data.status === true && data.data?.status === 'success'))) {
+        if (!data.firestoreUpdated && user) {
+          try {
+            await setDoc(
+              doc(db, USERS_COLLECTION, user.id),
+              {
+                subscriptionPlan: plan,
+                billingCycle: cycle,
+                subscriptionUpdatedAt: new Date().toISOString(),
+                paystackReference: reference,
+              },
+              { merge: true }
+            );
+          } catch (firestoreErr) {
+            handleFirestoreError(firestoreErr, OperationType.UPDATE, `${USERS_COLLECTION}/${user.id}`);
+          }
+        }
+
+        onUpgrade(plan, cycle);
       } else {
-        alert("Payment verification failed. Please contact support.");
-        console.error("Verification failed:", data);
+        setCheckoutError(
+          `${data.error || 'Payment verification failed.'} If you were charged, please contact support with reference ${reference}.`
+        );
       }
-    } catch (error) {
-      console.error("Error verifying payment:", error);
-      alert("Error verifying payment. If you were charged, please contact support.");
+    } catch {
+      setCheckoutError(
+        `Could not reach the server to verify your payment. If you were charged, please contact support with reference ${reference}.`
+      );
     } finally {
       setIsProcessing(false);
     }
   };
 
   const handleClose = () => {
-    console.log("Payment dialog closed.");
+    setSelectedPlan(null);
   };
 
-  const startCheckout = (plan: 'pro' | 'business') => {
-    setSelectedPlan(plan);
+  const startCheckout = (plan: PaidPlan) => {
+    setCheckoutError(null);
+
     if (!publicKey) {
-      alert("Please configure VITE_PAYSTACK_PUBLIC_KEY in settings to enable live checkout.");
+      setCheckoutError('Paystack public key is missing. Add VITE_PAYSTACK_PUBLIC_KEY in settings to enable checkout.');
       return;
     }
-    
-    if (plan === 'pro') {
-      initializeProPayment({ onSuccess: (ref) => handleSuccess(ref, 'pro'), onClose: handleClose });
-    } else {
-      initializeBusinessPayment({ onSuccess: (ref) => handleSuccess(ref, 'business'), onClose: handleClose });
+
+    if (!user || !auth.currentUser) {
+      setCheckoutError('Please sign in to your account before upgrading your plan.');
+      return;
     }
+
+    const activeCycle = billing;
+    const reference = `stacfund_${plan}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    setSelectedPlan(plan);
+    initializePayment({
+      config: {
+        reference,
+        email: user.email,
+        amount: getPlanAmountInCents(plan, activeCycle),
+        currency: PAYSTACK_CURRENCY,
+        metadata: {
+          userId: user.id,
+          plan,
+          cycle: activeCycle,
+          custom_fields: [
+            {
+              display_name: 'Plan',
+              variable_name: 'plan',
+              value: PRICING_PLANS[plan].name,
+            },
+            {
+              display_name: 'Billing Cycle',
+              variable_name: 'billing_cycle',
+              value: activeCycle,
+            },
+          ],
+        },
+      },
+      onSuccess: (payload) => {
+        void handleSuccess(payload as PaystackSuccessPayload | string | undefined, plan, activeCycle);
+      },
+      onClose: handleClose,
+    });
   };
 
+  const proPlan = PRICING_PLANS.pro;
+  const businessPlan = PRICING_PLANS.business;
+
+  const proYearlySavings = proPlan.monthlyZar * 12 - proPlan.yearlyZar;
+  const businessYearlySavings = businessPlan.monthlyZar * 12 - businessPlan.yearlyZar;
+  const proYearlyDiscountPct = Math.round((proYearlySavings / (proPlan.monthlyZar * 12)) * 100);
+  const businessYearlyDiscountPct = Math.round(
+    (businessYearlySavings / (businessPlan.monthlyZar * 12)) * 100
+  );
+
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="relative w-full max-w-6xl bg-[#050510] rounded-[2.5rem] border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        
-        <button 
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-5 bg-black/90 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-6xl bg-[#050510] rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <button
           onClick={onClose}
-          className="absolute top-6 right-6 z-50 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all"
+          disabled={isProcessing}
+          aria-label="Close pricing modal"
+          className="absolute top-5 right-5 z-50 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors disabled:opacity-50"
         >
-          <X size={24} />
+          <X size={20} />
         </button>
 
-          <>
-            {/* Header Section */}
-            <div className="text-center pt-8 pb-6 px-6 bg-gradient-to-b from-purple-900/20 to-transparent">
-              <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-4 py-2 rounded-full mb-6">
-                <span className="relative flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                </span>
-                <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">
-                  Early Adopter Beta: {spotsLeft !== null ? `${spotsLeft} Spots Left` : 'Checking spots...'}
-                </span>
-              </div>
-              <h2 className="text-3xl md:text-4xl font-black mb-3">Choose Your Growth Engine</h2>
-              <p className="text-gray-400 text-sm max-w-xl mx-auto mb-4">
-                We're currently in closed beta finalizing our scaling infrastructure. Grab a spot before prices increase to their standard retail value.
+        {/* Header */}
+        <div className="text-center pt-7 pb-5 px-6 border-b border-white/10 bg-gradient-to-b from-purple-950/30 to-transparent shrink-0">
+          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400 tabular-nums mb-2">
+            Early Adopter Pricing
+            <span className="text-slate-600 mx-2">·</span>
+            {spotsLeft !== null ? `${spotsLeft.toLocaleString('en-ZA')} spots left` : 'Checking availability'}
+            <span className="text-slate-600 mx-2">·</span>
+            Billed in ZAR via Paystack
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-2">
+            Choose Your Funding Engine
+          </h2>
+          <p className="text-slate-400 text-sm max-w-2xl mx-auto">
+            Start free with SA funding discovery and readiness tools, upgrade to Orbital for AI drafting and alerts, or unlock Constellation for designed PDFs, Pitch Decks, and your Brand Kit.
+          </p>
+
+          {!publicKey && (
+            <div className="mx-auto max-w-lg bg-amber-500/10 border border-amber-500/25 p-3 rounded-xl flex gap-3 text-amber-200 text-xs mt-4 text-left">
+              <AlertCircle size={18} className="shrink-0 text-amber-400 mt-0.5" />
+              <p>
+                Paystack public key is not configured. Add{' '}
+                <code className="bg-black/50 px-1 py-0.5 rounded text-amber-300">VITE_PAYSTACK_PUBLIC_KEY</code> in settings to enable live checkout.
               </p>
+            </div>
+          )}
 
-              {!publicKey && (
-                <div className="mx-auto max-w-md bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl flex gap-3 text-amber-200 text-sm mb-4">
-                  <AlertCircle size={20} className="shrink-0 text-amber-400" />
-                  <p className="text-left py-0.5">Paystack API key not found. Add <code className="bg-black/50 px-1 py-0.5 rounded text-amber-300">VITE_PAYSTACK_PUBLIC_KEY</code> in settings to enable live checkout.</p>
+          {checkoutError && (
+            <div
+              role="alert"
+              className="mx-auto max-w-xl bg-red-500/10 border border-red-500/30 p-3.5 rounded-xl flex items-start gap-3 text-red-200 text-xs mt-4 text-left"
+            >
+              <AlertCircle size={18} className="shrink-0 text-red-400 mt-0.5" />
+              <p className="leading-relaxed">{checkoutError}</p>
+            </div>
+          )}
+
+          {/* Billing Toggle */}
+          <div className="flex justify-center mt-5">
+            <div className="bg-white/5 p-1 rounded-xl inline-flex border border-white/10">
+              <button
+                onClick={() => setBilling('monthly')}
+                disabled={isProcessing}
+                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                  billing === 'monthly' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                onClick={() => setBilling('yearly')}
+                disabled={isProcessing}
+                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
+                  billing === 'yearly' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>Yearly</span>
+                <span className={billing === 'yearly' ? 'text-emerald-700 font-extrabold' : 'text-emerald-400 font-bold'}>
+                  Save up to 50%
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Scrollable Body: Tier Cards + Comparison Matrix */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-10">
+          {/* 3-Tier Pricing Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-5xl mx-auto items-stretch">
+            {/* Cadet (Free) */}
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-7 flex flex-col">
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300">
+                  <Rocket size={20} />
                 </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Free Forever
+                </span>
+              </div>
+
+              <h3 className="text-xl font-black text-white">Cadet</h3>
+              <p className="text-xs text-slate-400 mt-1 mb-5">For exploring SA funding &amp; readiness</p>
+
+              <div className="mb-6 pb-5 border-b border-white/10">
+                <div className="flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-4xl font-black text-white">R0</span>
+                  <span className="text-xs font-semibold text-slate-500">/ forever</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1.5">No card required</p>
+              </div>
+
+              <ul className="space-y-3 mb-7 flex-1">
+                {CADET_FEATURES.map((feat) => (
+                  <li key={feat} className="flex items-start gap-2.5 text-sm text-slate-300 leading-snug">
+                    <Check size={16} className="text-slate-500 shrink-0 mt-0.5" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <button
+                disabled
+                className="w-full py-3.5 px-4 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-xs font-bold cursor-not-allowed whitespace-nowrap"
+              >
+                {currentPlan === 'free' ? 'Current Plan' : 'Included in Your Plan'}
+              </button>
+            </div>
+
+            {/* Orbital (Pro — Highlighted) */}
+            <div className="rounded-2xl border-2 border-purple-500/80 bg-[#0d0d24] p-6 sm:p-7 flex flex-col relative">
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
+                  <Zap size={20} />
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300">
+                  Most Popular
+                </span>
+              </div>
+
+              <h3 className="text-xl font-black text-white">{proPlan.name}</h3>
+              <p className="text-xs text-purple-200/75 mt-1 mb-5">{proPlan.audience}</p>
+
+              <div className="mb-6 pb-5 border-b border-white/10">
+                <div className="flex items-baseline gap-2 tabular-nums">
+                  <span className="text-4xl font-black text-white">
+                    {formatRand(billing === 'monthly' ? proPlan.monthlyZar : proPlan.yearlyZar)}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-400">
+                    /{billing === 'monthly' ? 'mo' : 'yr'}
+                  </span>
+                  <span className="text-xs text-slate-500 line-through ml-auto">
+                    {formatRand(billing === 'monthly' ? proPlan.monthlyRetailZar : proPlan.yearlyRetailZar)}
+                  </span>
+                </div>
+                <p className="text-xs text-emerald-400 font-semibold mt-1.5 tabular-nums">
+                  {billing === 'yearly'
+                    ? `${formatRand(Math.round(proPlan.yearlyZar / 12))}/mo billed annually · Save ${formatRand(proYearlySavings)}/yr`
+                    : `Switch to yearly (${formatRand(proPlan.yearlyZar)}/yr) to save ${proYearlyDiscountPct}%`}
+                </p>
+              </div>
+
+              <ul className="space-y-3 mb-7 flex-1">
+                {ORBITAL_FEATURES.map((feat) => (
+                  <li key={feat} className="flex items-start gap-2.5 text-sm text-slate-100 leading-snug">
+                    <Check size={16} className="text-purple-400 shrink-0 mt-0.5" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {currentPlan === 'pro' ? (
+                <button
+                  disabled
+                  className="w-full py-3.5 px-4 rounded-xl bg-purple-500/15 border border-purple-400/30 text-purple-200 text-xs font-bold cursor-not-allowed whitespace-nowrap"
+                >
+                  Current Plan
+                </button>
+              ) : currentPlan === 'business' ? (
+                <button
+                  disabled
+                  className="w-full py-3.5 px-4 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-xs font-bold cursor-not-allowed whitespace-nowrap"
+                >
+                  Included in Constellation
+                </button>
+              ) : (
+                <button
+                  onClick={() => startCheckout('pro')}
+                  disabled={isProcessing}
+                  className="w-full py-3.5 px-4 rounded-xl bg-white text-slate-950 text-xs font-black flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors disabled:opacity-50 whitespace-nowrap"
+                >
+                  {isProcessing && selectedPlan === 'pro' ? (
+                    <>
+                      <Loader2 className="animate-spin" size={16} /> Verifying payment…
+                    </>
+                  ) : (
+                    `Upgrade to ${proPlan.name}`
+                  )}
+                </button>
               )}
-              
-              <div className="flex justify-center mt-4">
-                <div className="bg-white/5 p-1 rounded-xl flex border border-white/10">
-                  <button 
-                    onClick={() => setBilling('monthly')}
-                    className={`px-6 py-2 rounded-lg text-xs font-bold transition-all ${billing === 'monthly' ? 'bg-white text-black shadow-lg' : 'text-gray-400 hover:text-white'}`}
-                  >
-                    Monthly
-                  </button>
-                  <button 
-                    onClick={() => setBilling('yearly')}
-                    className={`px-6 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${billing === 'yearly' ? 'bg-white text-black shadow-lg' : 'text-gray-400 hover:text-white'}`}
-                  >
-                    Yearly <span className="bg-emerald-500 text-white text-[9px] px-1.5 py-0.5 rounded-md uppercase tracking-wider">Save up to 55%</span>
-                  </button>
-                </div>
-              </div>
             </div>
 
-            {/* Plans Grid */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-                
-                {/* Free Tier */}
-                <div className="rounded-3xl border border-white/10 bg-white/5 p-8 flex flex-col hover:border-white/20 transition-all">
-                  <div className="mb-6">
-                    <div className="w-12 h-12 rounded-xl bg-gray-800 flex items-center justify-center mb-4 text-gray-400">
-                      <Rocket size={24} />
-                    </div>
-                    <h3 className="text-xl font-black text-white">Cadet</h3>
-                  </div>
-                  <div className="mb-6">
-                    <p className="text-4xl font-black text-white">R0</p>
-                    <span className="text-sm text-gray-500 font-medium">Forever free</span>
-                  </div>
-                  <div className="space-y-3 mb-8 flex-1">
-                    {['Basic Funding Search', 'Manual Tracking', '1 Profile'].map((feat, i) => (
-                      <div key={i} className="flex items-center gap-3">
-                        <CheckCircle2 size={16} className="text-gray-500" />
-                        <span className="text-sm font-medium text-gray-400">{feat}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <button disabled className="w-full py-4 rounded-xl bg-white/10 text-gray-400 font-bold cursor-not-allowed">
-                    Current Plan
-                  </button>
+            {/* Constellation (Business — Full Visual & Pitch Suite) */}
+            <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-b from-amber-500/[0.07] to-white/[0.02] p-6 sm:p-7 flex flex-col">
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+                  <Crown size={20} />
                 </div>
-
-                {/* Pro Tier (Founder) - The Hero */}
-                <div className="rounded-3xl border-2 border-purple-500 bg-[#0f0f29] p-8 flex flex-col relative transform md:-translate-y-4 shadow-2xl shadow-purple-500/20">
-                  <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-purple-500 to-indigo-500"></div>
-                  <div className="absolute top-4 right-4">
-                    <span className="bg-purple-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
-                      Most Popular
-                    </span>
-                  </div>
-                  
-                  <div className="mb-6">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center mb-4 text-white shadow-lg">
-                      <Zap size={24} />
-                    </div>
-                    <h3 className="text-xl font-black text-white">Orbital</h3>
-                  </div>
-                  
-                  <div className="mb-6">
-                    <div className="flex flex-col mb-1">
-                      <span className="line-through text-gray-500 font-bold text-lg decoration-red-500/50">
-                        {billing === 'monthly' ? 'R499' : 'R4,999'}
-                      </span>
-                    </div>
-                    <div className="flex items-end gap-1">
-                      <p className="text-5xl font-black text-white tracking-tight">
-                        {billing === 'monthly' ? 'R149' : 'R799'}
-                      </p>
-                      <span className="text-sm text-gray-400 font-bold mb-1.5">/{billing === 'monthly' ? 'mo' : 'yr'}</span>
-                    </div>
-                    {billing === 'yearly' && (
-                      <div className="mt-2 text-emerald-400 text-xs font-black uppercase tracking-wider flex items-center gap-1">
-                        <ShieldCheck size={12} /> Save up to R4,200 vs retail
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-3 mb-8 flex-1">
-                    {['Unlimited Live Web Scans', 'AI Business Plan Generator', 'Offline Form Auto-Fill', 'Financial Projections', 'AI Logo Generator/Designer'].map((feat, i) => (
-                      <div key={i} className="flex items-center gap-3">
-                        <div className="bg-purple-500/20 p-0.5 rounded-full">
-                            <CheckCircle2 size={14} className="text-purple-400" />
-                        </div>
-                        <span className="text-sm font-bold text-gray-200">{feat}</span>
-                      </div>
-                    ))}
-                  </div>
-                  
-                  <button 
-                    onClick={() => startCheckout('pro')}
-                    disabled={isProcessing}
-                    className="w-full py-4 rounded-xl bg-white text-black font-black flex items-center justify-center gap-2 hover:bg-gray-200 transition-all shadow-lg disabled:opacity-50"
-                  >
-                    {isProcessing && selectedPlan === 'pro' ? <Loader2 className="animate-spin" size={20} /> : 'Get Orbital'}
-                  </button>
-                </div>
-
-                {/* Business Tier (Constellation) */}
-                <div className="rounded-3xl border border-white/10 bg-white/5 p-8 flex flex-col hover:border-amber-500/50 hover:bg-amber-500/5 transition-all group">
-                  <div className="mb-6">
-                    <h3 className="text-xl font-black text-white group-hover:text-amber-400 transition-colors">Constellation</h3>
-                  </div>
-                  
-                  <div className="mb-6">
-                    <div className="flex flex-col mb-1">
-                      <span className="line-through text-gray-500 font-bold text-lg decoration-red-500/50">
-                        {billing === 'monthly' ? 'R1,499' : 'R14,999'}
-                      </span>
-                    </div>
-                    <div className="flex items-end gap-1">
-                      <p className="text-4xl font-black text-white">
-                        {billing === 'monthly' ? 'R699' : 'R6,999'}
-                      </p>
-                      <span className="text-sm text-gray-400 font-medium mb-1">/{billing === 'monthly' ? 'mo' : 'yr'}</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 mb-8 flex-1">
-                    {['Everything in Orbital', 'AI Business Plan & Logo Gen', 'Unlimited Funding Scans', 'Financial Projections', 'Priority 24/7 Support'].map((feat, i) => (
-                      <div key={i} className="flex items-center gap-3">
-                        <CheckCircle2 size={16} className="text-amber-500" />
-                        <span className="text-sm font-medium text-gray-300">{feat}</span>
-                      </div>
-                    ))}
-                  </div>
-                  
-                  <button 
-                    onClick={() => startCheckout('business')}
-                    disabled={isProcessing}
-                    className="w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50"
-                  >
-                    {isProcessing && selectedPlan === 'business' ? <Loader2 className="animate-spin" size={20} /> : 'Join Constellation'}
-                  </button>
-                </div>
-
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  Full Visual Suite
+                </span>
               </div>
+
+              <h3 className="text-xl font-black text-white">{businessPlan.name}</h3>
+              <p className="text-xs text-amber-200/75 mt-1 mb-5">{businessPlan.audience}</p>
+
+              <div className="mb-6 pb-5 border-b border-white/10">
+                <div className="flex items-baseline gap-2 tabular-nums">
+                  <span className="text-4xl font-black text-white">
+                    {formatRand(billing === 'monthly' ? businessPlan.monthlyZar : businessPlan.yearlyZar)}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-400">
+                    /{billing === 'monthly' ? 'mo' : 'yr'}
+                  </span>
+                  <span className="text-xs text-slate-500 line-through ml-auto">
+                    {formatRand(billing === 'monthly' ? businessPlan.monthlyRetailZar : businessPlan.yearlyRetailZar)}
+                  </span>
+                </div>
+                <p className="text-xs text-amber-300 font-semibold mt-1.5 tabular-nums">
+                  {billing === 'yearly'
+                    ? `${formatRand(Math.round(businessPlan.yearlyZar / 12))}/mo billed annually · Save ${formatRand(businessYearlySavings)}/yr`
+                    : `Switch to yearly (${formatRand(businessPlan.yearlyZar)}/yr) to save ${businessYearlyDiscountPct}%`}
+                </p>
+              </div>
+
+              <ul className="space-y-3 mb-7 flex-1">
+                {CONSTELLATION_FEATURES.map((feat) => (
+                  <li key={feat} className="flex items-start gap-2.5 text-sm text-slate-100 leading-snug">
+                    <Check size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {currentPlan === 'business' ? (
+                <button
+                  disabled
+                  className="w-full py-3.5 px-4 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold cursor-not-allowed whitespace-nowrap"
+                >
+                  Current Plan
+                </button>
+              ) : (
+                <button
+                  onClick={() => startCheckout('business')}
+                  disabled={isProcessing}
+                  className="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap"
+                >
+                  {isProcessing && selectedPlan === 'business' ? (
+                    <>
+                      <Loader2 className="animate-spin" size={16} /> Verifying payment…
+                    </>
+                  ) : (
+                    `Upgrade to ${businessPlan.name}`
+                  )}
+                </button>
+              )}
             </div>
-          </>
+          </div>
+
+          {/* Plan Comparison Matrix */}
+          <div className="max-w-5xl mx-auto">
+            <div className="mb-4">
+              <h3 className="text-base font-bold text-white">Compare what each tier unlocks</h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Financial projections are generated inside your AI Business Plan on Orbital and Constellation — no separate add-on required.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.02] overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                    <th className="py-3.5 px-4 font-bold">Capability</th>
+                    <th className="py-3.5 px-4 font-bold text-center w-36">Cadet</th>
+                    <th className="py-3.5 px-4 font-bold text-center text-purple-300 w-48">Orbital</th>
+                    <th className="py-3.5 px-4 font-bold text-center text-amber-300 w-52">Constellation</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {COMPARISON_ROWS.map((row) => (
+                    <tr key={row.label} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-3 px-4 text-xs sm:text-sm text-slate-200 font-medium">{row.label}</td>
+                      <td className="py-3 px-4 text-center">{renderComparisonCell(row.cadet, 'slate')}</td>
+                      <td className="py-3 px-4 text-center">{renderComparisonCell(row.orbital, 'purple')}</td>
+                      <td className="py-3 px-4 text-center">{renderComparisonCell(row.constellation, 'amber')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

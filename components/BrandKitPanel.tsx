@@ -11,7 +11,7 @@
  * the doc stays far below Firestore's 1MB limit.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Palette, Loader2, CheckCircle2, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
+import { Palette, Loader2, CheckCircle2, Upload, Trash2, Image as ImageIcon, Lock, Sparkles } from 'lucide-react';
 import {
   BRAND_ACCENT_PRESETS,
   emptyBrandKit,
@@ -22,14 +22,17 @@ import {
   type BrandKit,
 } from '../services/brandKit';
 import type { User } from '../types';
+import { canUseBrandKit } from '../utils/pricing';
 
 interface BrandKitPanelProps {
   user: User | null;
+  onUpgrade?: () => void;
 }
 
-const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
+const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
+  const hasBrandKit = canUseBrandKit(user?.subscriptionPlan);
   const [kit, setKit] = useState<BrandKit>(emptyBrandKit());
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(hasBrandKit);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,10 +42,11 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!user) {
+      if (!user || !hasBrandKit) {
         setLoading(false);
         return;
       }
+      setLoading(true);
       const loaded = await loadBrandKit(user.id);
       if (cancelled) return;
       if (loaded) {
@@ -54,7 +58,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, hasBrandKit]);
 
   const flashSaved = () => {
     setSaved(true);
@@ -62,7 +66,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
   };
 
   const persist = async (next: BrandKit) => {
-    if (!user) return;
+    if (!user || !hasBrandKit) return;
     setSaving(true);
     setError(null);
     try {
@@ -77,7 +81,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
   };
 
   const handleLogoPick = async (file: File | undefined) => {
-    if (!file || !user) return;
+    if (!file || !user || !hasBrandKit) return;
     setError(null);
     try {
       const { dataUrl, width, height } = await resizeImageFileToDataUrl(file);
@@ -88,11 +92,12 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
   };
 
   const removeLogo = async () => {
-    if (!user) return;
+    if (!user || !hasBrandKit) return;
     await persist({ ...kit, logoDataUrl: '', logoWidth: 0, logoHeight: 0 });
   };
 
   const applyAccent = async (hex: string) => {
+    if (!hasBrandKit) return;
     const normalized = normalizeHexColor(hex);
     if (!normalized) {
       setError('That is not a valid colour hex (try #1F3A5F).');
@@ -105,6 +110,35 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
 
   if (!user) return null;
 
+  if (!hasBrandKit) {
+    return (
+      <div className="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-500/20">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-2">
+              <Palette size={18} className="text-amber-400 shrink-0" />
+              <h3 className="text-base font-bold text-white">Custom Brand Kit</h3>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <Lock size={11} /> Constellation
+              </span>
+            </div>
+            <p className="text-xs text-gray-400 leading-relaxed max-w-xl">
+              Upload your company logo, brand accent colour, and cover tagline once — automatically applied across every designed Business Plan PDF, Proposal PDF, and branded Word export.
+            </p>
+          </div>
+          {onUpgrade && (
+            <button
+              onClick={onUpgrade}
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition whitespace-nowrap"
+            >
+              <Sparkles size={14} /> Unlock on Constellation
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="glass-panel rounded-3xl p-5 sm:p-6">
       <div className="flex items-center gap-2 mb-1">
@@ -116,7 +150,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user }) => {
           </span>
         )}
       </div>
-      <p className="text-xs text-gray-400 -mt-3 mb-4">
+      <p className="text-xs text-gray-400 mb-4">
         Your logo and accent colour are applied automatically to business plans, funding proposals, and their PDF and Word exports.
       </p>
 

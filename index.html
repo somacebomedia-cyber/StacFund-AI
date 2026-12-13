@@ -177,28 +177,25 @@
     </div>
     <script type="module" src="./index.tsx"></script>
     <script>
-      // Service worker registration — offline-first PWA.
-      // The SW is registered on window.load so it doesn't compete with the
-      // initial app bundle for bandwidth. We also handle the "controllerchange"
-      // event so that when a new SW takes over, the page reloads to pick up
-      // the latest cached assets.
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           try {
-             navigator.serviceWorker.register('/sw.js')
-               .then(reg => {
-                 console.log('[PWA] Service Worker registered:', reg.scope);
-                 // Listen for updates — if a new SW takes over, reload once.
-                 let refreshing = false;
-                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                   if (refreshing) return;
-                   refreshing = true;
-                   window.location.reload();
-                 });
-               })
-               .catch(err => console.warn('[PWA] SW registration skipped:', err.message));
+            if ('caches' in window) {
+              caches.keys().then(names => {
+                names.forEach(name => {
+                  if (name !== 'stacfund-v32-network-first') {
+                    caches.delete(name);
+                  }
+                });
+              }).catch(() => {});
+            }
+            navigator.serviceWorker.register('/sw.js')
+              .then(reg => {
+                reg.update().catch(() => {});
+              })
+              .catch(err => console.warn('[PWA] SW registration skipped:', err.message));
           } catch (e) {
-             console.warn('[PWA] SW initialization skipped');
+            console.warn('[PWA] SW initialization skipped');
           }
         });
       }

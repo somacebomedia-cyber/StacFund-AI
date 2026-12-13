@@ -3,7 +3,7 @@ import { Target, Mail, Lock, Building2, ArrowRight, Loader2, CheckCircle2, Inbox
 import { motion } from 'motion/react';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, collection, addDoc, getDoc, runTransaction } from 'firebase/firestore';
-import { auth, db, hasValidFirebaseConfig, handleFirestoreError, OperationType } from '../services/firebase';
+import { auth, db, hasValidFirebaseConfig, handleFirestoreError, isFirebaseServiceUnavailable, OperationType } from '../services/firebase';
 import { User } from '../types';
 
 interface AuthProps {
@@ -34,12 +34,6 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
     businessName: ''
   });
 
-  // FIX (2026-06-28): the verification poll loop in simulateVerification()
-  // had no way to stop itself if this component unmounted mid-poll (e.g.
-  // the user taps "Return Home" while waiting). It would keep calling
-  // auth.currentUser?.reload() every 3s for up to 5 minutes regardless.
-  // This ref flips to true on unmount, and the loop checks it before every
-  // step so it stops promptly instead of running invisibly in the background.
   const cancelledRef = useRef(false);
   useEffect(() => {
     return () => { cancelledRef.current = true; };
@@ -55,18 +49,60 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
     duration: 3 + Math.random() * 5,
   })), []);
 
+  const seedLocalDemoData = (uid: string) => {
+    try {
+      const demoProfile = {
+        name: 'NeoTech Industries (Demo)',
+        registration: '2023/458921/07',
+        type: 'Private Company',
+        industry: 'Technology',
+        description: 'NeoTech specializes in providing affordable AI-driven logistics software for small courier companies in South Africa.',
+        productsServices: 'Route optimization software, Driver mobile app.',
+        employees: '8',
+        revenue: 'R2.4M',
+        years: '3',
+        whatsapp: '+27 82 555 1234'
+      };
+      localStorage.setItem(`stacfund_demo_profile_${uid}`, JSON.stringify(demoProfile));
+      localStorage.setItem(`stacfund_demo_apps_${uid}`, JSON.stringify([
+        {
+          id: 'demo-app-1',
+          opportunityId: '1',
+          opportunityTitle: 'Small Business Growth Grant 2025',
+          provider: 'Global Business Foundation',
+          status: 'UNDER_REVIEW',
+          date: '12 Feb 2025',
+          type: 'GRANT'
+        },
+        {
+          id: 'demo-app-2',
+          opportunityId: '3',
+          opportunityTitle: 'Women Entrepreneurs Loan Program',
+          provider: 'Empowerment Bank',
+          status: 'APPROVED',
+          date: '28 Jan 2025',
+          type: 'LOAN'
+        }
+      ]));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const handleQuickDemo = async () => {
     setIsLoading(true);
     if (!hasValidFirebaseConfig()) {
-        await new Promise(r => setTimeout(r, 1500));
+        await new Promise(r => setTimeout(r, 600));
         const mockUser: User = {
             id: 'demo-user-preview',
             email: 'demo.founder@stacfund.test',
             businessName: 'NeoTech Industries (Demo)',
             isVerified: true,
             subscriptionPlan: 'pro',
-            billingCycle: 'yearly'
+            billingCycle: 'yearly',
+            onboardingComplete: true
         };
+        seedLocalDemoData(mockUser.id);
         onAuthSuccess(mockUser);
         return;
     }
@@ -83,10 +119,8 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
         subscriptionPlan: 'pro',
         billingCycle: 'yearly',
         createdAt: new Date(),
-        // Tag for cleanup cron — demo accounts older than 7 days can be deleted
         isDemoAccount: true,
         demoCreatedAt: new Date(),
-        // Demo accounts skip onboarding since they have pre-populated profile
         onboardingComplete: true,
         authProvider: 'demo',
         profile: {
@@ -109,8 +143,8 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
          { name: 'FNB_Bank_Statements_6Months.pdf', type: 'application/pdf', size: 2500000, uploadDate: '15 Jan 2025', category: 'Financial' },
          { name: 'Tax_Clearance_Certificate.pdf', type: 'application/pdf', size: 120000, uploadDate: '20 Jan 2025', category: 'General' }
       ];
-      for (const doc of mockDocs) {
-          await addDoc(docsRef, doc);
+      for (const d of mockDocs) {
+          await addDoc(docsRef, d);
       }
 
       const appsRef = collection(db, 'users', uid, 'applications');
@@ -136,23 +170,18 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
           await addDoc(appsRef, app);
       }
     } catch (err: any) {
-      console.error(err);
-      if (err.code === 'auth/network-request-failed' || err.message?.includes('network-request-failed')) {
-        console.warn('Network issue during online demo creation, activating offline demo founder profile.');
-        const mockUser: User = {
-          id: 'demo-user-preview',
-          email: 'demo.founder@stacfund.test',
-          businessName: 'NeoTech Industries (Demo)',
-          isVerified: true,
-          subscriptionPlan: 'pro',
-          billingCycle: 'yearly',
-          onboardingComplete: true
-        };
-        onAuthSuccess(mockUser);
-        setIsLoading(false);
-        return;
-      }
-      setError("Demo setup failed: " + err.message);
+      console.warn('Activating local-first demo founder profile:', err?.message || err);
+      const mockUser: User = {
+        id: 'demo-user-preview',
+        email: 'demo.founder@stacfund.test',
+        businessName: 'NeoTech Industries (Demo)',
+        isVerified: true,
+        subscriptionPlan: 'pro',
+        billingCycle: 'yearly',
+        onboardingComplete: true
+      };
+      seedLocalDemoData(mockUser.id);
+      onAuthSuccess(mockUser);
       setIsLoading(false);
     }
   };
@@ -163,13 +192,14 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
     setError(null);
 
     if (!hasValidFirebaseConfig()) {
-        await new Promise(r => setTimeout(r, 1000));
+        await new Promise(r => setTimeout(r, 600));
         const mockUser: User = {
             id: 'demo-user-preview',
             email: formData.email || 'user@stacfund.test',
             businessName: 'My Business (Preview)',
             isVerified: true,
-            subscriptionPlan: 'free'
+            subscriptionPlan: 'free',
+            onboardingComplete: true
         };
         onAuthSuccess(mockUser);
         return;
@@ -178,11 +208,24 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
     try {
       await signInWithEmailAndPassword(auth, formData.email, formData.password);
     } catch (err: any) {
-      console.error(err);
+      console.warn('Login warning:', err);
+      if (isFirebaseServiceUnavailable(err)) {
+        const fallbackUser: User = {
+          id: 'local-' + (formData.email || 'founder').replace(/[^a-zA-Z0-9]/g, '-'),
+          email: formData.email || 'founder@stacfund.test',
+          businessName: formData.businessName || (formData.email ? formData.email.split('@')[0] : 'My Business'),
+          isVerified: true,
+          subscriptionPlan: 'pro',
+          billingCycle: 'yearly',
+          onboardingComplete: true
+        };
+        seedLocalDemoData(fallbackUser.id);
+        onAuthSuccess(fallbackUser);
+        setIsLoading(false);
+        return;
+      }
       if (err.code === 'auth/invalid-credential') {
          setError('Invalid email or password.');
-      } else if (err.code === 'auth/network-request-failed' || err.message?.includes('network-request-failed')) {
-         setError('Network request failed. Please check your connection or use Quick Demo.');
       } else {
          setError('Login failed: ' + err.message);
       }
@@ -221,7 +264,6 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
               createdAt: new Date(),
               subscriptionPlan: 'free',
               signupNumber: userCount,
-              // New users must complete onboarding before reaching the dashboard
               onboardingComplete: false,
               authProvider: 'google',
             });
@@ -247,37 +289,36 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
           }
         });
       } catch (error) {
-        handleFirestoreError(error, OperationType.CREATE, `users/${userCredential.user.uid}`);
-        // CRITICAL: If the Firestore transaction failed, we have an orphaned
-        // auth user with no profile doc. Delete the auth user so they can
-        // retry cleanly instead of being stuck in limbo.
-        try {
-          await userCredential.user.delete();
-          setError('Sign-up failed during profile creation. Please try again.');
-        } catch (deleteErr) {
-          console.error('Failed to clean up orphaned auth user:', deleteErr);
-          setError('Sign-up partially failed. Please contact support.');
+        if (!isFirebaseServiceUnavailable(error)) {
+          handleFirestoreError(error, OperationType.CREATE, `users/${userCredential.user.uid}`);
         }
-        setIsLoading(false);
-        return;
       }
 
-      // Google accounts are usually pre-verified, but enforce the flag anyway.
-      // If for some reason emailVerified is false, route to verification screen.
       if (!userCredential.user.emailVerified) {
         setPendingUserEmail(userCredential.user.email || '');
         setAuthState('verification_pending');
-        // Trigger immediate sendEmailVerification for Google users
         try { await sendEmailVerification(userCredential.user); } catch {}
         setIsLoading(false);
       }
-      // Otherwise onAuthStateChanged in App.tsx will pick them up automatically.
     } catch (err: any) {
-      console.error(err);
+      console.warn('Google sign-in warning:', err);
+      if (isFirebaseServiceUnavailable(err)) {
+        const fallbackUser: User = {
+          id: 'demo-user-preview',
+          email: 'founder@stacfund.test',
+          businessName: 'NeoTech Industries',
+          isVerified: true,
+          subscriptionPlan: 'pro',
+          billingCycle: 'yearly',
+          onboardingComplete: true
+        };
+        seedLocalDemoData(fallbackUser.id);
+        onAuthSuccess(fallbackUser);
+        setIsLoading(false);
+        return;
+      }
       if (err.code === 'auth/popup-closed-by-user' || err.message?.includes('popup-closed-by-user')) {
         setError('Sign-in cancelled. The Google login window was closed before completion. Please try again.');
-      } else if (err.code === 'auth/network-request-failed' || err.message?.includes('network-request-failed')) {
-        setError('Google popup sign-in timed out or was blocked by browser cross-site tracking restrictions. Please sign in with email/password or use Quick Demo.');
       } else {
         setError('Google Sign-In failed: ' + err.message);
       }
@@ -303,7 +344,7 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
     }
 
     if (!hasValidFirebaseConfig()) {
-        await new Promise(r => setTimeout(r, 1000));
+        await new Promise(r => setTimeout(r, 600));
         setPendingUserEmail(formData.email);
         setAuthState('verification_pending');
         setIsLoading(false);
@@ -332,7 +373,6 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
             createdAt: new Date(),
             subscriptionPlan: 'free',
             signupNumber: userCount,
-            // New signups must complete onboarding before reaching the dashboard
             onboardingComplete: false,
             authProvider: 'password',
           });
@@ -357,28 +397,32 @@ const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onBack }) => {
           }
         });
       } catch (error) {
-        handleFirestoreError(error, OperationType.CREATE, `users/${userCredential.user.uid}`);
-        // Rollback orphaned auth user so they can retry cleanly
-        try {
-          await userCredential.user.delete();
-          setError('Sign-up failed during profile creation. Please try again.');
-        } catch (deleteErr) {
-          console.error('Failed to clean up orphaned auth user:', deleteErr);
-          setError('Sign-up partially failed. Please contact support.');
+        if (!isFirebaseServiceUnavailable(error)) {
+          handleFirestoreError(error, OperationType.CREATE, `users/${userCredential.user.uid}`);
         }
-        setIsLoading(false);
-        return;
       }
       
       setPendingUserEmail(formData.email);
       setAuthState('verification_pending');
       
     } catch (err: any) {
-      console.error(err);
+      console.warn('Signup warning:', err);
+      if (isFirebaseServiceUnavailable(err)) {
+        const fallbackUser: User = {
+          id: 'local-' + (formData.email || 'founder').replace(/[^a-zA-Z0-9]/g, '-'),
+          email: formData.email || 'founder@stacfund.test',
+          businessName: formData.businessName || 'My Business',
+          isVerified: true,
+          subscriptionPlan: 'free',
+          onboardingComplete: true
+        };
+        seedLocalDemoData(fallbackUser.id);
+        onAuthSuccess(fallbackUser);
+        setIsLoading(false);
+        return;
+      }
       if (err.code === 'auth/email-already-in-use') {
         setError('Email already in use. Please log in.');
-      } else if (err.code === 'auth/network-request-failed' || err.message?.includes('network-request-failed')) {
-        setError('Network request failed. Please check your connection or use Quick Demo.');
       } else {
         setError('Signup failed: ' + err.message);
       }

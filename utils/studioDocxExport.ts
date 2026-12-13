@@ -80,10 +80,15 @@ export async function exportPlanDocx(
   plan: PlanDocument,
   filename: string,
   brand?: DocxBrandPayload,
-  opts: { onProgress?: (msg: string) => void } = {}
+  opts: { onProgress?: (msg: string) => void; plainTextOnly?: boolean } = {}
 ): Promise<DocxResult> {
   try {
-    return await postForDocx('/api/plan/export-docx', { plan, brand }, filename, opts.onProgress);
+    return await postForDocx(
+      '/api/plan/export-docx',
+      { plan, brand: opts.plainTextOnly ? undefined : brand, plainTextOnly: Boolean(opts.plainTextOnly) },
+      filename,
+      opts.onProgress
+    );
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'Word export failed. Please try again.' };
   }
@@ -93,10 +98,15 @@ export async function exportProposalDocx(
   proposal: ProposalDocument,
   filename: string,
   brand?: DocxBrandPayload,
-  opts: { onProgress?: (msg: string) => void } = {}
+  opts: { onProgress?: (msg: string) => void; plainTextOnly?: boolean } = {}
 ): Promise<DocxResult> {
   try {
-    return await postForDocx('/api/proposal/export-docx', { proposal, brand }, filename, opts.onProgress);
+    return await postForDocx(
+      '/api/proposal/export-docx',
+      { proposal, brand: opts.plainTextOnly ? undefined : brand, plainTextOnly: Boolean(opts.plainTextOnly) },
+      filename,
+      opts.onProgress
+    );
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'Word export failed. Please try again.' };
   }

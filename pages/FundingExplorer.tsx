@@ -656,6 +656,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({ user, activeOpportuni
         <ApplicationWorkflow
           opportunity={workflowOpp}
           user={user}
+          onUpgrade={onUpgrade}
           onClose={() => {
              setWorkflowOpp(null);
              onClearResumeOpportunity();

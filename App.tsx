@@ -46,6 +46,7 @@ const App: React.FC = () => {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [quotaError, setQuotaError] = useState<string | null>(null);
+  const [upgradeSuccessMessage, setUpgradeSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -61,11 +62,19 @@ const App: React.FC = () => {
           msg.includes('api key not valid') ||
           msg.includes('api_key_invalid') ||
           msg.includes('invalid_argument') ||
-          msg.includes('network-request-failed')
+          msg.includes('network-request-failed') ||
+          msg.includes('permission-denied-on-the-service') ||
+          msg.includes('consumer_suspended') ||
+          msg.includes('has been suspended')
         ) {
           event.preventDefault(); // Stop standard error reporting
-          if (msg.includes('network-request-failed')) {
-            console.warn('[Firebase Auth] Handled unhandled network-request-failed rejection:', error);
+          if (
+            msg.includes('network-request-failed') ||
+            msg.includes('permission-denied-on-the-service') ||
+            msg.includes('consumer_suspended') ||
+            msg.includes('has been suspended')
+          ) {
+            console.warn('[Firebase Auth] Handled service/network rejection in local-first mode:', error);
           } else {
             setQuotaError(error.message || "Your prepayment credits are depleted. Please manage your project and billing in Google AI Studio.");
           }
@@ -98,41 +107,75 @@ const App: React.FC = () => {
       setUnreadCount(0);
       return;
     }
-    const q = query(collection(db, 'users', currentUser.id, 'notifications'), where('isRead', '==', false));
-    const unsub = onSnapshot(
-      q,
-      (snap) => setUnreadCount(snap.size),
-      (err) => {
-        console.warn("Notifications listener offline:", err.message);
-      }
-    );
-    return () => unsub();
+    try {
+      const q = query(collection(db, 'users', currentUser.id, 'notifications'), where('isRead', '==', false));
+      const unsub = onSnapshot(
+        q,
+        (snap) => setUnreadCount(snap.size),
+        (err) => {
+          console.warn("Notifications listener offline:", err.message);
+        }
+      );
+      return () => unsub();
+    } catch {
+      return;
+    }
   }, [currentUser]);
 
-  // Check for existing session on mount via Firebase
+  // Check for existing session on mount via Firebase or local fallback
   useEffect(() => {
+    const restoreLocalFallbackUser = (): boolean => {
+      try {
+        const raw = localStorage.getItem('stacfund_local_user');
+        if (raw) {
+          const parsed = JSON.parse(raw) as User;
+          if (parsed && parsed.id) {
+            setCurrentUser(parsed);
+            setCurrentPage(prev => (prev === 'landing' || prev === 'auth') ? 'dashboard' : prev);
+            setIsInitializing(false);
+            return true;
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+      return false;
+    };
+
     // 1. If we have placeholder keys, do NOT attempt to connect to Firebase Auth
-    // This prevents the app from hanging on the "Loading..." spinner
     if (!hasValidFirebaseConfig()) {
       console.log("Using placeholder config: Skipping Firebase Auth connection.");
+      restoreLocalFallbackUser();
       setIsInitializing(false);
       return;
     }
 
-    // 2. Legacy check (can be kept for safety, though hasValidFirebaseConfig handles it)
+    // 2. Legacy check
     if (!isConfigured()) {
       setConfigError(true);
       setIsInitializing(false);
       return;
     }
 
+    // Safety timeout: never allow the app to stay stuck on the loading screen
+    // if IndexedDB or cross-origin iframe auth takes more than 2.5 seconds
+    const initTimeout = window.setTimeout(() => {
+      setIsInitializing(prev => {
+        if (prev) {
+          restoreLocalFallbackUser();
+        }
+        return false;
+      });
+    }, 2500);
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      window.clearTimeout(initTimeout);
       if (firebaseUser) {
         // Set basic user immediately to avoid offline blocking
         setCurrentUser({
           id: firebaseUser.uid,
           email: firebaseUser.email || '',
-          businessName: 'Loading...',
+          businessName: 'My Business',
           isVerified: firebaseUser.emailVerified,
           subscriptionPlan: 'free'
         });
@@ -157,44 +200,57 @@ const App: React.FC = () => {
             });
           }
         } catch (e: any) {
-          if (e?.message?.includes('offline') || e?.code === 'unavailable') {
-            console.warn("User profile will sync once connection is established.");
-          } else {
-            console.error("Error fetching user profile:", e);
-          }
+          console.warn("User profile operating in local-first mode:", e?.message || e);
         }
       } else {
-        // User is signed out
-        setCurrentUser(null);
-        setCurrentPage(prev => (prev !== 'landing' && prev !== 'auth') ? 'landing' : prev);
-        setIsInitializing(false);
+        // Check if user has an active local fallback session (e.g. Quick Demo / offline mode)
+        if (!restoreLocalFallbackUser()) {
+          setCurrentUser(null);
+          setCurrentPage(prev => (prev !== 'landing' && prev !== 'auth') ? 'landing' : prev);
+          setIsInitializing(false);
+        }
       }
     }, (error) => {
-      // Handle initialization errors gracefully
-      console.error("Firebase Auth Error:", error);
-      setIsInitializing(false);
+      window.clearTimeout(initTimeout);
+      console.warn("Firebase Auth state fallback:", error);
+      if (!restoreLocalFallbackUser()) {
+        setIsInitializing(false);
+      }
     });
 
-    return () => unsubscribe();
+    return () => {
+      window.clearTimeout(initTimeout);
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem('stacfund_user_plan', currentUser.subscriptionPlan || 'free');
       localStorage.setItem('stacfund_user_id', currentUser.id);
-    } else {
-      localStorage.removeItem('stacfund_user_plan');
-      localStorage.removeItem('stacfund_user_id');
+      localStorage.setItem('stacfund_local_user', JSON.stringify(currentUser));
     }
   }, [currentUser]);
 
   const handleAuthSuccess = (user: User) => {
+    try {
+      localStorage.setItem('stacfund_local_user', JSON.stringify(user));
+    } catch {
+      // ignore storage errors
+    }
     setCurrentUser(user);
     setCurrentPage('dashboard');
   };
 
   const handleLogout = async () => {
-    await signOut(auth);
+    try {
+      localStorage.removeItem('stacfund_local_user');
+      localStorage.removeItem('stacfund_user_plan');
+      localStorage.removeItem('stacfund_user_id');
+      await signOut(auth);
+    } catch {
+      // ignore signOut errors if offline
+    }
     setCurrentUser(null);
     setCurrentPage('landing');
   };
@@ -212,11 +268,13 @@ const App: React.FC = () => {
       billingCycle: cycle
     };
     
-    // The backend /api/paystack/verify route handles updating Firestore securely.
-    // We just need to update the local application state.
+    // The backend /api/paystack/verify route (and client fallback when needed) handles updating Firestore securely.
     setCurrentUser(updatedUser);
     setCurrentPage('dashboard');
-    alert(`Welcome to StacFund ${plan === 'business' ? 'Constellation' : 'Orbital'}! You are on the ${cycle} plan.`);
+    setUpgradeSuccessMessage(
+      `Welcome to StacFund ${plan === 'business' ? 'Constellation' : 'Orbital'}! You are now on the ${cycle} plan.`
+    );
+    window.setTimeout(() => setUpgradeSuccessMessage(null), 7000);
   };
 
   const handleCancelSubscription = async () => {
@@ -862,6 +920,24 @@ const App: React.FC = () => {
           onNavigate={(page) => setCurrentPage(page as any)}
           onProfileUpdate={handleProfileUpdate}
         />
+
+        {/* Non-blocking Subscription Upgrade Toast */}
+        {upgradeSuccessMessage && (
+          <div
+            role="status"
+            className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-[180] max-w-md bg-emerald-950/90 backdrop-blur-xl border border-emerald-500/40 text-emerald-100 px-5 py-4 rounded-2xl shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-4 duration-300"
+          >
+            <ShieldCheck size={20} className="text-emerald-400 shrink-0 mt-0.5" />
+            <p className="text-sm font-medium leading-snug">{upgradeSuccessMessage}</p>
+            <button
+              onClick={() => setUpgradeSuccessMessage(null)}
+              aria-label="Dismiss upgrade message"
+              className="text-emerald-300/70 hover:text-white transition-colors"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
 
         {/* Simple Footer for Non-Landing Pages */}
         <footer className="py-8 mb-16 md:mb-0 border-t border-white/5 text-center text-gray-400 text-xs font-medium">

@@ -28,7 +28,9 @@ import FundingCountdown from '../components/FundingCountdown';
 import FundingAnalyticsSection from '../components/FundingAnalyticsSection';
 import ApplicationFunnelChart from '../components/ApplicationFunnelChart';
 import AlertPreferences from '../components/AlertPreferences';
+import BrandKitPanel from '../components/BrandKitPanel';
 import { compileUserDeadlines, getCutoffCountdown, parseCutoffDate } from '../services/fundingDeadlineService';
+import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
 
 const XPCoin: React.FC<{ styleClass: string; index: number }> = ({ styleClass, index }) => (
   <motion.div
@@ -178,7 +180,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
     const handleOpenAiTool = (event: any) => {
       const { tool, prompt } = event.detail;
       
-      if (tool !== 'digitizer' && user?.subscriptionPlan === 'free') {
+      if (tool === 'presentation' && !canUsePitchDeck(user?.subscriptionPlan)) {
+        onUpgrade();
+        return;
+      }
+
+      if (tool !== 'digitizer' && !canUsePaidDraftingTools(user?.subscriptionPlan)) {
         onUpgrade();
         return;
       }
@@ -242,6 +249,32 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
   }, []);
 
   useEffect(() => {
+    const applyLocalDemoFallback = (uid: string) => {
+      try {
+        const localAppsRaw = localStorage.getItem(`stacfund_demo_apps_${uid}`);
+        if (localAppsRaw) {
+          setApplications(JSON.parse(localAppsRaw));
+        }
+        const localProfRaw = localStorage.getItem(`stacfund_demo_profile_${uid}`);
+        if (localProfRaw) {
+          const prof = JSON.parse(localProfRaw);
+          setHasProfile(true);
+          setBusinessInfo(prof);
+          setDocCount(3);
+          setReadiness({
+            score: 82,
+            tips: [
+              'Upload your latest 6-month management accounts to boost readiness above 90%.',
+              'Include a signed B-BBEE sworn affidavit for South African grant multipliers.',
+              'Highlight your R2.4M annual revenue traction in your executive summary.'
+            ]
+          });
+        }
+      } catch {
+        // ignore parse errors
+      }
+    };
+
     const fetchDashboardData = async () => {
         if (!user) return;
 
@@ -272,13 +305,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     };
                     calculateReadiness(JSON.stringify(combinedProfile), docSnapshot.size);
                 }
+            } else {
+                applyLocalDemoFallback(user.id);
             }
         } catch (e: any) {
-            if (e?.message?.includes('offline') || e?.code === 'unavailable') {
-              console.warn('Dashboard data fetch offline, will sync once connected.');
-            } else {
-              handleFirestoreError(e, OperationType.GET, `users/${user.id}`);
-            }
+            applyLocalDemoFallback(user.id);
+            handleFirestoreError(e, OperationType.GET, `users/${user.id}`);
         }
     };
 
@@ -392,7 +424,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
   }, [activeTab]);
 
   const handleToolClick = (tool: 'digitizer' | 'presentation' | 'proposal' | 'logo' | 'register' | 'whatsapp') => {
-    if (tool !== 'digitizer' && user?.subscriptionPlan === 'free') {
+    if (tool === 'presentation' && !canUsePitchDeck(user?.subscriptionPlan)) {
+      onUpgrade();
+      return;
+    }
+
+    if (tool !== 'digitizer' && tool !== 'whatsapp' && !canUsePaidDraftingTools(user?.subscriptionPlan)) {
       onUpgrade();
       return;
     }
@@ -451,7 +488,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
     }
   };
 
-  const isPaid = user?.subscriptionPlan !== 'free';
+  const isPaid = canUsePaidDraftingTools(user?.subscriptionPlan);
+  const hasPitchDeckAccess = canUsePitchDeck(user?.subscriptionPlan);
 
   const complianceItems = [
     { id: '1', name: 'Certified ID Copy', dueDate: '2026-12-31', isComplete: docCount > 0, notes: 'Must be certified within 3 months.' },
@@ -469,7 +507,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
         <PresentationDesigner user={user} onClose={() => setShowPresentationDesigner(false)} />
       )}
       {showProposalStudio && (
-        <ProposalStudio user={user} onClose={() => setShowProposalStudio(false)} />
+        <ProposalStudio user={user} onClose={() => setShowProposalStudio(false)} onUpgrade={onUpgrade} />
       )}
       {showLogoGenerator && (
         <AILogoGenerator user={user} onClose={() => setShowLogoGenerator(false)} />
@@ -499,7 +537,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
             
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 relative z-10 w-full min-w-0">
               <div className="min-w-0 flex-1">
-                <h2 className="text-2xl sm:text-3xl font-black mb-1 truncate">Welcome back{user ? `, ${user.email.split('@')[0]}` : ''}! 👋</h2>
+                <h2 className="text-2xl sm:text-3xl font-black mb-1 truncate">Welcome back{user?.email ? `, ${user.email.split('@')[0]}` : ''}! 👋</h2>
                 <p className="text-gray-400 font-medium truncate">{user?.businessName || 'New Entrepreneur'}</p>
               </div>
               <GlassAvatar 
@@ -662,7 +700,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                           </div>
                         </div>
                         <div className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-black border uppercase tracking-wider shrink-0 ${getStatusStyle(app.status)}`}>
-                          {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : app.status.replace('_', ' ')}
+                          {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : (app.status || '').replace('_', ' ')}
                           {app.submissionMethod === 'DIRECT_API' && <Zap size={10} className="text-amber-400 fill-amber-400" title="Direct Connect Fast-Track" />}
                         </div>
                       </div>
@@ -762,7 +800,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                                   <span className="ml-2 font-bold text-gray-400 normal-case">{progress}%</span>
                                 </span>
                                 <span className={`text-xs font-black px-2 py-0.5 rounded-md ${app.status === ApplicationStatus.REJECTED ? 'bg-red-500/10 text-red-400' : 'text-white'}`}>
-                                  {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : app.status.replace('_', ' ')}
+                                  {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : (app.status || '').replace('_', ' ')}
                                   {app.submissionMethod === 'DIRECT_API' && (
                                     <span className="ml-2 text-amber-400 inline-flex items-center gap-1 bg-amber-400/10 px-1.5 py-0.5 rounded text-[8px]">
                                       <Zap size={10} className="fill-amber-400" /> FAST-TRACK
@@ -852,12 +890,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {/* AI Presentation Designer Card */}
                   <div 
                     onClick={() => handleToolClick('presentation')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-purple-500/50 hover:bg-purple-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-amber-500/50 hover:bg-amber-500/5 transition-all cursor-pointer group relative overflow-hidden"
                   >
-                    {!isPaid && (
-                       <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
-                         <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
-                            <Lock size={12} /> Pro Feature
+                    {!hasPitchDeckAccess && (
+                       <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                         <div className="bg-black border border-amber-500/40 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-300">
+                            <Lock size={12} /> Constellation Feature
                          </div>
                        </div>
                     )}
@@ -867,10 +905,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-purple-400 transition-colors">AI Pitch Deck Designer</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Transform boring text documents into beautiful, illustrated presentations. Perfect for printed funding proposals.
+                      Transform funding documents into illustrated slide decks with custom visuals and PPTX/PDF export for investor pitches.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
-                       <Sparkles size={14} className="text-amber-400" /> Generative AI Images
+                       <Sparkles size={14} className="text-amber-400" /> Constellation Exclusive
                     </div>
                   </div>
 
@@ -882,7 +920,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     {!isPaid && (
                        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
                          <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
-                            <Lock size={12} /> Pro Feature
+                            <Lock size={12} /> Orbital Feature
                          </div>
                        </div>
                     )}
@@ -892,10 +930,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-emerald-400 transition-colors">Proposal Studio</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Premium funding proposals in minutes. Pick a template, review the AI outline, edit every line, and download a funder-ready PDF — written to each funder's exact rules.
+                      Write funder-specific proposals in minutes. Export clean text &amp; Word drafts on Orbital, or designed Brand Kit PDFs on Constellation.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
-                       <ShieldCheck size={14} /> Funder-Ready Templates
+                       <ShieldCheck size={14} /> Funder-Rule Aligned
                     </div>
                   </div>
 
@@ -907,7 +945,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     {!isPaid && (
                        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
                          <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
-                            <Lock size={12} /> Pro Feature
+                            <Lock size={12} /> Orbital Feature
                          </div>
                        </div>
                     )}
@@ -945,12 +983,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   )}
                 </div>
 
-                {/* Funding alert preferences — shown to every signed-in user.
-                    Lets them opt into email / push / WhatsApp alerts for new
-                    funding matches. Server-side endpoint writes to
-                    users/{uid}/alert_prefs/main. */}
+                {/* Custom Brand Kit (Constellation) & Funding Alert Preferences */}
                 {user && (
-                  <div className="mt-8">
+                  <div className="mt-8 space-y-6">
+                    <BrandKitPanel user={user} onUpgrade={onUpgrade} />
                     <AlertPreferences user={user} />
                   </div>
                 )}
@@ -1096,7 +1132,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 </div>
                 <div className="space-y-3 w-full min-w-0">
                   <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2"><Sparkles size={12} className="text-cyan-400 shrink-0" /> AI Coaching Tips</p>
-                  {readiness.tips.map((tip, i) => (
+                  {(readiness.tips || []).map((tip, i) => (
                     <div key={i} className="flex gap-2 items-start text-xs text-gray-400 w-full min-w-0">
                       <div className="w-1 h-1 rounded-full bg-cyan-500 mt-1.5 shrink-0"></div>
                       <p className="flex-1 min-w-0 leading-relaxed">{tip}</p>

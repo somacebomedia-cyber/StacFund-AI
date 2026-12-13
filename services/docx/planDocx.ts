@@ -281,7 +281,151 @@ export function buildPlanDocx(plan: PlanDocument, brand?: DocxBrand): Document {
   });
 }
 
+/** Builds a clean, unbranded text-only Word document for Orbital users. */
+function buildPlainTextPlanDocx(plan: PlanDocument): Document {
+  const PLAIN_INK = '111111';
+  const children: Paragraph[] = [];
+  const meta = plan.meta;
+
+  children.push(
+    new Paragraph({
+      spacing: { after: 120 },
+      children: [new TextRun({ text: meta.businessName || 'Your Business', bold: true, size: 36, font: BODY_FONT, color: PLAIN_INK })],
+    }),
+    new Paragraph({
+      spacing: { after: 120 },
+      children: [new TextRun({ text: meta.planTitle || 'Business Plan', bold: true, size: 28, font: BODY_FONT, color: PLAIN_INK })],
+    })
+  );
+
+  if (meta.tagline) {
+    children.push(bodyParagraph(meta.tagline));
+  }
+
+  const metaLines = [
+    meta.preparedFor ? `Prepared for: ${meta.preparedFor}` : '',
+    meta.preparedBy ? `Prepared by: ${meta.preparedBy}` : '',
+    meta.requestedAmountLabel ? `Funding requested: ${meta.requestedAmountLabel}` : '',
+    meta.dateLabel ? `Date: ${meta.dateLabel}` : '',
+    [meta.contactEmail, meta.contactPhone, meta.contactWebsite, meta.contactAddress].filter(Boolean).join(' · '),
+  ].filter(Boolean);
+
+  metaLines.forEach((line) => children.push(bodyParagraph(line)));
+  children.push(spacerParagraph(160));
+
+  for (const chapter of plan.chapters || []) {
+    children.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_1,
+        spacing: { before: 240, after: 100 },
+        children: [new TextRun({ text: `${chapter.number}. ${chapter.title}`, bold: true, size: 28, font: BODY_FONT, color: PLAIN_INK })],
+      })
+    );
+    if (chapter.summary) children.push(bodyParagraph(chapter.summary));
+
+    chapter.subsections.forEach((sub, i) => {
+      children.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_2,
+          spacing: { before: 180, after: 80 },
+          children: [new TextRun({ text: `${chapter.number}.${i + 1} ${sub.title}`, bold: true, size: 24, font: BODY_FONT, color: PLAIN_INK })],
+        })
+      );
+
+      for (const b of sub.blocks || []) {
+        switch (b.type) {
+          case 'paragraph':
+          case 'callout':
+            if (b.text) children.push(bodyParagraph(b.text));
+            break;
+          case 'heading':
+            if (b.text) {
+              children.push(
+                new Paragraph({
+                  spacing: { before: 120, after: 60 },
+                  children: [new TextRun({ text: b.text, bold: true, size: 22, font: BODY_FONT, color: PLAIN_INK })],
+                })
+              );
+            }
+            break;
+          case 'bullets':
+            if (b.title) children.push(bodyParagraph(b.title));
+            (b.items || []).forEach((item) => children.push(bulletParagraph(item)));
+            break;
+          case 'sources':
+            (b.items || []).forEach((item) => children.push(bodyParagraph(`Source: ${item}`)));
+            break;
+          case 'twoCol':
+            if (b.left?.title) children.push(bodyParagraph(b.left.title));
+            (b.left?.items || []).forEach((item) => children.push(bulletParagraph(item)));
+            if (b.right?.title) children.push(bodyParagraph(b.right.title));
+            (b.right?.items || []).forEach((item) => children.push(bulletParagraph(item)));
+            break;
+          case 'stats':
+            (b.stats || []).forEach((st) =>
+              children.push(bulletParagraph(`${st.label}: ${st.value}${st.note ? ` (${st.note})` : ''}`))
+            );
+            break;
+          case 'table':
+            if (b.table?.caption) children.push(bodyParagraph(b.table.caption));
+            if (b.table?.columns?.length) {
+              children.push(bodyParagraph(b.table.columns.join(' | ')));
+              (b.table.rows || []).forEach((row) => children.push(bodyParagraph(row.join(' | '))));
+            }
+            break;
+          case 'swot':
+            if (b.swot) {
+              (
+                [
+                  ['Strengths', b.swot.strengths || []],
+                  ['Weaknesses', b.swot.weaknesses || []],
+                  ['Opportunities', b.swot.opportunities || []],
+                  ['Threats', b.swot.threats || []],
+                ] as const
+              ).forEach(([label, items]) => {
+                if (items.length) {
+                  children.push(bodyParagraph(`${label}:`));
+                  items.forEach((item) => children.push(bulletParagraph(item)));
+                }
+              });
+            }
+            break;
+          case 'kv':
+            if (b.kv?.title) children.push(bodyParagraph(b.kv.title));
+            (b.kv?.rows || []).forEach((row) => children.push(bodyParagraph(`${row.k}: ${row.v}`)));
+            break;
+          case 'chart':
+            if (b.chart?.title) children.push(bodyParagraph(b.chart.title));
+            if (b.chart?.series?.length) {
+              const cols = ['Period', ...b.chart.series.map((s) => s.name)];
+              children.push(bodyParagraph(cols.join(' | ')));
+              (b.chart.labels || []).forEach((lbl, idx) => {
+                const row = [lbl, ...b.chart!.series.map((s) => String(s.values[idx] ?? ''))];
+                children.push(bodyParagraph(row.join(' | ')));
+              });
+            }
+            break;
+        }
+      }
+    });
+  }
+
+  return new Document({
+    creator: 'StacFund AI',
+    title: `${meta.businessName || 'Business'} — ${meta.planTitle || 'Business Plan'} (Plain Text)`,
+    styles: {
+      default: { document: { run: { font: BODY_FONT, size: BODY_SIZE, color: PLAIN_INK } } },
+    },
+    sections: [{ properties: { page: A4_PAGE }, children }],
+  });
+}
+
 /** Serialises the document to a .docx buffer. */
-export async function planDocxBuffer(plan: PlanDocument, brand?: DocxBrand): Promise<Buffer> {
-  return Packer.toBuffer(buildPlanDocx(plan, brand));
+export async function planDocxBuffer(
+  plan: PlanDocument,
+  brand?: DocxBrand,
+  opts: { plainTextOnly?: boolean } = {}
+): Promise<Buffer> {
+  const doc = opts.plainTextOnly ? buildPlainTextPlanDocx(plan) : buildPlanDocx(plan, brand);
+  return Packer.toBuffer(doc);
 }

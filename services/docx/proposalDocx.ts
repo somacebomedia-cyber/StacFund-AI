@@ -168,7 +168,72 @@ export function buildProposalDocx(doc: ProposalDocument, brand?: DocxBrand): Doc
   });
 }
 
+/** Builds a clean, unbranded text-only Word document for Orbital users. */
+function buildPlainTextProposalDocx(doc: ProposalDocument): Document {
+  const PLAIN_INK = '111111';
+  const meta = doc.meta;
+  const sections = activeSections(doc);
+  const children: Paragraph[] = [];
+
+  children.push(
+    new Paragraph({
+      spacing: { after: 100 },
+      children: [new TextRun({ text: 'FUNDING PROPOSAL', bold: true, size: 24, font: BODY_FONT, color: PLAIN_INK })],
+    }),
+    new Paragraph({
+      spacing: { after: 120 },
+      children: [new TextRun({ text: meta.businessName || 'Your Business', bold: true, size: 36, font: BODY_FONT, color: PLAIN_INK })],
+    })
+  );
+
+  if (meta.tagline) children.push(bodyParagraph(meta.tagline));
+
+  const metaLines = [
+    meta.preparedFor ? `Prepared for: ${meta.preparedFor}` : '',
+    meta.preparedBy ? `Prepared by: ${meta.preparedBy}` : '',
+    meta.requestedAmountLabel ? `Funding requested: ${meta.requestedAmountLabel}` : '',
+    meta.dateLabel ? `Date: ${meta.dateLabel}` : '',
+    meta.contactLine ? `Contact: ${meta.contactLine}` : '',
+  ].filter(Boolean);
+  metaLines.forEach((line) => children.push(bodyParagraph(line)));
+  children.push(spacerParagraph(160));
+
+  sections.forEach((s, idx) => {
+    children.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_1,
+        spacing: { before: 220, after: 100 },
+        children: [new TextRun({ text: `${idx + 1}. ${s.title}`, bold: true, size: 28, font: BODY_FONT, color: PLAIN_INK })],
+      })
+    );
+    (s.paragraphs || []).forEach((p) => children.push(bodyParagraph(p)));
+    (s.bullets || []).forEach((b) => children.push(bulletParagraph(b)));
+    (s.stats || []).forEach((st) =>
+      children.push(bulletParagraph(`${st.label}: ${st.value}${st.note ? ` (${st.note})` : ''}`))
+    );
+    if (s.table?.columns?.length && s.table.rows?.length) {
+      if (s.table.caption) children.push(bodyParagraph(s.table.caption));
+      children.push(bodyParagraph(s.table.columns.join(' | ')));
+      s.table.rows.forEach((row) => children.push(bodyParagraph(row.join(' | '))));
+    }
+  });
+
+  return new Document({
+    creator: 'StacFund AI',
+    title: `${meta.businessName || 'Business'} — Funding Proposal (Plain Text)`,
+    styles: {
+      default: { document: { run: { font: BODY_FONT, size: BODY_SIZE, color: PLAIN_INK } } },
+    },
+    sections: [{ properties: { page: A4_PAGE }, children }],
+  });
+}
+
 /** Serialises the document to a .docx buffer. */
-export async function proposalDocxBuffer(doc: ProposalDocument, brand?: DocxBrand): Promise<Buffer> {
-  return Packer.toBuffer(buildProposalDocx(doc, brand));
+export async function proposalDocxBuffer(
+  doc: ProposalDocument,
+  brand?: DocxBrand,
+  opts: { plainTextOnly?: boolean } = {}
+): Promise<Buffer> {
+  const built = opts.plainTextOnly ? buildPlainTextProposalDocx(doc) : buildProposalDocx(doc, brand);
+  return Packer.toBuffer(built);
 }

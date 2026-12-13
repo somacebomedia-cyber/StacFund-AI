@@ -1,52 +1,55 @@
-
-const CACHE_NAME = 'stacfund-v29';
-const ASSETS = [
-  '/',
-  '/index.html',
-  'https://cdn.tailwindcss.com',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap'
-];
+const CACHE_NAME = 'stacfund-v32-network-first';
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting(); // Force new service worker to activate immediately
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE_NAME));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
+    caches.keys().then((cacheNames) =>
+      Promise.all(
         cacheNames.map((cache) => {
           if (cache !== CACHE_NAME) {
             return caches.delete(cache);
           }
         })
-      );
-    })
+      )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim(); // Take control of all pages immediately
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests to our own origin, and bypass service worker for API requests and external domains (e.g. Firebase, Google APIs)
   try {
     const url = new URL(event.request.url);
     if (
-      event.request.method !== 'GET' || 
-      url.origin !== self.location.origin || 
-      url.pathname.startsWith('/api/')
+      event.request.method !== 'GET' ||
+      url.origin !== self.location.origin ||
+      url.pathname.startsWith('/api/') ||
+      url.pathname.startsWith('/__/') ||
+      url.pathname.startsWith('/@') ||
+      url.pathname.startsWith('/node_modules/') ||
+      url.pathname.endsWith('.tsx') ||
+      url.pathname.endsWith('.ts')
     ) {
       return;
     }
 
+    // Network-First with cache fallback so stale HTML/JS never blocks preview updates
     event.respondWith(
-      caches.match(event.request).then((response) => {
-        return response || fetch(event.request);
-      })
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseClone);
+            }).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
     );
   } catch (e) {
-    // If URL parsing or anything else fails, fallback to direct fetch
+    // Fallback to default browser fetch
   }
 });

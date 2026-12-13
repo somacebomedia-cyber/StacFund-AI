@@ -2,6 +2,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import path from "path";
 import axios from "axios";
+import crypto from "node:crypto";
 import dns from "node:dns";
 import http from "node:http";
 import https from "node:https";
@@ -40,6 +41,16 @@ import { startScraper, runAdvancedScraper } from './services/advancedScraper';
 import { registerIntakeRoutes } from './services/intakeRoutes';
 import { getAlertPrefs } from './services/userAlerts';
 import { ensurePlaywrightBrowserLinks, getChromiumLaunchOptions } from './utils/chromiumHelper';
+import {
+  canUseVisualExports,
+  getPlanAmountInCents,
+  isValidBillingCycle,
+  isValidPaidPlan,
+  PAYSTACK_CURRENCY,
+  USERS_COLLECTION,
+  type BillingCycle,
+  type PaidPlan,
+} from './utils/pricing';
 
 // Ensure browser binary links exist for Playwright
 ensurePlaywrightBrowserLinks();
@@ -443,6 +454,100 @@ async function startServer() {
   // 100 kB limit, so they parse their own bodies and MUST be registered before the global parser below.
   registerIntakeRoutes(app, { db, adminAuth });
 
+  // Paystack server-to-server webhook — MUST be registered before express.json() so we can verify
+  // the HMAC-SHA512 signature over the exact raw payload bytes.
+  app.post("/api/paystack/webhook", express.raw({ type: "application/json" }), async (req, res) => {
+    const paystackSecret = process.env.PAYSTACK_SECRET_KEY;
+    if (!paystackSecret) {
+      return res.status(500).json({ error: "PAYSTACK_SECRET_KEY is not configured" });
+    }
+
+    const signatureHeader = req.headers["x-paystack-signature"];
+    const signature = Array.isArray(signatureHeader) ? signatureHeader[0] : signatureHeader;
+    const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(String(req.body || ""), "utf8");
+
+    if (!signature || typeof signature !== "string") {
+      return res.status(401).json({ error: "Missing Paystack signature" });
+    }
+
+    const expectedHash = crypto
+      .createHmac("sha512", paystackSecret)
+      .update(rawBody)
+      .digest("hex");
+
+    const sigBuf = Buffer.from(signature, "utf8");
+    const expBuf = Buffer.from(expectedHash, "utf8");
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return res.status(401).json({ error: "Invalid Paystack signature" });
+    }
+
+    let event: {
+      event?: string;
+      data?: {
+        reference?: string;
+        status?: string;
+        amount?: number;
+        currency?: string;
+        metadata?: {
+          userId?: string;
+          plan?: string;
+          cycle?: string;
+        };
+      };
+    };
+
+    try {
+      event = JSON.parse(rawBody.toString("utf8"));
+    } catch {
+      return res.status(400).json({ error: "Invalid JSON payload" });
+    }
+
+    if (event.event === "charge.success" && event.data?.status === "success") {
+      const { reference, amount, currency, metadata } = event.data;
+      const userId = typeof metadata?.userId === "string" ? metadata.userId.trim() : "";
+      const plan = metadata?.plan;
+      const cycle: BillingCycle = isValidBillingCycle(metadata?.cycle) ? metadata.cycle : "monthly";
+
+      if (
+        reference &&
+        userId &&
+        isValidPaidPlan(plan) &&
+        currency === PAYSTACK_CURRENCY &&
+        amount === getPlanAmountInCents(plan, cycle)
+      ) {
+        if (db) {
+          try {
+            await db.collection(USERS_COLLECTION).doc(userId).set(
+              {
+                subscriptionPlan: plan,
+                billingCycle: cycle,
+                subscriptionUpdatedAt: new Date().toISOString(),
+                paystackReference: reference,
+              },
+              { merge: true }
+            );
+            console.log(`[Paystack Webhook] Activated ${plan} (${cycle}) for user ${userId} (ref ${reference})`);
+          } catch (firestoreErr) {
+            console.error("[Paystack Webhook] Failed to update Firestore:", firestoreErr);
+          }
+        } else {
+          console.warn(`[Paystack Webhook] Verified ref ${reference}, but Firestore Admin SDK is unavailable.`);
+        }
+      } else {
+        console.warn("[Paystack Webhook] Skipping charge.success with incomplete or mismatched metadata/amount:", {
+          reference,
+          currency,
+          amount,
+          hasUserId: Boolean(userId),
+          plan,
+          cycle,
+        });
+      }
+    }
+
+    return res.sendStatus(200);
+  });
+
   app.use(express.json());
 
   // Initialise the AI Gateway usage tracker with Firestore (for durable usage records).
@@ -479,7 +584,7 @@ async function startServer() {
   // Runs after Firebase Admin is set up so the scraper can write to Firestore.
   startScraper(db);
 
-  // API route to initialize a Paystack transaction
+  // API route to initialize a Paystack transaction using authoritative server-side pricing
   app.post("/api/paystack/initialize", requireAuth, paystackLimiter, async (req, res) => {
     try {
       const paystackSecret = process.env.PAYSTACK_SECRET_KEY;
@@ -487,11 +592,45 @@ async function startServer() {
         return res.status(500).json({ error: "PAYSTACK_SECRET_KEY environment variable is missing" });
       }
 
-      const { email, amount, metadata } = req.body;
+      const authUser = (req as express.Request & { user?: { uid?: string; email?: string } }).user;
+      const uid = authUser?.uid;
+      if (!uid) {
+        return res.status(401).json({ error: "Unauthorized: Missing authenticated user" });
+      }
+
+      const { email, plan, cycle } = req.body as {
+        email?: unknown;
+        plan?: unknown;
+        cycle?: unknown;
+      };
+
+      if (!isValidPaidPlan(plan)) {
+        return res.status(400).json({ error: "Invalid subscription plan" });
+      }
+      const billingCycle: BillingCycle = isValidBillingCycle(cycle) ? cycle : "monthly";
+      const customerEmail =
+        typeof email === "string" && email.includes("@")
+          ? email.trim()
+          : authUser?.email;
+
+      if (!customerEmail) {
+        return res.status(400).json({ error: "A valid customer email is required" });
+      }
+
+      const amount = getPlanAmountInCents(plan, billingCycle);
 
       const response = await axios.post(
         "https://api.paystack.co/transaction/initialize",
-        { email, amount, metadata },
+        {
+          email: customerEmail,
+          amount,
+          currency: PAYSTACK_CURRENCY,
+          metadata: {
+            userId: uid,
+            plan,
+            cycle: billingCycle,
+          },
+        },
         {
           headers: {
             Authorization: `Bearer ${paystackSecret}`,
@@ -501,9 +640,10 @@ async function startServer() {
       );
 
       res.json(response.data);
-    } catch (error: any) {
-      console.error("Paystack initialize error:", error.response?.data || error.message);
-      res.status(500).json({ error: "Failed to initialize payment", details: error.response?.data });
+    } catch (error: unknown) {
+      const errObj = error as { response?: { data?: unknown }; message?: string };
+      console.error("Paystack initialize error:", errObj.response?.data || errObj.message);
+      res.status(500).json({ error: "Failed to initialize payment" });
     }
   });
 
@@ -515,25 +655,31 @@ async function startServer() {
         return res.status(500).json({ error: "PAYSTACK_SECRET_KEY environment variable is missing" });
       }
 
-      const { reference, userId, plan, cycle } = req.body;
-
-      if (!reference || !userId || !plan) {
-         return res.status(400).json({ error: "Missing required fields (reference, userId, plan)" });
+      const authUser = (req as express.Request & { user?: { uid?: string; email?: string } }).user;
+      const uid = authUser?.uid;
+      if (!uid) {
+        return res.status(401).json({ error: "Unauthorized: Missing authenticated user" });
       }
 
-      // Expected amount lookup — prevents a malicious user from paying R1 and
-      // getting a Business Yearly plan (R4,800 value). Amounts in kobo (R1 = 100).
-      const PRICING: Record<string, { monthly: number; yearly: number }> = {
-        pro: { monthly: 19900, yearly: 199000 },      // R199 / R1,990
-        business: { monthly: 49900, yearly: 499000 }, // R499 / R4,990
+      const { reference, plan, cycle } = req.body as {
+        reference?: unknown;
+        plan?: unknown;
+        cycle?: unknown;
       };
-      const expectedAmount = PRICING[plan]?.[cycle || 'monthly'];
-      if (!expectedAmount) {
-        return res.status(400).json({ error: `Invalid plan/cycle: ${plan}/${cycle}` });
+
+      if (typeof reference !== "string" || !/^[A-Za-z0-9_-]{6,120}$/.test(reference)) {
+        return res.status(400).json({ error: "Invalid or missing Paystack transaction reference" });
       }
+
+      if (!isValidPaidPlan(plan)) {
+        return res.status(400).json({ error: "Invalid subscription plan" });
+      }
+
+      const billingCycle: BillingCycle = isValidBillingCycle(cycle) ? cycle : "monthly";
+      const expectedAmount = getPlanAmountInCents(plan, billingCycle);
 
       const response = await axios.get(
-        `https://api.paystack.co/transaction/verify/${reference}`,
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
         {
           headers: {
             Authorization: `Bearer ${paystackSecret}`,
@@ -541,12 +687,31 @@ async function startServer() {
         }
       );
 
-      const verificationData = response.data;
+      const verificationData = response.data as {
+        status?: boolean;
+        data?: {
+          status?: string;
+          amount?: number;
+          currency?: string;
+          metadata?: {
+            userId?: string;
+            plan?: PaidPlan;
+            cycle?: BillingCycle;
+          };
+        };
+      };
 
       // Ensure the payment was successful
-      if (verificationData.status === true && verificationData.data.status === 'success') {
-        // CRITICAL: verify the amount paid matches the expected plan price.
-        // Paystack returns amount in kobo (smallest ZAR unit).
+      if (verificationData.status === true && verificationData.data?.status === "success") {
+        // CRITICAL: verify currency, amount, and owner metadata match the authenticated caller
+        const paidCurrency = verificationData.data.currency;
+        if (paidCurrency !== PAYSTACK_CURRENCY) {
+          console.error(`[Paystack] Currency mismatch: expected ${PAYSTACK_CURRENCY}, got ${paidCurrency} for ref ${reference}`);
+          return res.status(400).json({
+            error: "Currency mismatch — payment currency does not match expected ZAR currency",
+          });
+        }
+
         const paidAmount = verificationData.data.amount;
         if (paidAmount !== expectedAmount) {
           console.error(`[Paystack] Amount mismatch: expected ${expectedAmount}, got ${paidAmount} for ref ${reference}`);
@@ -557,26 +722,50 @@ async function startServer() {
           });
         }
 
-        // Securely update the user's subscription in Firestore
+        const metadataUserId = verificationData.data.metadata?.userId;
+        if (metadataUserId && metadataUserId !== uid) {
+          console.error(`[Paystack] User mismatch: token uid ${uid} tried to claim ref ${reference} owned by ${metadataUserId}`);
+          return res.status(403).json({
+            error: "Transaction does not belong to the signed-in account",
+          });
+        }
+
+        // Securely update the authenticated user's subscription in Firestore
+        let firestoreUpdated = false;
         if (db) {
-            await db.collection("users").doc(userId).set({
-              subscriptionPlan: plan,
-              billingCycle: cycle || 'monthly',
-              subscriptionUpdatedAt: new Date().toISOString(),
-              paystackReference: reference,
-            }, { merge: true });
-            console.log(`Updated subscription for user ${userId} to ${plan} (${cycle}) — verified R${expectedAmount/100}`);
-            res.json({ ...verificationData, firestoreUpdated: true });
-         } else {
-            console.warn("Payment verified, but Firestore was not updated because Admin SDK is missing.");
-            res.json({ ...verificationData, firestoreUpdated: false, warning: "Admin SDK missing" });
-         }
-      } else {
-         res.status(400).json({ error: "Payment verification failed", details: verificationData });
+          try {
+            await db.collection(USERS_COLLECTION).doc(uid).set(
+              {
+                subscriptionPlan: plan,
+                billingCycle,
+                subscriptionUpdatedAt: new Date().toISOString(),
+                paystackReference: reference,
+              },
+              { merge: true }
+            );
+            firestoreUpdated = true;
+            console.log(`Updated subscription for user ${uid} to ${plan} (${billingCycle}) — verified R${expectedAmount / 100}`);
+          } catch (firestoreErr) {
+            console.warn("Payment verified by Paystack, but server-side Firestore write failed (client fallback will persist):", firestoreErr);
+          }
+        } else {
+          console.warn("Payment verified, but Firestore Admin SDK is unavailable (client fallback will persist).");
+        }
+
+        return res.json({
+          ...verificationData,
+          verified: true,
+          plan,
+          cycle: billingCycle,
+          firestoreUpdated,
+        });
       }
-    } catch (error: any) {
-      console.error("Paystack verify error:", error.response?.data || error.message);
-      res.status(500).json({ error: "Failed to verify payment", details: error.response?.data });
+
+      return res.status(400).json({ error: "Payment verification failed" });
+    } catch (error: unknown) {
+      const errObj = error as { response?: { data?: unknown }; message?: string };
+      console.error("Paystack verify error:", errObj.response?.data || errObj.message);
+      return res.status(500).json({ error: "Failed to verify payment" });
     }
   });
 
@@ -994,6 +1183,23 @@ Include these slides:
     };
   };
 
+  const resolveDocxPlainTextOnly = async (req: express.Request, requestedPlainText: boolean): Promise<boolean> => {
+    if (requestedPlainText) return true;
+    const uid = (req as express.Request & { user?: { uid?: string } }).user?.uid;
+    if (db && uid) {
+      try {
+        const snap = await db.collection(USERS_COLLECTION).doc(uid).get();
+        if (snap.exists) {
+          const plan = (snap.data() as { subscriptionPlan?: string } | undefined)?.subscriptionPlan;
+          return !canUseVisualExports(plan);
+        }
+      } catch {
+        // Fallback to requested flag if Admin SDK read is unavailable in preview
+      }
+    }
+    return false;
+  };
+
   app.post(
     "/api/plan/export-docx",
     requireAuth,
@@ -1018,8 +1224,13 @@ Include these slides:
           String(req.query.filename || 'Business_Plan.docx').replace(/[^\w.\- ]/g, '').slice(0, 140) ||
           'Business_Plan.docx';
 
+        const plainTextOnly = await resolveDocxPlainTextOnly(req, Boolean(payload?.plainTextOnly));
         const { planDocxBuffer } = await import('./services/docx/planDocx');
-        const buffer = await planDocxBuffer(plan, sanitizeDocxBrand(payload?.brand));
+        const buffer = await planDocxBuffer(
+          plan,
+          plainTextOnly ? undefined : sanitizeDocxBrand(payload?.brand),
+          { plainTextOnly }
+        );
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -1053,8 +1264,13 @@ Include these slides:
           String(req.query.filename || 'Funding_Proposal.docx').replace(/[^\w.\- ]/g, '').slice(0, 140) ||
           'Funding_Proposal.docx';
 
+        const plainTextOnly = await resolveDocxPlainTextOnly(req, Boolean(payload?.plainTextOnly));
         const { proposalDocxBuffer } = await import('./services/docx/proposalDocx');
-        const buffer = await proposalDocxBuffer(proposal, sanitizeDocxBrand(payload?.brand));
+        const buffer = await proposalDocxBuffer(
+          proposal,
+          plainTextOnly ? undefined : sanitizeDocxBrand(payload?.brand),
+          { plainTextOnly }
+        );
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -1071,7 +1287,7 @@ Include these slides:
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: "spa",
     });
     app.use(vite.middlewares);

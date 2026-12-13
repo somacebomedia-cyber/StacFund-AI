@@ -34,13 +34,31 @@ const db = (() => {
   }
 })();
 
+export function isFirebaseServiceUnavailable(error: unknown): boolean {
+  if (!error) return false;
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  const code = String((error as { code?: string })?.code || '').toLowerCase();
+  return (
+    msg.includes('consumer_suspended') ||
+    msg.includes('has been suspended') ||
+    msg.includes('permission-denied-on-the-service') ||
+    msg.includes('the client is offline') ||
+    msg.includes('offline') ||
+    msg.includes('unavailable') ||
+    msg.includes('network-request-failed') ||
+    code.includes('unavailable') ||
+    code.includes('permission-denied-on-the-service') ||
+    code.includes('network-request-failed')
+  );
+}
+
 // Validate connection to Firestore on initial boot
 async function testConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && (error.message.includes('the client is offline') || error.message.includes('offline') || error.message.includes('unavailable'))) {
-      console.warn("Firestore operating in resilient long-polling / offline mode:", error.message);
+    if (isFirebaseServiceUnavailable(error)) {
+      console.warn("Firestore operating in resilient local-first mode:", error instanceof Error ? error.message : String(error));
     }
   }
 }
@@ -75,6 +93,10 @@ export interface FirestoreErrorInfo {
 }
 
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  if (isFirebaseServiceUnavailable(error)) {
+    console.warn(`[Firestore Local-First Fallback] (${operationType} ${path || ''}):`, error instanceof Error ? error.message : String(error));
+    return;
+  }
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -93,8 +115,7 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
     operationType,
     path
   }
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  console.warn('Firestore Operation Warning: ', JSON.stringify(errInfo));
 }
 
 // Helper to check if config is technically present (allows UI to render)

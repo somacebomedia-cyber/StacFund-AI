@@ -19,6 +19,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X, Sparkles, Loader2, ChevronLeft, ChevronDown, Download, ZoomIn, ZoomOut,
   BookOpen, Check, AlertTriangle, RefreshCw, Plus, Trash2, FileText, Cloud, PenLine,
+  Copy, Crown, Lock,
 } from 'lucide-react';
 import { doc as fsDoc, getDoc } from 'firebase/firestore';
 import { db } from '../../services/firebase';
@@ -52,6 +53,8 @@ import {
 } from './PlanBlocks';
 import { exportPlanToPdf } from '../../utils/planPdfExport';
 import { exportPlanDocx } from '../../utils/studioDocxExport';
+import { downloadPlainTextFile, planToPlainText } from '../../utils/plainTextExport';
+import { canUseBrandKit, canUseVisualExports } from '../../utils/pricing';
 import PlanSetupPanel, { type PlanSetupState } from './PlanSetupPanel';
 import PlanEditorPanel from './PlanEditorPanel';
 
@@ -69,6 +72,7 @@ interface Props {
   user: User;
   onClose: () => void;
   prefill?: PlanPrefill;
+  onUpgrade?: () => void;
 }
 
 function fmtRand(raw: string): string {
@@ -121,8 +125,11 @@ function isRequiredSub(chapterId: string, poolId?: string): boolean {
   return !!tpl?.required.some((s) => s.poolId === poolId);
 }
 
-const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
+const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade }) => {
+  const hasVisualExports = canUseVisualExports(user.subscriptionPlan);
+  const hasBrandKit = canUseBrandKit(user.subscriptionPlan);
   const [step, setStep] = useState<Step>('setup');
+  const [copiedText, setCopiedText] = useState(false);
 
   // ── Setup state ──────────────────────────────────────────────────────────
   const [setup, setSetup] = useState<PlanSetupState>({
@@ -245,10 +252,12 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
         if (alive) setOpportunities(opps);
       } catch (e) { console.warn('[PlanStudio] opportunities load failed', e); }
 
-      // Real-data sources: funding-needs register, brand kit, saved plans.
+      // Real-data sources: funding-needs register, brand kit (Constellation only), saved plans.
       // All best-effort — the studio works without them.
       loadFundingNeeds(user.id).then((items) => { if (alive) setFundingNeedsItems(items); });
-      loadBrandKit(user.id).then((kit) => { if (alive) setBrandKit(kit); });
+      if (hasBrandKit) {
+        loadBrandKit(user.id).then((kit) => { if (alive) setBrandKit(kit); });
+      }
       listSavedPlans(user.id).then((plans) => { if (alive) setSavedPlans(plans); });
 
       // Local in-progress checkpoint (interrupted generation) → resume banner.
@@ -706,6 +715,33 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, doc]);
 
+  const plainTextPlan = useMemo(
+    () => (doc && !hasVisualExports ? planToPlainText(doc) : ''),
+    [doc, hasVisualExports]
+  );
+
+  const handleCopyPlainText = async () => {
+    const d = docRef.current;
+    if (!d) return;
+    try {
+      const text = planToPlainText(d);
+      await navigator.clipboard.writeText(text);
+      setCopiedText(true);
+      setToast('Full business plan text copied to clipboard.');
+      window.setTimeout(() => setCopiedText(false), 2400);
+    } catch {
+      setExportError('Could not access clipboard. Use Download .txt instead.');
+    }
+  };
+
+  const handleDownloadTxt = () => {
+    const d = docRef.current;
+    if (!d) return;
+    const filename = `${(d.meta.businessName || 'Business').replace(/\s+/g, '_')}_Business_Plan.txt`;
+    downloadPlainTextFile(planToPlainText(d), filename);
+    setToast('Plain text (.txt) business plan downloaded.');
+  };
+
   const handleExportDocx = async () => {
     const d = docRef.current;
     if (!d) return;
@@ -713,17 +749,19 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
     setExportError(null);
     try {
       const filename = `${(d.meta.businessName || 'Business').replace(/\s+/g, '_')}_Business_Plan.docx`;
-      const brand = {
-        businessName: brandKit?.businessName || d.meta.businessName,
-        tagline: brandKit?.tagline || d.meta.tagline,
-        logoDataUrl: brandKit?.logoDataUrl || '',
-        logoWidth: brandKit?.logoWidth || 0,
-        logoHeight: brandKit?.logoHeight || 0,
-        accentColor: theme.accent,
-      };
-      const result = await exportPlanDocx(d, filename, brand);
+      const brand = hasVisualExports
+        ? {
+            businessName: brandKit?.businessName || d.meta.businessName,
+            tagline: brandKit?.tagline || d.meta.tagline,
+            logoDataUrl: brandKit?.logoDataUrl || '',
+            logoWidth: brandKit?.logoWidth || 0,
+            logoHeight: brandKit?.logoHeight || 0,
+            accentColor: theme.accent,
+          }
+        : undefined;
+      const result = await exportPlanDocx(d, filename, brand, { plainTextOnly: !hasVisualExports });
       if (!result.ok) setExportError(result.error || 'Word export failed. Please try again.');
-      else setToast('Word document downloaded — fully editable.');
+      else setToast(hasVisualExports ? 'Branded Word document downloaded — fully editable.' : 'Plain-text Word (.docx) downloaded.');
     } catch (e: any) {
       setExportError(e?.message || 'Word export failed. Please try again.');
     } finally {
@@ -732,6 +770,15 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
   };
 
   const handleExport = async () => {
+    if (!hasVisualExports) {
+      if (onUpgrade) {
+        onClose();
+        onUpgrade();
+      } else {
+        setToast('Upgrade to Constellation to export designed visual PDFs.');
+      }
+      return;
+    }
     const container = previewRef.current;
     if (!container || !doc) return;
     setExporting(true);
@@ -794,11 +841,13 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
         </div>
         <div className="min-w-0">
           <div className="text-xs sm:text-sm font-bold text-white leading-tight truncate">Business Plan Studio</div>
-          <div className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">Full funder-ready plans · 70–120 pages</div>
+          <div className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">
+            {hasVisualExports ? 'Full designed plans & financials · 70–120 pages' : 'Orbital Text-Only Mode · Copy, .txt & Plain Word'}
+          </div>
         </div>
       </div>
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-        {stepIndex > 1 && pageBadge && (
+        {stepIndex > 1 && pageBadge && hasVisualExports && (
           <span className={`hidden md:flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${
             pageBadge.ok ? 'bg-emerald-500/15 text-emerald-300' : pageBadge.low ? 'bg-amber-500/15 text-amber-300' : 'bg-red-500/15 text-red-300'
           }`}>
@@ -828,29 +877,62 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
             <button
               onClick={saveToCloud}
               disabled={savingCloud}
-              className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition"
+              className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
               title="Save to your account"
             >
               {savingCloud ? <Loader2 size={13} className="animate-spin" /> : <Cloud size={13} />}
               <span>Save</span>
             </button>
+            {!hasVisualExports && (
+              <>
+                <button
+                  onClick={() => void handleCopyPlainText()}
+                  disabled={!doc}
+                  className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+                  title="Copy full plain text"
+                >
+                  {copiedText ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                  <span>{copiedText ? 'Copied' : 'Copy text'}</span>
+                </button>
+                <button
+                  onClick={handleDownloadTxt}
+                  disabled={!doc}
+                  className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+                  title="Download plain text (.txt)"
+                >
+                  <Download size={13} />
+                  <span>.txt</span>
+                </button>
+              </>
+            )}
             <button
               onClick={handleExportDocx}
               disabled={docxExporting || !doc}
-              className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition"
-              title="Download as an editable Word document"
+              className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+              title={hasVisualExports ? 'Download as a branded editable Word document' : 'Download as a plain text-only Word document'}
             >
               {docxExporting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-              <span>Word</span>
+              <span>{hasVisualExports ? 'Word' : 'Plain .docx'}</span>
             </button>
-            <button
-              onClick={handleExport}
-              disabled={exporting || !paginated}
-              className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-sm px-4 py-2 rounded-lg transition"
-            >
-              {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-              {exporting ? (exportMsg ? 'Rendering…' : 'Preparing…') : 'Download PDF'}
-            </button>
+            {hasVisualExports ? (
+              <button
+                onClick={handleExport}
+                disabled={exporting || !paginated}
+                className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-sm px-4 py-2 rounded-lg transition whitespace-nowrap"
+              >
+                {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                {exporting ? (exportMsg ? 'Rendering…' : 'Preparing…') : 'Download PDF'}
+              </button>
+            ) : (
+              <button
+                onClick={handleExport}
+                className="flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
+                title="Upgrade to Constellation for designed visual PDFs"
+              >
+                <Crown size={13} />
+                <span>Visual PDF</span>
+              </button>
+            )}
           </div>
         )}
         <button
@@ -882,7 +964,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
             quota={quota}
             estTokens={estTokens}
             fundingNeeds={fundingNeedsSummary.count ? toPanelInfo(fundingNeedsSummary, parseRand(setup.amount)) : null}
-            brandAccent={brandKit?.accentColor || null}
+            brandAccent={hasBrandKit ? (brandKit?.accentColor || null) : null}
             savedPlans={savedPlans}
             onOpenSavedPlan={(id) => void openSavedPlan(id)}
             onDeleteSavedPlan={(id) => void deleteSavedPlan(id)}
@@ -893,6 +975,8 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
             onResume={doResume}
             onDiscardResume={discardResume}
             onGenerate={startOutline}
+            allowVisualThemes={hasVisualExports}
+            onUpgrade={onUpgrade ? () => { onClose(); onUpgrade(); } : undefined}
             busy={outlineBusy}
           />
         </div>
@@ -1151,59 +1235,102 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
             <div className={`flex-1 min-w-0 flex flex-col ${
               mobileView === 'preview' ? 'flex' : 'hidden md:flex'
             }`}>
-              <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/40 flex-shrink-0">
-                <span className="text-[11px] text-slate-400 truncate">
-                  {paginated.totalPages} pages · {totalWords.toLocaleString('en-ZA')} words
-                  {pageBadge && !pageBadge.ok && (pageBadge.low
-                    ? <span className="text-amber-400 font-semibold hidden sm:inline"> · below the {doc.depth.minPages}-page floor</span>
-                    : <span className="text-red-400 font-semibold hidden sm:inline"> · trimming to {doc.depth.maxPages}</span>)}
+              <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/40 flex-shrink-0 gap-3">
+                <span className="text-[11px] text-slate-400 truncate tabular-nums">
+                  {hasVisualExports ? (
+                    <>
+                      {paginated.totalPages} pages · {totalWords.toLocaleString('en-ZA')} words
+                      {pageBadge && !pageBadge.ok && (pageBadge.low
+                        ? <span className="text-amber-400 font-semibold hidden sm:inline"> · below the {doc.depth.minPages}-page floor</span>
+                        : <span className="text-red-400 font-semibold hidden sm:inline"> · trimming to {doc.depth.maxPages}</span>)}
+                    </>
+                  ) : (
+                    <>Text-only preview · {totalWords.toLocaleString('en-ZA')} words</>
+                  )}
                 </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {deepenNote && <span className="text-[10.5px] text-emerald-300 font-semibold animate-pulse mr-2 hidden sm:inline">{deepenNote}</span>}
-                  <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomOut size={14} /></button>
-                  <span className="text-[10.5px] text-slate-500 w-9 text-center">{Math.round(zoom * 100)}%</span>
-                  <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomIn size={14} /></button>
-                </div>
+                {hasVisualExports ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {deepenNote && <span className="text-[10.5px] text-emerald-300 font-semibold animate-pulse mr-2 hidden sm:inline">{deepenNote}</span>}
+                    <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomOut size={14} /></button>
+                    <span className="text-[10.5px] text-slate-500 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                    <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomIn size={14} /></button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 hover:text-amber-200 transition shrink-0 whitespace-nowrap"
+                  >
+                    <Lock size={12} />
+                    <span>Upgrade for Designed Visual PDF</span>
+                  </button>
+                )}
               </div>
               <div className="flex-1 overflow-auto bg-slate-950/80 p-2 sm:p-4 md:p-6 pb-28 md:pb-6" ref={previewRef}>
-                <div style={{ width: PAGE_W * zoom, margin: '0 auto' }}>
-                  {paginated.pages.map((page) => (
-                    <div
-                      key={page.index}
-                      data-page={page.index}
-                      style={{ width: PAGE_W * zoom, height: PAGE_H * zoom, position: 'relative', marginBottom: 20 * zoom }}
-                    >
-                      <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', width: PAGE_W, height: PAGE_H }}>
-                        {page.kind === 'cover' ? (
-                          <PlanCoverPage meta={doc.meta} theme={theme} total={paginated.totalPages} logoUrl={brandKit?.logoDataUrl || undefined} />
-                        ) : page.kind === 'toc' ? (
-                          <PlanTocPage rows={page.tocRows || []} meta={doc.meta} theme={theme} pageNo={page.pageNo} total={paginated.totalPages} showTitle={page.index === 1} />
-                        ) : page.kind === 'chapter' ? (
-                          (() => {
-                            const ch = doc.chapters.find((c) => c.id === page.chapterId);
-                            return ch ? (
-                              <PlanChapterOpener chapter={ch} meta={doc.meta} theme={theme} pageNo={page.pageNo} total={paginated.totalPages} />
-                            ) : null;
-                          })()
-                        ) : (
-                          (() => {
-                            const ch = doc.chapters.find((c) => c.id === page.chapterId);
-                            return (
-                              <PlanContentPage
-                                page={page}
-                                chapterTitle={ch ? ch.title : ''}
-                                meta={doc.meta}
-                                theme={theme}
-                                pageNo={page.pageNo}
-                                total={paginated.totalPages}
-                              />
-                            );
-                          })()
-                        )}
+                {hasVisualExports ? (
+                  <div style={{ width: PAGE_W * zoom, margin: '0 auto' }}>
+                    {paginated.pages.map((page) => (
+                      <div
+                        key={page.index}
+                        data-page={page.index}
+                        style={{ width: PAGE_W * zoom, height: PAGE_H * zoom, position: 'relative', marginBottom: 20 * zoom }}
+                      >
+                        <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', width: PAGE_W, height: PAGE_H }}>
+                          {page.kind === 'cover' ? (
+                            <PlanCoverPage meta={doc.meta} theme={theme} total={paginated.totalPages} logoUrl={hasBrandKit ? (brandKit?.logoDataUrl || undefined) : undefined} />
+                          ) : page.kind === 'toc' ? (
+                            <PlanTocPage rows={page.tocRows || []} meta={doc.meta} theme={theme} pageNo={page.pageNo} total={paginated.totalPages} showTitle={page.index === 1} />
+                          ) : page.kind === 'chapter' ? (
+                            (() => {
+                              const ch = doc.chapters.find((c) => c.id === page.chapterId);
+                              return ch ? (
+                                <PlanChapterOpener chapter={ch} meta={doc.meta} theme={theme} pageNo={page.pageNo} total={paginated.totalPages} />
+                              ) : null;
+                            })()
+                          ) : (
+                            (() => {
+                              const ch = doc.chapters.find((c) => c.id === page.chapterId);
+                              return (
+                                <PlanContentPage
+                                  page={page}
+                                  chapterTitle={ch ? ch.title : ''}
+                                  meta={doc.meta}
+                                  theme={theme}
+                                  pageNo={page.pageNo}
+                                  total={paginated.totalPages}
+                                />
+                              );
+                            })()
+                          )}
+                        </div>
                       </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="max-w-3xl mx-auto space-y-4">
+                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-amber-300">Orbital Text-Only Output</div>
+                        <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                          Copy your full text or export as .txt or plain .docx. Upgrade to Constellation for designed visual PDFs, custom cover pages, and Brand Kit styling.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleExport}
+                        className="shrink-0 flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
+                      >
+                        <Crown size={13} />
+                        Upgrade to Constellation
+                      </button>
                     </div>
-                  ))}
-                </div>
+                    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 shadow-xl">
+                      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200 select-text">
+                        {plainTextPlan}
+                      </pre>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1244,22 +1371,43 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill }) => {
             >
               {savingCloud ? <Loader2 size={15} className="animate-spin text-emerald-400" /> : <Cloud size={15} />}
             </button>
+            {!hasVisualExports && (
+              <button
+                onClick={() => void handleCopyPlainText()}
+                disabled={!doc}
+                className="p-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
+                title="Copy full text"
+              >
+                {copiedText ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
+              </button>
+            )}
             <button
               onClick={handleExportDocx}
               disabled={docxExporting || !doc}
               className="p-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
-              title="Download Word Document"
+              title={hasVisualExports ? 'Download Branded Word Document' : 'Download Plain Word (.docx)'}
             >
               {docxExporting ? <Loader2 size={15} className="animate-spin text-emerald-400" /> : <FileText size={15} />}
             </button>
-            <button
-              onClick={handleExport}
-              disabled={exporting || !paginated}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition shadow-lg shadow-emerald-500/20"
-            >
-              {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-              <span>{exporting ? 'Rendering…' : 'Download PDF'}</span>
-            </button>
+            {hasVisualExports ? (
+              <button
+                onClick={handleExport}
+                disabled={exporting || !paginated}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition shadow-lg shadow-emerald-500/20"
+              >
+                {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                <span>{exporting ? 'Rendering…' : 'Download PDF'}</span>
+              </button>
+            ) : (
+              <button
+                onClick={handleDownloadTxt}
+                disabled={!doc}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition"
+              >
+                <Download size={14} />
+                <span>Download .txt</span>
+              </button>
+            )}
             <button
               onClick={() => setMobileView((v) => (v === 'preview' ? 'editor' : 'preview'))}
               className="px-2.5 py-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-xs font-semibold shrink-0"
