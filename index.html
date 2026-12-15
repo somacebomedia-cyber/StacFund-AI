@@ -58,7 +58,7 @@
            - Set overscroll-behavior: contain so the user can't "pull to refresh"
              the app (which would feel like a website, not an app) */
         html, body {
-            height: 100%;
+            min-height: 100%;
             margin: 0;
             padding: 0;
             background-color: #050510;
@@ -67,14 +67,14 @@
             -webkit-tap-highlight-color: transparent;
             -webkit-touch-callout: none;
             overscroll-behavior: contain;
-            overflow-x: hidden;
+            overflow-x: clip;
             max-width: 100vw;
         }
         #root {
             width: 100%;
             max-width: 100%;
             min-height: 100%;
-            overflow-x: hidden;
+            overflow-x: clip;
         }
         @media (display-mode: standalone), (display-mode: fullscreen) {
             html, body {

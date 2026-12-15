@@ -6,6 +6,7 @@ import astronautBackground from '../src/assets/images/astronaut_background_png_1
 
 import { Check, Crown } from 'lucide-react';
 import { PRICING_PLANS } from '../utils/pricing';
+import CinematicHero from '../components/CinematicHero';
 
 interface LandingProps {
   onGetStarted: () => void;
@@ -492,7 +493,7 @@ const ExtensiveFeatures = ({ onGetStarted, onSearchFunding }: { onGetStarted: ()
   ];
 
   return (
-    <div className="relative z-10 max-w-7xl mx-auto py-24 px-6 mt-12 mb-24">
+    <div id="landing-features" className="relative z-10 max-w-7xl mx-auto py-24 px-6 mt-12 mb-24 scroll-mt-20">
       <div className="text-center mb-20">
         <h2 className="font-display text-4xl md:text-6xl font-black mb-6 tracking-tight">
           Everything You Need to <br/>
@@ -612,7 +613,6 @@ const HERO_LOGOS = [
 ];
 
 const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFunding }) => {
-  const prefersReducedMotion = useReducedMotion();
   const [searchQuery, setSearchQuery] = useState('');
   const [pricingCycle, setPricingCycle] = useState<'monthly' | 'yearly'>('yearly');
 
@@ -620,129 +620,150 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
     onSearchFunding(searchQuery.trim() || undefined);
   };
 
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
-    <div className="min-h-screen relative overflow-hidden text-white">
+    <div className="min-h-screen relative overflow-x-clip text-white">
       <CleanBackground />
 
-      <div className="fixed bottom-8 right-8 z-50 hidden lg:block">
+      <div className="fixed bottom-6 right-6 z-40 hidden lg:block">
         <motion.button
           type="button"
           onClick={() => onSearchFunding('NYDA')}
           initial={{ x: 120, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ delay: 2.5, duration: 0.7, ease: 'easeOut' }}
-          className="glass-panel p-4 rounded-2xl flex items-center gap-4 fintech-glow max-w-xs text-left hover:border-purple-500/40 transition-colors cursor-pointer"
+          className="glass-panel p-4 rounded-2xl flex items-center gap-3.5 fintech-glow max-w-xs text-left hover:border-purple-500/40 transition-colors cursor-pointer"
         >
           <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center text-success shrink-0">
             <Banknote size={20} />
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Open Now</p>
+            <p className="text-[10px] text-emerald-400 uppercase font-bold tracking-widest mb-0.5">Open Now</p>
             <p className="text-xs font-bold leading-tight">
               <span className="text-primary">NYDA Youth Fund</span> — R250,000 available
             </p>
           </div>
-          <span className="relative flex shrink-0">
-            {!prefersReducedMotion && (
-              <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-success opacity-75" />
-            )}
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
-          </span>
+          <ArrowRight size={15} className="text-slate-400 shrink-0" aria-hidden="true" />
         </motion.button>
       </div>
 
-      {/* ── Nav ── */}
-      <nav className="relative z-10 px-6 py-6 flex justify-between items-center max-w-7xl mx-auto">
+      {/* ── Sticky 3-Zone Top Bar ── */}
+      <header className="fixed top-0 inset-x-0 z-40 bg-[#050510]/75 backdrop-blur-xl border-b border-white/[0.08]">
+        <nav className="h-16 px-4 sm:px-6 flex justify-between items-center gap-8 max-w-7xl mx-auto">
+          {/* Zone 1: Brand Wordmark */}
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="flex items-center gap-2.5 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+          >
+            <StacFundLogo size={34} priority />
+            <span className="font-display text-lg font-black tracking-tight text-white">StacFund</span>
+          </button>
+
+          {/* Zone 2: Concise Single-Line Nav Links */}
+          <div className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+            <button
+              type="button"
+              onClick={() => scrollToSection('landing-workflow')}
+              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              How It Works
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('landing-features')}
+              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('landing-pricing')}
+              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              Pricing
+            </button>
+            <button
+              type="button"
+              onClick={() => onSearchFunding()}
+              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              Explore Grants
+            </button>
+          </div>
+
+          {/* Zone 3: Auth & Primary CTA */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={onLogin}
+              className="text-slate-300 hover:text-white font-semibold transition-colors px-3 py-2 text-sm whitespace-nowrap shrink-0"
+            >
+              Log In
+            </button>
+            <button
+              type="button"
+              onClick={onGetStarted}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 sm:px-5 py-2.5 rounded-xl font-bold transition-all text-sm shadow-lg shadow-primary/30 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              Get Started
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      {/* ── Hybrid Opening Act: StacFund Cinematic Scroll Hero ── */}
+      <CinematicHero onGetStarted={onGetStarted} onSearchFunding={onSearchFunding} />
+
+      {/* ── Proof, Workflow, Suite, Pricing & Search ── */}
+      <main className="relative z-10 max-w-5xl mx-auto pt-10 pb-28 px-6 text-center">
+
+        {/* Tracked Logos Marquee (Immediate Claim-to-Proof Adjacency) */}
         <motion.div
-          initial={{ x: -20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.6 }}
-          className="flex items-center gap-3"
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, margin: '-40px' }}
+          transition={{ duration: 0.7 }}
+          className="w-full overflow-hidden mb-16 relative border-y border-white/5 py-8 z-10"
         >
-          <StacFundLogo size={56} priority />
-          <div>
-            <h1 className="font-display text-xl font-black tracking-tighter leading-none">StacFund</h1>
-            <p className="text-[9px] text-primary/80 uppercase tracking-[0.22em] font-bold mt-0.5">
-              Power Your Business
-            </p>
+          <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-[#050510] to-transparent z-10" />
+          <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-[#050510] to-transparent z-10" />
+
+          <p className="text-xs text-center font-bold text-slate-400 uppercase tracking-[0.2em] mb-6">
+            Tracking Real-Time Opportunities From
+          </p>
+
+          <div
+            className="flex gap-12 items-center w-max animate-[scroll_40s_linear_infinite]"
+            style={{ willChange: 'transform' }}
+          >
+            {HERO_LOGOS.map((img, i) => (
+              <div key={i} className="flex flex-col items-center gap-2 transition-transform hover:scale-105">
+                <div className="h-16 w-36 md:h-20 md:w-44 flex items-center justify-center bg-white p-3 rounded-xl shadow-lg">
+                  <img
+                    src={img.url}
+                    alt={img.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-full max-w-full object-contain"
+                    onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </motion.div>
 
+        {/* Quantitative Proof Stats Grid */}
         <motion.div
-          initial={{ x: 20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
+          initial={{ y: 30, opacity: 0 }}
+          whileInView={{ y: 0, opacity: 1 }}
+          viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.6 }}
-          className="flex items-center gap-2 sm:gap-3"
-        >
-          <button
-            type="button"
-            onClick={() => document.getElementById('landing-pricing')?.scrollIntoView({ behavior: 'smooth' })}
-            className="hidden sm:inline-block text-muted-foreground hover:text-white font-bold transition-colors px-3 text-sm"
-          >
-            Pricing
-          </button>
-          <button
-            type="button"
-            onClick={() => onSearchFunding()}
-            className="hidden md:inline-block text-muted-foreground hover:text-white font-bold transition-colors px-3 text-sm"
-          >
-            Explore Grants
-          </button>
-          <button
-            type="button"
-            onClick={onLogin}
-            className="text-muted-foreground hover:text-white font-bold transition-colors px-4 text-sm"
-          >
-            Log In
-          </button>
-          <button
-            type="button"
-            onClick={onGetStarted}
-            className="relative bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2.5 rounded-full font-bold transition-all text-sm shadow-lg shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            Get Started
-          </button>
-        </motion.div>
-      </nav>
-
-      {/* ── Hero ── */}
-      <main className="relative z-10 max-w-5xl mx-auto pt-16 pb-28 px-6 text-center">
-
-        {/* Orbital ring decoration (desktop) */}
-        <div className="relative">
-
-          {/* Headline */}
-          <motion.h1
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="font-display text-6xl md:text-8xl font-black mb-6 tracking-tight leading-[0.92]"
-          >
-            Never Miss {' '}
-            <span className="gradient-text">Funding Again</span>
-          </motion.h1>
-
-          {/* Sub-headline */}
-          <motion.div
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.6 }}
-            className="max-w-2xl mx-auto mb-14"
-          >
-            <p className="text-primary text-lg md:text-xl font-bold leading-relaxed drop-shadow-md">
-              Stumbling onto funding is a distribution failure. We fixed it.
-            </p>
-            <p className="text-gray-200 text-base md:text-lg font-medium leading-relaxed drop-shadow-md mt-3">
-              StacFund matches you to every grant, loan, and incubator program you actually qualify for — then writes the business plan and pitch deck you need to apply.
-            </p>
-          </motion.div>
-        </div>
-
-        {/* Stats grid */}
-        <motion.div
-          initial={{ y: 40, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.8 }}
           className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-16"
         >
           {[
@@ -751,9 +772,6 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
             { label: 'Doc Types Generated', val: '5+', icon: <FileText size={18} className="text-secondary" />, glow: '#3b82f6' },
             { label: 'Application Time', val: '15 mins', icon: <Clock size={18} className="text-indigo-400" />, glow: '#6366f1' },
           ].map((stat, i) => (
-            // PERF FIX: replaced imperative onMouseEnter/Leave box-shadow mutation
-            // (which bypasses React and forces layout/paint on every hover) with a
-            // CSS-only transition on the .stat-card-hover class.
             <motion.div
               key={i}
               whileHover={{ y: -6, scale: 1.03 }}
@@ -761,61 +779,25 @@ const Landing: React.FC<LandingProps> = ({ onGetStarted, onLogin, onSearchFundin
               className="glass-panel p-6 rounded-3xl relative overflow-hidden group cursor-default stat-card-hover"
               style={{ '--stat-glow': stat.glow } as React.CSSProperties}
             >
-              {/* Top accent line */}
               <div
                 className="absolute top-0 left-0 right-0 h-[1px] opacity-0 group-hover:opacity-100 transition-opacity"
-                style={{ background: "linear-gradient(90deg, transparent, " + stat.glow + ", transparent)" }}
+                style={{ background: 'linear-gradient(90deg, transparent, ' + stat.glow + ', transparent)' }}
               />
               <div className="flex justify-center mb-3">{stat.icon}</div>
-              <h4 className="text-2xl md:text-3xl font-black mb-1 tracking-tight">{stat.val}</h4>
-              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">{stat.label}</p>
+              <h4 className="text-2xl md:text-3xl font-black mb-1 tracking-tight tabular-nums">{stat.val}</h4>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{stat.label}</p>
             </motion.div>
           ))}
         </motion.div>
 
-      {/* Tracked Logos Marquee */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.4, duration: 1 }}
-        className="w-full overflow-hidden mt-20 mb-8 relative border-y border-white/5 py-8 z-10"
-      >
-        <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-[#0a0a1a] to-transparent z-10" />
-        <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-[#0a0a1a] to-transparent z-10" />
-        
-        <p className="text-xs text-center font-bold text-muted-foreground uppercase tracking-[0.2em] mb-6">Tracking Real-Time Opportunities From</p>
-        
-        {/* PERF FIX: added `loading="lazy"` and `decoding="async"` to every logo image.
-            Previously all 22 images (11 unique × 2 for seamless scroll) were fetched on
-            mount with no lazy-loading, blocking the initial paint. Also added
-            `will-change: transform` to the marquee container so the infinite translateX
-            runs on the compositor thread. */}
-        <div className="flex gap-12 items-center w-max animate-[scroll_40s_linear_infinite]" style={{ willChange: 'transform' }}>
-          {HERO_LOGOS.map((img, i) => (
-            <div key={i} className="flex flex-col items-center gap-2 transition-transform hover:scale-105">
-              <div className="h-16 w-36 md:h-20 md:w-44 flex items-center justify-center bg-white p-3 rounded-xl shadow-lg">
-                <img 
-                  src={img.url} 
-                  alt={img.name} 
-                  loading="lazy"
-                  decoding="async"
-                  className="max-h-full max-w-full object-contain" 
-                  onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
-                  referrerPolicy="no-referrer" 
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </motion.div>
-
       {/* ── How It Works (The Anti-Hustle Workflow) ── */}
       <motion.div
+          id="landing-workflow"
           initial={{ y: 50, opacity: 0 }}
           whileInView={{ y: 0, opacity: 1 }}
           viewport={{ once: true, margin: "-50px" }}
           transition={{ duration: 0.8 }}
-          className="my-32 relative"
+          className="my-28 relative scroll-mt-24"
         >
           <div className="text-center mb-16">
             <h2 className="font-display text-4xl md:text-5xl font-black mb-4 tracking-tight">

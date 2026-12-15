@@ -12,10 +12,9 @@ import net from "node:net";
 dns.setDefaultResultOrder('ipv4first');
 
 import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware';
-import { initializeApp, cert } from 'firebase-admin/app';
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth, type Auth } from 'firebase-admin/auth';
-import { chromium, type Browser } from 'playwright';
 import fs from 'fs';
 
 // Load .env manually if it exists to support local configuration
@@ -52,10 +51,14 @@ import {
   type PaidPlan,
 } from './utils/pricing';
 
-// Ensure browser binary links exist for Playwright
-ensurePlaywrightBrowserLinks();
+const isVercel = Boolean(process.env.VERCEL);
 
-// Initialize Firebase Admin
+// Ensure browser binary links exist for Playwright on full Node/container hosts
+if (!isVercel) {
+  ensurePlaywrightBrowserLinks();
+}
+
+// Initialize Firebase Admin (singleton-safe for serverless re-entry)
 let db: FirebaseFirestore.Firestore | null = null;
 let adminAuth: Auth | null = null;
 let config: any = {};
@@ -66,7 +69,12 @@ try {
     config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   }
 
-  if (serviceAccountKeyStr) {
+  const existingApps = getApps();
+  if (existingApps.length > 0) {
+    const app = existingApps[0];
+    db = getFirestore(app, config.firestoreDatabaseId || '(default)');
+    adminAuth = getAuth(app);
+  } else if (serviceAccountKeyStr) {
     const serviceAccount = JSON.parse(serviceAccountKeyStr);
     const app = initializeApp({
       credential: cert(serviceAccount),
@@ -84,7 +92,7 @@ try {
     adminAuth = getAuth(app);
     console.log("Firebase Admin SDK initialized with Application Default Credentials (ADC).");
   } else {
-    console.warn("FIREBASE_SERVICE_ACCOUNT_KEY is not set. The backend will not be able to securely update Firestore subscriptions, and token-verified routes (e.g. /api/presenton/generate) will reject all requests unless gracefully parsed.");
+    console.warn("FIREBASE_SERVICE_ACCOUNT_KEY is not set. Set it in your deployment environment so Paystack subscriptions sync securely to Firestore.");
   }
 } catch (error) {
   console.error("Failed to initialize Firebase Admin SDK:", error);
@@ -212,11 +220,17 @@ async function verifyFirebaseIdToken(token: string): Promise<{ uid: string; emai
 
 function applySameOriginCors(req: express.Request, res: express.Response, methods: string, headers: string): boolean {
   const origin = req.headers.origin;
-  const host = req.headers.host;
-  if (origin && host) {
+  const rawForwardedHost = req.headers['x-forwarded-host'];
+  const forwardedHost = Array.isArray(rawForwardedHost) ? rawForwardedHost[0] : rawForwardedHost;
+  const allowedHosts = new Set(
+    [req.headers.host, forwardedHost]
+      .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+      .map((h) => h.split(',')[0].trim().toLowerCase())
+  );
+  if (origin && allowedHosts.size > 0) {
     try {
       const parsed = new URL(origin);
-      if (parsed.host === host) {
+      if (allowedHosts.has(parsed.host.toLowerCase())) {
         res.header('Access-Control-Allow-Origin', origin);
         res.header('Vary', 'Origin');
       }
@@ -330,10 +344,23 @@ async function searchPixabay(apiKey: string, query: string, orientation: 'landsc
   })).filter(p => p.url);
 }
 
-async function startServer() {
+let cachedAppPromise: Promise<express.Express> | null = null;
+
+async function createApp(): Promise<express.Express> {
   const app = express();
   app.set('trust proxy', 1);
-  const PORT = 3000;
+
+  // Baseline browser security headers across both Node/Cloud Run and Vercel deployments
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    if (req.path.startsWith('/api/')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
+  });
 
   app.use((req, res, next) => {
     const url = req.originalUrl || req.url;
@@ -565,9 +592,11 @@ async function startServer() {
     console.error('[Server] Failed to mount AI Gateway routes:', e);
   }
 
-  // Initialize the funding scraper (daily cron + manual trigger endpoint).
-  // Runs after Firebase Admin is set up so the scraper can write to Firestore.
-  startScraper(db);
+  // Initialize the funding scraper (daily cron + manual trigger endpoint) on long-lived servers only.
+  // Serverless platforms like Vercel should trigger POST /api/scraper/run via scheduled cron jobs instead.
+  if (!isVercel) {
+    startScraper(db);
+  }
 
   // API route to initialize a Paystack transaction using authoritative server-side pricing
   app.post("/api/paystack/initialize", requireAuth, paystackLimiter, async (req, res) => {
@@ -1126,8 +1155,15 @@ Include these slides:
             .replace(/[^\w.\- ]/g, '')
             .slice(0, 140) || 'Business_Plan.pdf';
 
-        let browser: Browser | null = null;
+        if (isVercel) {
+          return res.status(503).json({
+            error: 'Server-side Chromium PDF rendering is unavailable on serverless hosting; using browser PDF export.',
+          });
+        }
+
+        let browser: { newPage: () => Promise<any>; close: () => Promise<void> } | null = null;
         try {
+          const { chromium } = await import('playwright');
           browser = await chromium.launch(getChromiumLaunchOptions());
           const page = await browser.newPage();
           await page.setContent(html, { waitUntil: 'networkidle', timeout: 90_000 });
@@ -1291,25 +1327,44 @@ Include these slides:
     }
   );
 
-  // Vite middleware for development
-  if (process.env.NODE_ENV !== "production") {
-    const { createServer: createViteServer } = await import("vite");
-    const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*all", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
-    });
+  // On Vercel, static assets & SPA fallback are served directly by Vercel's CDN via vercel.json
+  if (!isVercel) {
+    if (process.env.NODE_ENV !== "production") {
+      const { createServer: createViteServer } = await import("vite");
+      const vite = await createViteServer({
+        server: { middlewareMode: true, hmr: false },
+        appType: "spa",
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distPath = path.join(process.cwd(), "dist");
+      app.use(express.static(distPath));
+      app.get("*all", (req, res) => {
+        res.sendFile(path.join(distPath, "index.html"));
+      });
+    }
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+  return app;
 }
 
-startServer();
+export function getApp(): Promise<express.Express> {
+  if (!cachedAppPromise) {
+    cachedAppPromise = createApp();
+  }
+  return cachedAppPromise;
+}
+
+if (!isVercel) {
+  const PORT = Number(process.env.PORT) || 3000;
+  getApp()
+    .then((app) => {
+      app.listen(PORT, "0.0.0.0", () => {
+        console.log(`Server running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+}
