@@ -90,11 +90,17 @@ const Landing: React.FC<LandingProps> = ({
 
   useEffect(() => {
     if (!showHowItWorks) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setShowHowItWorks(false);
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [showHowItWorks]);
 
   const scrollToShowcase = () => {
@@ -292,12 +298,12 @@ const Landing: React.FC<LandingProps> = ({
         </div>
       </footer>
 
-      {/* Compact How It Works Glass Modal */}
+      {/* How It Works Glass Modal (full-screen scrollable sheet on mobile, centered modal on desktop) */}
       <AnimatePresence>
         {showHowItWorks && (
-          <div className="fixed inset-0 z-[70] grid place-items-center p-4">
+          <div className="fixed inset-0 z-[200] flex items-stretch sm:items-center justify-center p-0 sm:p-4">
             <motion.div
-              className="absolute inset-0 bg-[#050510]/80 backdrop-blur-md"
+              className="absolute inset-0 bg-[#050510]/85 backdrop-blur-md"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -313,78 +319,79 @@ const Landing: React.FC<LandingProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 14, scale: 0.97 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 w-full max-w-2xl rounded-3xl border border-white/15 bg-[#0c0d22]/95 p-6 sm:p-8 text-white shadow-[0_36px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+              className="relative z-10 w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl rounded-none sm:rounded-3xl border-0 sm:border sm:border-white/15 bg-[#0c0d22]/95 text-white shadow-[0_36px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl overflow-hidden flex flex-col"
             >
-              <div className="flex items-start justify-between gap-4 mb-6">
-                <div>
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks(false)}
+                aria-label="Close how it works dialog"
+                className="absolute top-3 right-3 sm:top-5 sm:right-5 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-[#0c0d22]/80 backdrop-blur-md border border-white/15 text-slate-300 hover:bg-white/15 hover:text-white shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+              >
+                <X size={20} />
+              </button>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar pt-14 sm:pt-8 px-5 sm:px-8 pb-10 sm:pb-8">
+                <div className="mb-6 sm:pr-12">
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">
                     How StacFund Works
                   </p>
                   <h2
                     id="how-it-works-title"
-                    className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-white"
+                    className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance"
                   >
                     3 Steps. Zero Funding Friction.
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowHowItWorks(false)}
-                  aria-label="Close how it works dialog"
-                  className="grid size-10 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
-                >
-                  <X size={18} />
-                </button>
-              </div>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                {WORKFLOW_STEPS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.step}
-                      className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 flex flex-col"
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <div
-                          className={`grid size-10 place-items-center rounded-xl border ${item.accent}`}
-                        >
-                          <Icon size={18} />
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  {WORKFLOW_STEPS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.step}
+                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 flex flex-col"
+                      >
+                        <div className="flex items-center justify-between mb-3">
+                          <div
+                            className={`grid size-10 place-items-center rounded-xl border ${item.accent}`}
+                          >
+                            <Icon size={18} />
+                          </div>
+                          <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                            {item.step}
+                          </span>
                         </div>
-                        <span className="text-xs font-semibold text-slate-400 tabular-nums">
-                          {item.step}
-                        </span>
+                        <h3 className="text-sm font-bold text-white mb-1.5">{item.title}</h3>
+                        <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
                       </div>
-                      <h3 className="text-sm font-bold text-white mb-1.5">{item.title}</h3>
-                      <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
 
-              <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-white/10 pt-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowHowItWorks(false);
-                    onSearchFunding();
-                  }}
-                  className="sf-dither-btn sf-dither-secondary h-11 px-5 text-sm font-semibold whitespace-nowrap"
-                >
-                  <Search size={16} className="text-violet-600" />
-                  Browse 120+ Grants
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowHowItWorks(false);
-                    onGetStarted();
-                  }}
-                  className="sf-dither-btn sf-dither-primary h-11 px-6 text-sm font-semibold whitespace-nowrap"
-                >
-                  Start Free Account
-                  <ArrowRight size={16} className="sf-dither-arrow" />
-                </button>
+                <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-white/10 pt-5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHowItWorks(false);
+                      onSearchFunding();
+                    }}
+                    className="sf-dither-btn sf-dither-secondary min-h-[44px] h-11 px-5 text-sm font-semibold whitespace-nowrap"
+                  >
+                    <Search size={16} className="text-violet-600" />
+                    Browse 120+ Grants
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHowItWorks(false);
+                      onGetStarted();
+                    }}
+                    className="sf-dither-btn sf-dither-primary min-h-[44px] h-11 px-6 text-sm font-semibold whitespace-nowrap"
+                  >
+                    Start Free Account
+                    <ArrowRight size={16} className="sf-dither-arrow" />
+                  </button>
+                </div>
               </div>
             </motion.div>
           </div>

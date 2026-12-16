@@ -194,6 +194,23 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
     void fetchSpots();
   }, []);
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isProcessing) {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isProcessing, onClose]);
+
   const publicKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '';
   const initializePayment = usePaystackPayment({ publicKey });
 
@@ -332,92 +349,108 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
   );
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-5 bg-black/90 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-6xl bg-[#050510] rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pricing-modal-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isProcessing) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-[200] flex items-stretch sm:items-center justify-center p-0 sm:p-5 bg-black/90 backdrop-blur-md animate-in fade-in duration-200"
+    >
+      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-6xl bg-[#050510] rounded-none sm:rounded-3xl border-0 sm:border sm:border-white/10 shadow-2xl overflow-hidden flex flex-col">
         <button
+          type="button"
           onClick={onClose}
           disabled={isProcessing}
           aria-label="Close pricing modal"
-          className="absolute top-5 right-5 z-50 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors disabled:opacity-50"
+          className="absolute top-3 right-3 sm:top-5 sm:right-5 z-50 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-[#050510]/80 backdrop-blur-md border border-white/15 hover:bg-white/20 text-white shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 disabled:opacity-50"
         >
           <X size={20} />
         </button>
 
-        {/* Header */}
-        <div className="text-center pt-7 pb-5 px-6 border-b border-white/10 bg-gradient-to-b from-purple-950/30 to-transparent shrink-0">
-          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400 tabular-nums mb-2">
-            Early Adopter Pricing
-            <span className="text-slate-600 mx-2">·</span>
-            {spotsLeft !== null ? `${spotsLeft.toLocaleString('en-ZA')} spots left` : 'Checking availability'}
-            <span className="text-slate-600 mx-2">·</span>
-            Billed in ZAR via Paystack
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-2">
-            Choose Your Funding Engine
-          </h2>
-          <p className="text-slate-400 text-sm max-w-2xl mx-auto">
-            Start free with SA funding discovery and readiness tools, upgrade to Orbital for AI drafting and alerts, or unlock Constellation for designed PDFs, Pitch Decks, and your Brand Kit.
-          </p>
-
-          {!publicKey && user && (
-            <div className="mx-auto max-w-lg bg-amber-500/10 border border-amber-500/25 p-3 rounded-xl flex gap-3 text-amber-200 text-xs mt-4 text-left">
-              <AlertCircle size={18} className="shrink-0 text-amber-400 mt-0.5" />
-              <p>
-                Online card checkout is currently being finalised. Please contact support to activate your plan immediately.
-              </p>
-            </div>
-          )}
-
-          {checkoutError && (
-            <div
-              role="alert"
-              className="mx-auto max-w-xl bg-red-500/10 border border-red-500/30 p-3.5 rounded-xl flex items-start gap-3 text-red-200 text-xs mt-4 text-left"
+        {/* Single Unified Scroll Surface: Header + Tier Cards + Comparison Matrix */}
+        <div className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
+          {/* Header (scrolls naturally with the pricing cards) */}
+          <div className="text-center pt-14 sm:pt-8 pb-6 px-5 sm:px-14 border-b border-white/10 bg-gradient-to-b from-purple-950/35 to-transparent">
+            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400 tabular-nums mb-2.5 leading-relaxed">
+              Early Adopter Pricing
+              <span className="text-slate-600 mx-2">·</span>
+              {spotsLeft !== null ? `${spotsLeft.toLocaleString('en-ZA')} spots left` : 'Checking availability'}
+              <span className="text-slate-600 mx-2">·</span>
+              Billed in ZAR via Paystack
+            </p>
+            <h2
+              id="pricing-modal-title"
+              className="text-2xl sm:text-3xl font-black text-white tracking-tight text-balance mb-2"
             >
-              <AlertCircle size={18} className="shrink-0 text-red-400 mt-0.5" />
-              <p className="leading-relaxed">{checkoutError}</p>
-            </div>
-          )}
+              Choose Your Funding Engine
+            </h2>
+            <p className="text-slate-400 text-sm max-w-2xl mx-auto leading-relaxed">
+              Start free with SA funding discovery and readiness tools, upgrade to Orbital for AI drafting and alerts, or unlock Constellation for designed PDFs, Pitch Decks, and your Brand Kit.
+            </p>
 
-          {/* Billing Toggle */}
-          <div className="flex justify-center mt-5">
-            <div className="bg-white/5 p-1 rounded-xl inline-flex border border-white/10" role="tablist" aria-label="Billing cycle">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={billing === 'monthly'}
-                data-dither="off"
-                onClick={() => setBilling('monthly')}
-                disabled={isProcessing}
-                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                  billing === 'monthly' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
+            {!publicKey && user && (
+              <div className="mx-auto max-w-lg bg-amber-500/10 border border-amber-500/25 p-3 rounded-xl flex gap-3 text-amber-200 text-xs mt-4 text-left">
+                <AlertCircle size={18} className="shrink-0 text-amber-400 mt-0.5" />
+                <p>
+                  Online card checkout is currently being finalised. Please contact support to activate your plan immediately.
+                </p>
+              </div>
+            )}
+
+            {checkoutError && (
+              <div
+                role="alert"
+                className="mx-auto max-w-xl bg-red-500/10 border border-red-500/30 p-3.5 rounded-xl flex items-start gap-3 text-red-200 text-xs mt-4 text-left"
               >
-                Monthly
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={billing === 'yearly'}
-                data-dither="off"
-                onClick={() => setBilling('yearly')}
-                disabled={isProcessing}
-                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-                  billing === 'yearly' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Yearly</span>
-                <span className={billing === 'yearly' ? 'text-emerald-700 font-extrabold' : 'text-emerald-400 font-bold'}>
-                  Save up to 50%
-                </span>
-              </button>
+                <AlertCircle size={18} className="shrink-0 text-red-400 mt-0.5" />
+                <p className="leading-relaxed">{checkoutError}</p>
+              </div>
+            )}
+
+            {/* Billing Toggle */}
+            <div className="flex justify-center mt-5">
+              <div className="bg-white/5 p-1 rounded-xl inline-flex border border-white/10" role="tablist" aria-label="Billing cycle">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={billing === 'monthly'}
+                  data-dither="off"
+                  onClick={() => setBilling('monthly')}
+                  disabled={isProcessing}
+                  className={`px-5 py-2.5 sm:py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                    billing === 'monthly' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={billing === 'yearly'}
+                  data-dither="off"
+                  onClick={() => setBilling('yearly')}
+                  disabled={isProcessing}
+                  className={`px-5 py-2.5 sm:py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
+                    billing === 'yearly' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Yearly</span>
+                  <span className={billing === 'yearly' ? 'text-emerald-700 font-extrabold' : 'text-emerald-400 font-bold'}>
+                    Save up to 50%
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Scrollable Body: Tier Cards + Comparison Matrix */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-10">
-          {/* 3-Tier Pricing Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-5xl mx-auto items-stretch">
+          {/* Body: Tier Cards + Comparison Matrix */}
+          <div className="p-5 sm:p-8 pb-12 sm:pb-10 space-y-10">
+            {/* 3-Tier Pricing Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-5xl mx-auto items-stretch">
             {/* Cadet (Free) */}
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-7 flex flex-col">
               <div className="flex items-center justify-between mb-4">
@@ -648,6 +681,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                 </tbody>
               </table>
             </div>
+          </div>
           </div>
         </div>
       </div>
