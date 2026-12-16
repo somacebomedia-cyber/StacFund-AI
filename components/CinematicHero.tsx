@@ -1,11 +1,13 @@
 // components/CinematicHero.tsx
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowDown,
   ArrowRight,
   Banknote,
+  ChevronRight,
   FileCheck2,
   FileText,
   Presentation,
@@ -14,6 +16,7 @@ import {
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 function cn(...classes: Array<string | false | null | undefined>): string {
@@ -22,18 +25,6 @@ function cn(...classes: Array<string | false | null | undefined>): string {
 
 const CINEMATIC_HERO_STYLES = `
   .sf-gsap-reveal { visibility: hidden; }
-
-  .sf-film-grain {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 40;
-    opacity: 0.045;
-    mix-blend-mode: overlay;
-    background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)"/></svg>');
-  }
 
   .sf-grid-backdrop {
     background-size: 64px 64px;
@@ -47,7 +38,7 @@ const CINEMATIC_HERO_STYLES = `
   .sf-text-3d-matte {
     color: hsl(var(--foreground));
     text-shadow:
-      0 10px 30px rgba(139, 92, 246, 0.24),
+      0 10px 28px rgba(139, 92, 246, 0.22),
       0 2px 6px rgba(0, 0, 0, 0.65);
   }
 
@@ -57,9 +48,7 @@ const CINEMATIC_HERO_STYLES = `
     -webkit-text-fill-color: transparent;
     background-clip: text;
     transform: translateZ(0);
-    filter:
-      drop-shadow(0px 10px 24px rgba(139, 92, 246, 0.25))
-      drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.5));
+    filter: drop-shadow(0px 8px 20px rgba(139, 92, 246, 0.24));
   }
 
   .sf-text-card-silver {
@@ -68,23 +57,20 @@ const CINEMATIC_HERO_STYLES = `
     -webkit-text-fill-color: transparent;
     background-clip: text;
     transform: translateZ(0);
-    filter:
-      drop-shadow(0px 12px 24px rgba(0, 0, 0, 0.8))
-      drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0px 10px 20px rgba(0, 0, 0, 0.72));
   }
 
-  /* Deep Physical Violet-Obsidian Card with Dynamic Mouse Lighting */
+  /* Deep Physical Violet-Obsidian Glass Surface */
   .sf-depth-card {
     background:
       radial-gradient(circle at 18% 12%, rgba(139, 92, 246, 0.28), transparent 46%),
       radial-gradient(circle at 84% 86%, rgba(16, 185, 129, 0.14), transparent 44%),
       linear-gradient(145deg, #21124e 0%, #100d28 52%, #060714 100%);
     box-shadow:
-      0 40px 100px -20px rgba(0, 0, 0, 0.92),
-      0 20px 40px -20px rgba(10, 5, 30, 0.85),
+      0 32px 80px -20px rgba(0, 0, 0, 0.88),
       inset 0 1px 2px rgba(221, 214, 254, 0.22),
-      inset 0 -2px 4px rgba(0, 0, 0, 0.8);
-    border: 1px solid rgba(196, 181, 253, 0.12);
+      inset 0 -2px 4px rgba(0, 0, 0, 0.78);
+    border: 1px solid rgba(196, 181, 253, 0.14);
     position: relative;
   }
 
@@ -95,22 +81,21 @@ const CINEMATIC_HERO_STYLES = `
     pointer-events: none;
     z-index: 40;
     background: radial-gradient(
-      760px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-      rgba(196, 181, 253, 0.09) 0%,
+      720px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(196, 181, 253, 0.085) 0%,
       transparent 42%
     );
     mix-blend-mode: screen;
-    transition: opacity 0.3s ease;
   }
 
-  /* Realistic iPhone Hardware Bezel */
+  /* Realistic Desktop iPhone Hardware Bezel */
   .sf-iphone-bezel {
     background-color: #111119;
     box-shadow:
       inset 0 0 0 2px #525266,
       inset 0 0 0 7px #04040a,
-      0 40px 80px -15px rgba(0, 0, 0, 0.92),
-      0 15px 28px -5px rgba(15, 10, 40, 0.75);
+      0 36px 72px -16px rgba(0, 0, 0, 0.9),
+      0 14px 26px -6px rgba(15, 10, 40, 0.72);
     transform-style: preserve-3d;
   }
 
@@ -118,37 +103,34 @@ const CINEMATIC_HERO_STYLES = `
     background: linear-gradient(90deg, #4b4b5c 0%, #181822 100%);
     box-shadow:
       -2px 0 5px rgba(0, 0, 0, 0.8),
-      inset -1px 0 1px rgba(255, 255, 255, 0.14),
-      inset 1px 0 2px rgba(0, 0, 0, 0.8);
+      inset -1px 0 1px rgba(255, 255, 255, 0.14);
   }
 
   .sf-screen-glare {
-    background: linear-gradient(112deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 44%);
+    background: linear-gradient(112deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0) 44%);
   }
 
   .sf-widget-depth {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
     box-shadow:
-      0 10px 22px rgba(0, 0, 0, 0.36),
+      0 8px 20px rgba(0, 0, 0, 0.34),
       inset 0 1px 1px rgba(255, 255, 255, 0.08),
-      inset 0 -1px 1px rgba(0, 0, 0, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+      inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.09);
   }
 
   .sf-floating-badge {
-    background: linear-gradient(135deg, rgba(20, 18, 44, 0.82) 0%, rgba(10, 10, 26, 0.72) 100%);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
+    background: linear-gradient(135deg, rgba(20, 18, 44, 0.86) 0%, rgba(10, 10, 26, 0.78) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     transform: translateZ(0);
-    -webkit-transform: translateZ(0);
     isolation: isolate;
     box-shadow:
       0 0 0 1px rgba(196, 181, 253, 0.16),
-      0 24px 48px -12px rgba(0, 0, 0, 0.82),
-      inset 0 1px 1px rgba(255, 255, 255, 0.16),
-      inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+      0 20px 44px -12px rgba(0, 0, 0, 0.8),
+      inset 0 1px 1px rgba(255, 255, 255, 0.16);
   }
 
   .sf-progress-ring {
@@ -256,7 +238,7 @@ const CINEMATIC_HERO_STYLES = `
     background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.25),
-      0 12px 30px -6px rgba(124, 58, 237, 0.55);
+      0 12px 28px -6px rgba(124, 58, 237, 0.5);
     color: #ffffff;
     font-size: 0.95rem;
     font-weight: 700;
@@ -264,9 +246,9 @@ const CINEMATIC_HERO_STYLES = `
     white-space: nowrap;
     cursor: pointer;
     transition:
-      --sf-dbutton-from 650ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
-      box-shadow 180ms ease;
+      --sf-dbutton-from 600ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 160ms ease;
   }
 
   .sf-dbutton::before {
@@ -288,7 +270,7 @@ const CINEMATIC_HERO_STYLES = `
   }
 
   .sf-dbutton svg {
-    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .sf-dbutton:active {
@@ -305,7 +287,7 @@ const CINEMATIC_HERO_STYLES = `
       --sf-dbutton-from: 8%;
       box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.35),
-        0 16px 36px -6px rgba(139, 92, 246, 0.65);
+        0 16px 34px -6px rgba(139, 92, 246, 0.62);
     }
     .sf-dbutton:hover .sf-btn-arrow {
       transform: translateX(0.22rem);
@@ -315,11 +297,11 @@ const CINEMATIC_HERO_STYLES = `
   .sf-dbutton[data-quiet] {
     --sf-dbutton-dots: rgba(139, 92, 246, 0.25);
     background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-      0 10px 26px -8px rgba(0, 0, 0, 0.45);
+      0 10px 24px -8px rgba(0, 0, 0, 0.42);
     color: #f8fafc;
   }
 
@@ -494,18 +476,295 @@ function DitherActionButton({
   );
 }
 
+/**
+ * Native touch-first mobile hero (< 768px) and reduced-motion hero.
+ * Uses pure vertical document flow with native OS scroll momentum and gentle
+ * compositor-only reveals—zero sticky scroll-jacking, zero lag, zero jitter.
+ */
+function MobileNativeHero({
+  onGetStarted,
+  onSearchFunding,
+  prefersReducedMotion,
+}: {
+  onGetStarted: () => void;
+  onSearchFunding: (initialQuery?: string) => void;
+  prefersReducedMotion: boolean;
+}) {
+  const previewCardRef = useRef<HTMLDivElement>(null);
+  const [countValue, setCountValue] = useState<number>(prefersReducedMotion ? 500 : 0);
+  const [ringFilled, setRingFilled] = useState<boolean>(prefersReducedMotion);
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setCountValue(500);
+      setRingFilled(true);
+      return;
+    }
+
+    const node = previewCardRef.current;
+    if (!node) return;
+
+    let animFrame = 0;
+    let started = false;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !started) {
+          started = true;
+          setRingFilled(true);
+          const start = performance.now();
+          const duration = 900;
+
+          const tick = (now: number) => {
+            const elapsed = Math.min(1, (now - start) / duration);
+            // Smooth ease-out cubic
+            const eased = 1 - Math.pow(1 - elapsed, 3);
+            setCountValue(Math.round(500 * eased));
+            if (elapsed < 1) {
+              animFrame = requestAnimationFrame(tick);
+            }
+          };
+
+          animFrame = requestAnimationFrame(tick);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(animFrame);
+    };
+  }, [prefersReducedMotion]);
+
+  const revealInitial = prefersReducedMotion ? false : { opacity: 0, y: 20 };
+  const revealInView = { opacity: 1, y: 0 };
+  const revealTransition = { duration: 0.45, ease: [0.16, 1, 0.3, 1] as const };
+
+  return (
+    <section
+      aria-label="StacFund platform showcase"
+      className="relative z-10 w-full pt-24 pb-12 px-4 sm:px-6 overflow-x-clip"
+      style={{
+        touchAction: 'pan-y',
+        background:
+          'radial-gradient(ellipse 95% 42% at 50% 6%, rgba(139, 92, 246, 0.24), transparent 68%), radial-gradient(ellipse 80% 35% at 50% 92%, rgba(16, 185, 129, 0.12), transparent 68%)',
+      }}
+    >
+      <style dangerouslySetInnerHTML={{ __html: CINEMATIC_HERO_STYLES }} />
+
+      {/* 1. Opening Statement + Immediate Thumb-Zone Actions */}
+      <div className="max-w-xl mx-auto text-center mb-10">
+        <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-emerald-400 mb-3">
+          South African Grants · Loans · Incubators
+        </p>
+
+        <h1
+          className="font-display font-black tracking-tight leading-[1.02] mb-4"
+          style={{ textWrap: 'balance' }}
+        >
+          <span className="sf-text-3d-matte block text-[2.35rem] sm:text-5xl">Never Miss</span>{' '}
+          <span className="sf-text-violet-matte block text-[2.35rem] sm:text-5xl mt-1">
+            Funding Again.
+          </span>
+        </h1>
+
+        <p className="text-[15px] sm:text-base text-slate-200/90 leading-relaxed mb-7 max-w-md mx-auto">
+          StacFund matches your business to{' '}
+          <span className="text-white font-semibold tabular-nums">120+</span> live funding programs
+          worth <span className="text-emerald-400 font-semibold tabular-nums">R500M+</span>—then
+          writes your business plan and pitch deck in minutes.
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+          <DitherActionButton onClick={onGetStarted} className="w-full sm:w-auto px-6">
+            Start Free Application
+          </DitherActionButton>
+          <DitherActionButton
+            quiet
+            showArrow={false}
+            onClick={() => onSearchFunding()}
+            className="w-full sm:w-auto px-6"
+          >
+            <Search className="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true" />
+            Explore 120+ Grants
+          </DitherActionButton>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-400">
+          <span>NYDA, NEF, IDC &amp; banks</span>
+          <span aria-hidden="true">·</span>
+          <span>15-min pack</span>
+          <span aria-hidden="true">·</span>
+          <span>Free Cadet tier</span>
+        </div>
+      </div>
+
+      {/* 2. Native Full-Width Mobile Glass App Preview Card */}
+      <motion.div
+        ref={previewCardRef}
+        initial={revealInitial}
+        whileInView={revealInView}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={revealTransition}
+        className="max-w-xl mx-auto sf-depth-card rounded-[1.75rem] p-5 sm:p-6 mb-5"
+      >
+        {/* App Preview Header */}
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300/90">
+              Capital Radar
+            </p>
+            <h2 className="font-display text-lg font-bold tracking-tight text-white">
+              StacFund Hub
+            </h2>
+          </div>
+          <span className="text-xs font-semibold text-emerald-400 tabular-nums">
+            ZAR · Live
+          </span>
+        </div>
+
+        {/* R500M+ Animated Capital Ring Tile */}
+        <div className="sf-widget-depth rounded-2xl p-4 mb-3.5 flex items-center gap-4">
+          <div className="relative w-[72px] h-[72px] shrink-0 flex items-center justify-center">
+            <svg className="w-[72px] h-[72px]" viewBox="0 0 48 48" aria-hidden="true">
+              <circle
+                cx="24"
+                cy="24"
+                r="19"
+                fill="none"
+                stroke="rgba(196, 181, 253, 0.14)"
+                strokeWidth="4.2"
+              />
+              <circle
+                className="sf-progress-ring"
+                cx="24"
+                cy="24"
+                r="19"
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="4.2"
+                style={{
+                  strokeDashoffset: ringFilled ? 14 : 120,
+                  transition: prefersReducedMotion
+                    ? 'none'
+                    : 'stroke-dashoffset 900ms cubic-bezier(0.16, 1, 0.3, 1)',
+                }}
+              />
+            </svg>
+            <span className="absolute text-xs font-black tracking-tight tabular-nums text-white">
+              R{countValue}M+
+            </span>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-white leading-tight">
+              Available SA Capital
+            </p>
+            <p className="text-xs font-medium text-emerald-300 mt-1 tabular-nums">
+              120+ verified live programs
+            </p>
+            <p className="text-xs text-slate-400 mt-1 truncate">
+              NYDA · NEF · IDC · Major Banks
+            </p>
+          </div>
+        </div>
+
+        {/* Interactive Touch-Sized Studio Rows (>= 56px hitboxes) */}
+        <div className="space-y-2.5 mb-4">
+          <button
+            type="button"
+            onClick={onGetStarted}
+            className="sf-widget-depth w-full min-h-[60px] text-left rounded-2xl px-4 py-3 flex items-center gap-3.5 active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/30 to-indigo-600/10 border border-violet-400/30 flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5 text-violet-300" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-white leading-tight truncate">
+                AI Business Plan
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
+                Funder-ready A4 PDF &amp; Word · 15 min
+              </p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onGetStarted}
+            className="sf-widget-depth w-full min-h-[60px] text-left rounded-2xl px-4 py-3 flex items-center gap-3.5 active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/30 to-indigo-600/10 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <Presentation className="w-5 h-5 text-emerald-300" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-white leading-tight truncate">
+                Pitch Deck Designer
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
+                Investor slides &amp; PPTX export
+              </p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onSearchFunding()}
+          className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 active:scale-[0.98] py-3 px-4 text-sm font-bold text-white flex items-center justify-center gap-2 transition-transform shadow-lg shadow-violet-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+        >
+          <span>Explore Matching Grants</span>
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </motion.div>
+
+      {/* 3. Clean 2-Column Mobile Proof Strip (No Clipped Floating Overlays) */}
+      <motion.div
+        initial={revealInitial}
+        whileInView={revealInView}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ ...revealTransition, delay: 0.05 }}
+        className="max-w-xl mx-auto grid grid-cols-2 gap-3"
+      >
+        <div className="rounded-2xl border border-white/10 bg-[#0a0a1a]/90 p-3.5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+            <Banknote className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white tabular-nums truncate">R500M+ Pool</p>
+            <p className="text-[11px] text-slate-400 truncate">120+ SA programs</p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#0a0a1a]/90 p-3.5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center shrink-0">
+            <FileCheck2 className="w-4 h-4 text-violet-300" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">15-Min Pack</p>
+            <p className="text-[11px] text-slate-400 truncate">Plan &amp; Pitch Deck</p>
+          </div>
+        </div>
+      </motion.div>
+    </section>
+  );
+}
+
 export interface StacFundCinematicHeroProps {
   onGetStarted: () => void;
   onSearchFunding: (initialQuery?: string) => void;
   scrollDistanceDesktopPx?: number;
-  scrollDistanceMobilePx?: number;
 }
 
 export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
   onGetStarted,
   onSearchFunding,
-  scrollDistanceDesktopPx = 2400,
-  scrollDistanceMobilePx = 1500,
+  scrollDistanceDesktopPx = 1900,
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const mainCardRef = useRef<HTMLDivElement>(null);
@@ -541,8 +800,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
     };
   }, []);
 
-  const scrollDistancePx = isDesktop ? scrollDistanceDesktopPx : scrollDistanceMobilePx;
-
   // Desktop-only mouse sheen + subtle 3D phone parallax
   useEffect(() => {
     if (!isDesktop || prefersReducedMotion) return;
@@ -555,14 +812,14 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
           mainCardRef.current.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
           mainCardRef.current.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
 
-          if (mockupRef.current && window.scrollY <= scrollDistancePx + window.innerHeight) {
+          if (mockupRef.current && window.scrollY <= scrollDistanceDesktopPx + window.innerHeight) {
             const xVal = (e.clientX / window.innerWidth - 0.5) * 2;
             const yVal = (e.clientY / window.innerHeight - 0.5) * 2;
             gsap.to(mockupRef.current, {
-              rotationY: xVal * 10,
-              rotationX: -yVal * 10,
+              rotationY: xVal * 9,
+              rotationX: -yVal * 9,
               ease: 'power3.out',
-              duration: 1.0,
+              duration: 0.9,
               overwrite: 'auto',
             });
           }
@@ -575,36 +832,24 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
       window.removeEventListener('mousemove', handleMouseMove);
       cancelAnimationFrame(rafRef.current);
     };
-  }, [isDesktop, prefersReducedMotion, scrollDistancePx]);
+  }, [isDesktop, prefersReducedMotion, scrollDistanceDesktopPx]);
 
-  // Compact GSAP ScrollTrigger choreography
+  // Desktop-only 60fps GPU-composited ScrollTrigger choreography (transform + opacity only)
   useEffect(() => {
-    if (prefersReducedMotion || !trackRef.current) return;
+    if (!isDesktop || prefersReducedMotion || !trackRef.current) return;
 
-    const getCollapsedCardMetrics = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const mobile = vw < 768;
-      return {
-        width: Math.round(mobile ? vw * 0.92 : Math.min(vw * 0.86, 1280)),
-        height: Math.round(mobile ? vh * 0.82 : vh * 0.84),
-        borderRadius: mobile ? 28 : 36,
-      };
-    };
-
-    const initialCard = getCollapsedCardMetrics();
     const counterProxy = { value: 0 };
 
     const ctx = gsap.context(() => {
-      gsap.set('.sf-hero-intro-line-1', { autoAlpha: 0, y: 28, scale: 0.96 });
-      gsap.set('.sf-hero-intro-line-2', { autoAlpha: 0, y: 28, scale: 0.96 });
-      gsap.set('.sf-hero-intro-sub', { autoAlpha: 0, y: 20 });
+      gsap.set('.sf-hero-intro-line-1', { autoAlpha: 0, y: 24, scale: 0.97 });
+      gsap.set('.sf-hero-intro-line-2', { autoAlpha: 0, y: 24, scale: 0.97 });
+      gsap.set('.sf-hero-intro-sub', { autoAlpha: 0, y: 18 });
+      // Fixed full-viewport card animated purely via GPU transform (y + scale)
       gsap.set('.sf-main-card', {
-        y: window.innerHeight + 140,
-        width: initialCard.width,
-        height: initialCard.height,
-        borderRadius: `${initialCard.borderRadius}px`,
+        y: () => window.innerHeight + 80,
+        scale: 0.88,
         autoAlpha: 1,
+        force3D: true,
       });
       gsap.set(
         [
@@ -616,13 +861,13 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
         ],
         { autoAlpha: 0 }
       );
-      gsap.set('.sf-cta-wrapper', { autoAlpha: 0, scale: 0.92, filter: 'blur(16px)' });
+      gsap.set('.sf-cta-wrapper', { autoAlpha: 0, scale: 0.94, y: 24 });
 
-      // Crisp arrival intro (fast so Frame 1 CTAs are immediately usable)
-      const introTl = gsap.timeline({ delay: 0.08 });
+      // Crisp arrival intro so Frame 1 CTAs are immediately usable
+      const introTl = gsap.timeline({ delay: 0.06 });
       introTl
         .to('.sf-hero-intro-line-1', {
-          duration: 0.75,
+          duration: 0.65,
           autoAlpha: 1,
           y: 0,
           scale: 1,
@@ -631,23 +876,23 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
         .to(
           '.sf-hero-intro-line-2',
           {
-            duration: 0.75,
+            duration: 0.65,
             autoAlpha: 1,
             y: 0,
             scale: 1,
             ease: 'expo.out',
           },
-          '-=0.52'
+          '-=0.48'
         )
         .to(
           '.sf-hero-intro-sub',
           {
-            duration: 0.65,
+            duration: 0.55,
             autoAlpha: 1,
             y: 0,
             ease: 'power3.out',
           },
-          '-=0.45'
+          '-=0.4'
         );
 
       const scrollTl = gsap.timeline({
@@ -655,21 +900,21 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
           trigger: trackRef.current,
           start: 'top top',
           end: 'bottom bottom',
-          scrub: 0.85,
+          scrub: 0.35,
           invalidateOnRefresh: true,
         },
       });
 
-      // Act 0 → Act 1: Recede opening headline & rise card
+      // Act 0 → Act 1: GPU-only recession of intro + card rise & scale-up
       scrollTl
         .to(
           ['.sf-hero-text-wrapper', '.sf-grid-backdrop'],
           {
-            scale: 1.08,
-            filter: 'blur(14px)',
+            scale: 1.05,
+            y: -28,
             autoAlpha: 0,
             ease: 'power2.inOut',
-            duration: 1.4,
+            duration: 1.0,
           },
           0
         )
@@ -677,53 +922,50 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
           '.sf-main-card',
           {
             y: 0,
-            ease: 'power3.inOut',
-            duration: 1.5,
+            ease: 'power3.out',
+            duration: 1.15,
           },
           0
         )
         .to(
           '.sf-main-card',
           {
-            width: '100%',
-            height: '100%',
-            borderRadius: '0px',
-            ease: 'power3.inOut',
-            duration: 1.1,
+            scale: 1,
+            ease: 'power2.inOut',
+            duration: 0.75,
           },
           'expand'
         )
         .fromTo(
           '.sf-mockup-scroll-wrapper',
-          { y: 180, z: -320, rotationX: 34, rotationY: -18, autoAlpha: 0, scale: 0.72 },
+          { y: 120, rotationX: 22, rotationY: -12, autoAlpha: 0, scale: 0.84 },
           {
             y: 0,
-            z: 0,
             rotationX: 0,
             rotationY: 0,
             autoAlpha: 1,
             scale: 1,
             ease: 'expo.out',
-            duration: 1.8,
+            duration: 1.25,
           },
-          '-=0.6'
+          '-=0.55'
         )
         .fromTo(
           '.sf-phone-widget',
-          { y: 26, autoAlpha: 0, scale: 0.96 },
-          { y: 0, autoAlpha: 1, scale: 1, stagger: 0.12, ease: 'power3.out', duration: 1.1 },
-          '-=1.1'
+          { y: 20, autoAlpha: 0, scale: 0.97 },
+          { y: 0, autoAlpha: 1, scale: 1, stagger: 0.08, ease: 'power3.out', duration: 0.85 },
+          '-=0.85'
         )
         .to(
           '.sf-progress-ring',
-          { strokeDashoffset: 14, duration: 1.4, ease: 'power3.inOut' },
-          '-=0.9'
+          { strokeDashoffset: 14, duration: 1.0, ease: 'power3.inOut' },
+          '-=0.75'
         )
         .to(
           counterProxy,
           {
             value: 500,
-            duration: 1.4,
+            duration: 1.0,
             ease: 'expo.out',
             onUpdate: () => {
               if (counterSpanRef.current) {
@@ -731,83 +973,72 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
               }
             },
           },
-          '-=1.4'
+          '-=1.0'
         )
         .fromTo(
           '.sf-floating-badge-item',
-          { y: 60, autoAlpha: 0, scale: 0.86 },
-          { y: 0, autoAlpha: 1, scale: 1, ease: 'back.out(1.3)', duration: 1.1, stagger: 0.16 },
-          '-=1.2'
+          { y: 40, autoAlpha: 0, scale: 0.9 },
+          { y: 0, autoAlpha: 1, scale: 1, ease: 'power3.out', duration: 0.8, stagger: 0.12 },
+          '-=0.9'
         )
         .fromTo(
           '.sf-card-left-text',
-          { x: -36, autoAlpha: 0 },
-          { x: 0, autoAlpha: 1, ease: 'power4.out', duration: 1.1 },
-          '-=1.1'
+          { x: -28, autoAlpha: 0 },
+          { x: 0, autoAlpha: 1, ease: 'power3.out', duration: 0.8 },
+          '-=0.85'
         )
         .fromTo(
           '.sf-card-right-text',
-          { x: 36, autoAlpha: 0, scale: 0.9 },
-          { x: 0, autoAlpha: 1, scale: 1, ease: 'expo.out', duration: 1.1 },
+          { x: 28, autoAlpha: 0, scale: 0.94 },
+          { x: 0, autoAlpha: 1, scale: 1, ease: 'power3.out', duration: 0.8 },
           '<'
         )
-        // Hold beat so visitors can inspect the showcase
-        .to({}, { duration: 1.5 })
-        // Act 1 → Act 2: Outro phone & reveal finale backdrop
+        // Brief readable pause (no sluggish dead zone)
+        .to({}, { duration: 0.65 })
+        // Act 1 → Act 2: Clean GPU exit & Dither Wave Finale reveal
         .set('.sf-cta-wrapper', { autoAlpha: 1 })
         .to(
-          ['.sf-mockup-scroll-wrapper', '.sf-card-left-text', '.sf-card-right-text'],
+          [
+            '.sf-mockup-scroll-wrapper',
+            '.sf-card-left-text',
+            '.sf-card-right-text',
+            '.sf-floating-badge-item',
+          ],
           {
-            scale: 0.92,
-            y: -32,
-            z: -160,
+            scale: 0.94,
+            y: -26,
             autoAlpha: 0,
-            ease: 'power3.in',
-            duration: 0.95,
-            stagger: 0.04,
-          },
-          'outro'
-        )
-        // Separate floating badges from Z-axis transform to avoid backdrop-filter glitch
-        .to(
-          '.sf-floating-badge-item',
-          {
-            scale: 0.92,
-            y: -32,
-            autoAlpha: 0,
-            ease: 'power3.in',
-            duration: 0.95,
-            stagger: 0.04,
+            ease: 'power2.in',
+            duration: 0.65,
+            stagger: 0.03,
           },
           'outro'
         )
         .to(
           '.sf-main-card',
           {
-            width: () => getCollapsedCardMetrics().width,
-            height: () => getCollapsedCardMetrics().height,
-            borderRadius: () => `${getCollapsedCardMetrics().borderRadius}px`,
-            ease: 'expo.inOut',
-            duration: 1.25,
+            scale: 0.88,
+            ease: 'power2.inOut',
+            duration: 0.75,
           },
           'pullback'
         )
         .to(
           '.sf-cta-wrapper',
-          { scale: 1, filter: 'blur(0px)', ease: 'expo.inOut', duration: 1.25 },
+          { scale: 1, y: 0, ease: 'power3.out', duration: 0.85 },
           'pullback'
         )
         .to(
           '.sf-main-card',
           {
-            y: () => -window.innerHeight - 240,
+            y: () => -window.innerHeight - 120,
             ease: 'power3.in',
-            duration: 1.15,
+            duration: 0.85,
           },
           'exitCard'
         )
-        // Hold beat on finale CTA before unsticking cleanly into Funder Marquee
-        .to({}, { duration: 1.1 });
+        // Brief landing beat on finale before smoothly unsticking into Marquee
+        .to({}, { duration: 0.55 });
     }, trackRef);
 
     const refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -816,170 +1047,43 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
       cancelAnimationFrame(refreshId);
       ctx.revert();
     };
-  }, [prefersReducedMotion, scrollDistancePx]);
+  }, [isDesktop, prefersReducedMotion, scrollDistanceDesktopPx]);
+
+  // Mobile (< 768px) & Reduced-Motion: Pure native vertical flow + native glass preview card
+  if (!isDesktop || prefersReducedMotion) {
+    return (
+      <MobileNativeHero
+        onGetStarted={onGetStarted}
+        onSearchFunding={onSearchFunding}
+        prefersReducedMotion={prefersReducedMotion}
+      />
+    );
+  }
 
   const handleScrollPreview = () => {
     window.scrollTo({
-      top: Math.round(window.innerHeight * 0.95),
+      top: Math.round(window.innerHeight * 0.85),
       behavior: 'smooth',
     });
   };
-
-  // Shared Finale CTA inner content
-  const finaleInner = (
-    <div className="max-w-3xl mx-auto px-4">
-      <p className="text-xs font-semibold tracking-[0.18em] uppercase text-emerald-400 mb-4">
-        Built for South African Founders
-      </p>
-      <h2
-        className="font-display text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white mb-5 leading-[1.06]"
-        style={{ textWrap: 'balance' }}
-      >
-        Turn funding friction into funded growth.
-      </h2>
-      <p className="text-base sm:text-lg text-indigo-100/80 max-w-xl mx-auto font-normal leading-relaxed mb-9">
-        Start free on Cadet, see every grant and loan you actually qualify for, and generate your business plan and pitch deck in minutes.
-      </p>
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-        <DitherActionButton
-          onClick={onGetStarted}
-          className="w-full sm:w-auto px-7"
-        >
-          Start Free Application
-        </DitherActionButton>
-        <DitherActionButton
-          quiet
-          showArrow={false}
-          onClick={() => onSearchFunding()}
-          className="w-full sm:w-auto px-7"
-        >
-          <Search className="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true" />
-          Explore 120+ Grants
-        </DitherActionButton>
-      </div>
-      <div className="mt-7 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-slate-300/80">
-        <span>Free forever on Cadet</span>
-        <span aria-hidden="true">·</span>
-        <span>120+ verified SA programs</span>
-        <span aria-hidden="true">·</span>
-        <span>Transparent ZAR pricing</span>
-      </div>
-    </div>
-  );
-
-  // Accessible static layout for prefers-reduced-motion users
-  if (prefersReducedMotion) {
-    return (
-      <section className="relative z-10 pt-28 pb-20 px-6 max-w-7xl mx-auto">
-        <style dangerouslySetInnerHTML={{ __html: CINEMATIC_HERO_STYLES }} />
-        <div className="text-center max-w-4xl mx-auto mb-14">
-          <h1
-            className="font-display text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.02] mb-6"
-            style={{ textWrap: 'balance' }}
-          >
-            Never Miss <span className="sf-text-violet-matte">Funding Again</span>
-          </h1>
-          <p className="text-base sm:text-lg text-slate-200 max-w-2xl mx-auto leading-relaxed mb-8">
-            StacFund matches your business to 120+ live South African grants, loans, and incubators—then drafts the business plan and pitch deck you need to apply.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <DitherActionButton onClick={onGetStarted} className="w-full sm:w-auto px-7">
-              Start Free Application
-            </DitherActionButton>
-            <DitherActionButton
-              quiet
-              showArrow={false}
-              onClick={() => onSearchFunding()}
-              className="w-full sm:w-auto px-7"
-            >
-              <Search className="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true" />
-              Explore 120+ Grants
-            </DitherActionButton>
-          </div>
-        </div>
-
-        <div className="sf-depth-card rounded-[2rem] p-8 md:p-12 grid grid-cols-1 lg:grid-cols-3 gap-10 items-center">
-          <div className="text-center lg:text-left">
-            <p className="text-xs font-semibold tracking-[0.16em] uppercase text-emerald-400 mb-3">
-              South African SME Capital
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mb-4 tracking-tight">
-              Capital ready, in minutes.
-            </h2>
-            <p className="text-sm sm:text-base text-indigo-100/75 leading-relaxed">
-              Skip scattered portals and blank pages. Upload your docs once, track R500M+ in live capital, and export funder-ready business plans and investor pitch decks.
-            </p>
-          </div>
-
-          <div className="flex justify-center">
-            <div className="w-[272px] rounded-[2.6rem] sf-iphone-bezel p-[7px]">
-              <div className="bg-[#070815] rounded-[2.2rem] p-5 text-white space-y-3">
-                <div className="flex items-center justify-between text-xs text-slate-300">
-                  <span className="font-semibold text-white">StacFund</span>
-                  <span className="text-emerald-400 font-medium">ZAR · Live</span>
-                </div>
-                <div className="sf-widget-depth rounded-2xl p-3.5 flex items-center gap-3">
-                  <div className="text-xl font-black tabular-nums text-emerald-400">R500M+</div>
-                  <div className="text-xs text-slate-300">Available SA grants &amp; loans</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onGetStarted}
-                  className="w-full text-left sf-widget-depth rounded-2xl p-3 flex items-center gap-3 hover:border-violet-400/40 transition-colors"
-                >
-                  <FileText className="w-5 h-5 text-violet-300 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-white">AI Business Plan</p>
-                    <p className="text-[11px] text-slate-400">Funder-ready A4 &amp; Word</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={onGetStarted}
-                  className="w-full text-left sf-widget-depth rounded-2xl p-3 flex items-center gap-3 hover:border-emerald-400/40 transition-colors"
-                >
-                  <Presentation className="w-5 h-5 text-emerald-300 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-white">Pitch Deck Designer</p>
-                    <p className="text-[11px] text-slate-400">Investor slides in minutes</p>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-center lg:text-right">
-            <p className="font-display text-4xl sm:text-5xl font-black tracking-tighter sf-text-card-silver">
-              STACFUND
-            </p>
-            <p className="text-xs text-slate-400 mt-3">
-              120+ SA Programs · 15-Min Application Pack
-            </p>
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section
       ref={trackRef}
       aria-label="StacFund platform showcase"
       className="relative w-full z-10"
-      style={{ height: `calc(100dvh + ${scrollDistancePx}px)` }}
+      style={{ height: `calc(100vh + ${scrollDistanceDesktopPx}px)` }}
     >
       <style dangerouslySetInnerHTML={{ __html: CINEMATIC_HERO_STYLES }} />
 
       <div
-        className="sticky top-0 w-full h-[100dvh] overflow-hidden flex items-center justify-center bg-[#050510]/85 text-white font-sans antialiased"
+        className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center bg-[#050510]/85 text-white font-sans antialiased"
         style={{ perspective: '1500px' }}
       >
-        <div className="sf-film-grain" aria-hidden="true" />
         <div
-          className="sf-grid-backdrop absolute inset-0 z-0 pointer-events-none opacity-65"
+          className="sf-grid-backdrop absolute inset-0 z-0 pointer-events-none opacity-65 will-change-transform"
           aria-hidden="true"
         />
-        {/* Ambient cosmic violet & emerald atmosphere behind Act 0 */}
         <div
           className="absolute inset-0 z-0 pointer-events-none"
           aria-hidden="true"
@@ -990,25 +1094,25 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
         />
 
         {/* ACT 0: Opening Headline + Immediate CTAs */}
-        <div className="sf-hero-text-wrapper absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-5 sm:px-8 pt-16 pb-10 will-change-transform">
+        <div className="sf-hero-text-wrapper absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-8 pt-16 pb-10 will-change-transform">
           <div className="max-w-4xl mx-auto">
-            <p className="sf-hero-intro-sub sf-gsap-reveal text-xs sm:text-sm font-semibold tracking-[0.18em] uppercase text-emerald-400 mb-4">
+            <p className="sf-hero-intro-sub sf-gsap-reveal text-sm font-semibold tracking-[0.18em] uppercase text-emerald-400 mb-4">
               South African Grants · Loans · Incubators
             </p>
             <h1
               className="font-display font-black tracking-tight leading-[0.98] mb-5"
               style={{ textWrap: 'balance' }}
             >
-              <span className="sf-hero-intro-line-1 sf-gsap-reveal sf-text-3d-matte block text-4xl sm:text-6xl lg:text-[4.75rem]">
+              <span className="sf-hero-intro-line-1 sf-gsap-reveal sf-text-3d-matte block text-6xl lg:text-[4.75rem]">
                 Never Miss
-              </span>
-              <span className="sf-hero-intro-line-2 sf-gsap-reveal sf-text-violet-matte block text-4xl sm:text-6xl lg:text-[4.75rem] mt-1">
+              </span>{' '}
+              <span className="sf-hero-intro-line-2 sf-gsap-reveal sf-text-violet-matte block text-6xl lg:text-[4.75rem] mt-1">
                 Funding Again.
               </span>
             </h1>
 
             <div className="sf-hero-intro-sub sf-gsap-reveal">
-              <p className="text-base sm:text-lg lg:text-xl text-slate-200/90 max-w-2xl mx-auto leading-relaxed mb-8 font-normal">
+              <p className="text-lg lg:text-xl text-slate-200/90 max-w-2xl mx-auto leading-relaxed mb-8 font-normal">
                 StacFund matches your business to{' '}
                 <span className="text-white font-semibold tabular-nums">120+</span> live funding
                 programs worth{' '}
@@ -1016,18 +1120,15 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                 builds the business plan and pitch deck you need to apply.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-                <DitherActionButton
-                  onClick={onGetStarted}
-                  className="w-full sm:w-auto px-7"
-                >
+              <div className="flex items-center justify-center gap-3.5">
+                <DitherActionButton onClick={onGetStarted} className="px-7">
                   Start Free Application
                 </DitherActionButton>
                 <DitherActionButton
                   quiet
                   showArrow={false}
                   onClick={() => onSearchFunding()}
-                  className="w-full sm:w-auto px-7"
+                  className="px-7"
                 >
                   <Search className="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true" />
                   Explore 120+ Grants
@@ -1054,56 +1155,88 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
           </button>
         </div>
 
-        {/* ACT 2: Finale Conversion Backdrop (Desktop Dither Wave / Mobile Lightweight Gradient) */}
+        {/* ACT 2: Desktop Violet-Indigo SVG Dither Wave Finale */}
         <div className="sf-cta-wrapper absolute inset-0 z-10 sf-gsap-reveal pointer-events-auto will-change-transform">
-          {isDesktop ? (
-            <StacFundDitherWave>{finaleInner}</StacFundDitherWave>
-          ) : (
-            <div
-              className="w-full h-full flex flex-col items-center justify-center text-center px-5 pt-16 pb-8"
-              style={{
-                background:
-                  'radial-gradient(ellipse 95% 52% at 50% 0%, rgba(124, 58, 237, 0.34), transparent 68%), radial-gradient(ellipse 75% 42% at 50% 100%, rgba(16, 185, 129, 0.14), transparent 65%), #050510',
-              }}
-            >
-              {finaleInner}
+          <StacFundDitherWave>
+            <div className="max-w-3xl mx-auto px-4">
+              <p className="text-xs font-semibold tracking-[0.18em] uppercase text-emerald-400 mb-4">
+                Built for South African Founders
+              </p>
+              <h2
+                className="font-display text-5xl lg:text-6xl font-black tracking-tight text-white mb-5 leading-[1.06]"
+                style={{ textWrap: 'balance' }}
+              >
+                Turn funding friction into funded growth.
+              </h2>
+              <p className="text-lg text-indigo-100/80 max-w-xl mx-auto font-normal leading-relaxed mb-9">
+                Start free on Cadet, see every grant and loan you actually qualify for, and generate
+                your business plan and pitch deck in minutes.
+              </p>
+              <div className="flex items-center justify-center gap-3.5">
+                <DitherActionButton onClick={onGetStarted} className="px-7">
+                  Start Free Application
+                </DitherActionButton>
+                <DitherActionButton
+                  quiet
+                  showArrow={false}
+                  onClick={() => onSearchFunding()}
+                  className="px-7"
+                >
+                  <Search className="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true" />
+                  Explore 120+ Grants
+                </DitherActionButton>
+              </div>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-slate-300/80">
+                <span>Free forever on Cadet</span>
+                <span aria-hidden="true">·</span>
+                <span>120+ verified SA programs</span>
+                <span aria-hidden="true">·</span>
+                <span>Transparent ZAR pricing</span>
+              </div>
             </div>
-          )}
+          </StacFundDitherWave>
         </div>
 
-        {/* ACT 1: Physical Deep Violet-Indigo Showcase Card */}
+        {/* ACT 1: GPU-Composited Deep Violet-Indigo Showcase Card (Fixed Full Size, Animated via Scale + Y) */}
         <div
           className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none"
           style={{ perspective: '1500px' }}
         >
           <div
             ref={mainCardRef}
-            className="sf-main-card sf-depth-card relative overflow-hidden sf-gsap-reveal flex items-center justify-center pointer-events-auto"
+            className="sf-main-card sf-depth-card w-full h-full rounded-[28px] relative overflow-hidden sf-gsap-reveal flex items-center justify-center pointer-events-auto will-change-transform"
           >
             <div className="sf-card-sheen" aria-hidden="true" />
 
-            <div className="relative w-full h-full max-w-7xl mx-auto px-5 lg:px-12 flex flex-col justify-evenly lg:grid lg:grid-cols-3 items-center lg:gap-8 z-10 pt-16 pb-6 lg:py-0">
-              {/* RIGHT (Desktop) / TOP (Mobile): BRAND WORDMARK */}
-              <div className="sf-card-right-text sf-gsap-reveal order-1 lg:order-3 flex flex-col items-center lg:items-end justify-center z-20 w-full">
-                <h2 className="font-display font-black uppercase tracking-tighter sf-text-card-silver text-3xl sm:text-5xl lg:text-[3.25rem] xl:text-[4rem] leading-none">
-                  STACFUND
-                </h2>
-                <p className="hidden lg:block text-xs text-indigo-200/65 mt-3 tracking-wide text-right">
-                  Funding Discovery · AI Document Studios
+            <div className="relative w-full h-full max-w-7xl mx-auto px-6 lg:px-12 grid grid-cols-3 items-center gap-8 z-10 pt-14">
+              {/* LEFT: NARRATIVE COPY */}
+              <div className="sf-card-left-text sf-gsap-reveal flex flex-col justify-center text-left z-20 will-change-transform">
+                <p className="text-xs font-semibold tracking-[0.16em] uppercase text-emerald-400 mb-3">
+                  South African SME Capital
+                </p>
+                <h3
+                  className="font-display text-white text-2xl lg:text-3xl xl:text-4xl font-bold mb-4 tracking-tight leading-tight"
+                  style={{ textWrap: 'balance' }}
+                >
+                  Capital ready, in minutes.
+                </h3>
+                <p className="text-indigo-100/75 text-sm lg:text-base font-normal leading-relaxed">
+                  <span className="text-white font-semibold">StacFund</span> cross-checks your
+                  business against live grants, loans, and incubators—then writes the investor
+                  business plan and pitch deck funders expect.
                 </p>
               </div>
 
               {/* CENTER: 3D IPHONE MOCKUP */}
               <div
-                className="sf-mockup-scroll-wrapper order-2 lg:order-2 relative w-full h-[360px] sm:h-[430px] lg:h-[590px] flex items-center justify-center z-10"
+                className="sf-mockup-scroll-wrapper relative w-full h-[580px] flex items-center justify-center z-10 will-change-transform"
                 style={{ perspective: '1000px' }}
               >
-                <div className="relative w-full h-full flex items-center justify-center transform scale-[0.62] sm:scale-[0.76] lg:scale-100">
+                <div className="relative w-full h-full flex items-center justify-center transform md:scale-[0.86] lg:scale-100">
                   <div
                     ref={mockupRef}
                     className="relative w-[284px] h-[580px] rounded-[3rem] sf-iphone-bezel flex flex-col will-change-transform"
                   >
-                    {/* Side Hardware Buttons */}
                     <div
                       className="absolute top-[118px] -left-[3px] w-[3px] h-[24px] sf-hardware-btn rounded-l-md z-0"
                       aria-hidden="true"
@@ -1121,7 +1254,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                       aria-hidden="true"
                     />
 
-                    {/* Phone Screen */}
                     <div className="absolute inset-[7px] bg-[#070815] rounded-[2.5rem] overflow-hidden shadow-[inset_0_0_16px_rgba(0,0,0,1)] text-white z-10">
                       <div
                         className="absolute inset-0 sf-screen-glare z-30 pointer-events-none"
@@ -1136,7 +1268,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                         }}
                       />
 
-                      {/* Clean Hardware Dynamic Island */}
                       <div
                         className="absolute top-[8px] left-1/2 -translate-x-1/2 w-[96px] h-[26px] bg-black rounded-full z-40 flex items-center justify-end px-3 shadow-[inset_0_-1px_2px_rgba(255,255,255,0.08)]"
                         aria-hidden="true"
@@ -1145,7 +1276,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                       </div>
 
                       <div className="relative z-10 w-full h-full pt-12 px-4 pb-6 flex flex-col justify-between">
-                        {/* Header + R500M+ Ring Counter */}
                         <div>
                           <div className="sf-phone-widget flex justify-between items-center mb-4">
                             <div className="flex flex-col">
@@ -1161,7 +1291,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                             </div>
                           </div>
 
-                          {/* R500M+ Animated Counter Card */}
                           <div className="sf-phone-widget sf-widget-depth rounded-2xl p-3.5 mb-3">
                             <div className="flex items-center gap-3.5">
                               <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
@@ -1205,7 +1334,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                             </div>
                           </div>
 
-                          {/* Featured Opportunity Strip */}
                           <div className="sf-phone-widget rounded-xl bg-violet-500/10 border border-violet-400/20 px-3 py-2 flex items-center justify-between text-[10px]">
                             <span className="text-violet-100 font-semibold truncate">
                               NYDA · NEF · IDC · Banks
@@ -1216,7 +1344,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                           </div>
                         </div>
 
-                        {/* Interactive AI Studios inside Phone */}
                         <div className="space-y-2.5 pb-1">
                           <button
                             type="button"
@@ -1245,7 +1372,10 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                             className="sf-phone-widget sf-widget-depth w-full text-left rounded-2xl p-3 flex items-center gap-3 hover:border-emerald-400/45 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                           >
                             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/30 to-indigo-600/10 border border-emerald-400/30 flex items-center justify-center shrink-0">
-                              <Presentation className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+                              <Presentation
+                                className="w-4 h-4 text-emerald-300"
+                                aria-hidden="true"
+                              />
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="text-[11.5px] font-bold text-white truncate leading-tight">
@@ -1270,7 +1400,6 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                           </button>
                         </div>
 
-                        {/* Home Indicator */}
                         <div
                           className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[108px] h-[4px] bg-white/20 rounded-full"
                           aria-hidden="true"
@@ -1280,29 +1409,29 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                   </div>
 
                   {/* Floating Glass Proof Badges */}
-                  <div className="sf-floating-badge-item sf-floating-badge absolute flex top-8 lg:top-14 left-[-10px] sm:left-[-68px] lg:left-[-130px] rounded-xl lg:rounded-2xl p-2.5 lg:p-3.5 items-center gap-3 z-30 pointer-events-none">
-                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-emerald-400/25 via-emerald-500/10 to-transparent flex items-center justify-center border border-emerald-400/35 shrink-0">
-                      <Banknote className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-300" aria-hidden="true" />
+                  <div className="sf-floating-badge-item sf-floating-badge absolute flex top-14 md:left-[-84px] lg:left-[-130px] rounded-2xl p-3.5 items-center gap-3 z-30 pointer-events-none will-change-transform">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400/25 via-emerald-500/10 to-transparent flex items-center justify-center border border-emerald-400/35 shrink-0">
+                      <Banknote className="w-5 h-5 text-emerald-300" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-white text-xs lg:text-sm font-bold tracking-tight whitespace-nowrap tabular-nums">
+                      <p className="text-white text-sm font-bold tracking-tight whitespace-nowrap tabular-nums">
                         R500M+ Capital Pool
                       </p>
-                      <p className="text-indigo-200/70 text-[10px] lg:text-xs font-medium whitespace-nowrap">
+                      <p className="text-indigo-200/70 text-xs font-medium whitespace-nowrap">
                         120+ live SA programs
                       </p>
                     </div>
                   </div>
 
-                  <div className="sf-floating-badge-item sf-floating-badge absolute flex bottom-8 lg:bottom-14 right-[-10px] sm:right-[-68px] lg:right-[-130px] rounded-xl lg:rounded-2xl p-2.5 lg:p-3.5 items-center gap-3 z-30 pointer-events-none">
-                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-violet-400/25 via-indigo-500/10 to-transparent flex items-center justify-center border border-violet-400/35 shrink-0">
-                      <FileCheck2 className="w-4 h-4 lg:w-5 lg:h-5 text-violet-300" aria-hidden="true" />
+                  <div className="sf-floating-badge-item sf-floating-badge absolute flex bottom-14 md:right-[-84px] lg:right-[-130px] rounded-2xl p-3.5 items-center gap-3 z-30 pointer-events-none will-change-transform">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-400/25 via-indigo-500/10 to-transparent flex items-center justify-center border border-violet-400/35 shrink-0">
+                      <FileCheck2 className="w-5 h-5 text-violet-300" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-white text-xs lg:text-sm font-bold tracking-tight whitespace-nowrap">
+                      <p className="text-white text-sm font-bold tracking-tight whitespace-nowrap">
                         Funder-Ready Pack
                       </p>
-                      <p className="text-indigo-200/70 text-[10px] lg:text-xs font-medium whitespace-nowrap">
+                      <p className="text-indigo-200/70 text-xs font-medium whitespace-nowrap">
                         Business Plan &amp; Pitch Deck
                       </p>
                     </div>
@@ -1310,21 +1439,13 @@ export const CinematicHero: React.FC<StacFundCinematicHeroProps> = ({
                 </div>
               </div>
 
-              {/* LEFT (Desktop) / BOTTOM (Mobile): NARRATIVE COPY */}
-              <div className="sf-card-left-text sf-gsap-reveal order-3 lg:order-1 flex flex-col justify-center text-center lg:text-left z-20 w-full px-2 lg:px-0">
-                <p className="hidden md:block text-xs font-semibold tracking-[0.16em] uppercase text-emerald-400 mb-3">
-                  South African SME Capital
-                </p>
-                <h3
-                  className="font-display text-white text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold mb-0 md:mb-4 tracking-tight leading-tight"
-                  style={{ textWrap: 'balance' }}
-                >
-                  Capital ready, in minutes.
-                </h3>
-                <p className="hidden md:block text-indigo-100/75 text-sm lg:text-base font-normal leading-relaxed mx-auto lg:mx-0 max-w-sm lg:max-w-none">
-                  <span className="text-white font-semibold">StacFund</span> cross-checks your
-                  business against live grants, loans, and incubators—then writes the investor
-                  business plan and pitch deck funders expect.
+              {/* RIGHT: BRAND WORDMARK */}
+              <div className="sf-card-right-text sf-gsap-reveal flex flex-col items-end justify-center z-20 will-change-transform">
+                <h2 className="font-display font-black uppercase tracking-tighter sf-text-card-silver text-4xl lg:text-[3.25rem] xl:text-[4rem] leading-none">
+                  STACFUND
+                </h2>
+                <p className="text-xs text-indigo-200/65 mt-3 tracking-wide text-right">
+                  Funding Discovery · AI Document Studios
                 </p>
               </div>
             </div>

@@ -341,6 +341,7 @@ const App: React.FC = () => {
           <Landing
             onGetStarted={() => navigateToAuth('signup')}
             onLogin={() => navigateToAuth('login')}
+            onPricing={triggerPricing}
             onSearchFunding={(initialQuery?: string) => {
               setLandingSearchQuery(initialQuery || '');
               setCurrentPage('funding');
@@ -437,6 +438,7 @@ const App: React.FC = () => {
           <Landing
             onGetStarted={() => navigateToAuth('signup')}
             onLogin={() => navigateToAuth('login')}
+            onPricing={triggerPricing}
             onSearchFunding={(initialQuery?: string) => {
               setLandingSearchQuery(initialQuery || '');
               setCurrentPage('funding');
