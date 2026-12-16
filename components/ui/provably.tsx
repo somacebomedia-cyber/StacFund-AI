@@ -916,15 +916,18 @@ const PROVABLY_CSS = `
 .cv-hero .cv-sweep {
   --cv-gradient: linear-gradient(110deg, #6d7bff, var(--color-cv-violet) 50%, #8a4ff0);
   --cv-glint: rgba(255, 255, 255, 0.45);
+  --sf-dither-from: 56%;
+  --cv-dither-squares: rgba(16, 8, 56, 0.56);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: 0.78rem;
   cursor: pointer;
   transition:
+    --sf-dither-from 650ms cubic-bezier(0.23, 1, 0.32, 1),
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.3s ease,
@@ -932,9 +935,32 @@ const PROVABLY_CSS = `
     scale 0.2s ease;
 }
 
+.cv-hero .cv-sweep:not(.cv-sweep-link):not([data-dither='off'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--cv-dither-squares);
+  -webkit-mask-image:
+    var(--sf-square-mask, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'%3E%3Crect x='1' y='1' width='3' height='3' rx='0.45' fill='%23000'/%3E%3C/svg%3E")),
+    linear-gradient(90deg, transparent var(--sf-dither-from), #000 calc(var(--sf-dither-from) + 54%));
+  mask-image:
+    var(--sf-square-mask, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'%3E%3Crect x='1' y='1' width='3' height='3' rx='0.45' fill='%23000'/%3E%3C/svg%3E")),
+    linear-gradient(90deg, transparent var(--sf-dither-from), #000 calc(var(--sf-dither-from) + 54%));
+  -webkit-mask-size: 5px 5px, 100% 100%;
+  mask-size: 5px 5px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat;
+  mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
 .cv-hero .cv-sweep:hover,
 .cv-hero .cv-sweep:focus-visible {
-  translate: 0 -3px;
+  --sf-dither-from: 8%;
+  translate: 0 -2px;
 }
 
 .cv-hero .cv-sweep::after {
@@ -953,7 +979,7 @@ const PROVABLY_CSS = `
 }
 
 .cv-hero .cv-sweep:active {
-  scale: 0.98;
+  scale: 0.97;
 }
 
 .cv-hero .cv-sweep:disabled {
@@ -984,6 +1010,7 @@ const PROVABLY_CSS = `
 
 .cv-hero .cv-outline {
   --cv-glint: rgba(90, 79, 240, 0.14);
+  --cv-dither-squares: rgba(124, 92, 255, 0.32);
   border: 1.5px solid transparent;
   background:
     linear-gradient(#ffffff, #ffffff) padding-box,
@@ -992,9 +1019,10 @@ const PROVABLY_CSS = `
 }
 
 .cv-hero[data-theme='dark'] .cv-outline {
-  --cv-glint: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
+  --cv-glint: rgba(255, 255, 255, 0.16);
+  --cv-dither-squares: rgba(196, 181, 253, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: #f8fafc;
@@ -1011,19 +1039,24 @@ const PROVABLY_CSS = `
 .cv-hero[data-theme='dark'] .cv-outline:hover,
 .cv-hero[data-theme='dark'] .cv-outline:focus-visible {
   border-color: rgba(167, 139, 250, 0.55);
-  background: rgba(124, 92, 255, 0.14);
+  background: rgba(124, 92, 255, 0.16);
   box-shadow: 0 14px 28px -14px rgba(124, 92, 255, 0.55);
 }
 
 .cv-hero .cv-solid {
+  --cv-dither-squares: rgba(16, 8, 56, 0.56);
   background: var(--cv-gradient);
   color: #ffffff;
-  box-shadow: 0 16px 30px -16px rgba(90, 79, 240, 0.8);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    0 16px 30px -16px rgba(90, 79, 240, 0.8);
 }
 
 .cv-hero .cv-solid:hover,
 .cv-hero .cv-solid:focus-visible {
-  box-shadow: 0 22px 34px -14px rgba(124, 92, 255, 0.9);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+    0 22px 34px -14px rgba(124, 92, 255, 0.9);
 }
 
 .cv-hero .cv-sweep.cv-sweep-link {
@@ -3635,6 +3668,7 @@ const TrustStrip = () => {
             >
               <button
                 type="button"
+                data-dither="off"
                 onClick={() => ON_SELECT_LOGO?.(logo.label)}
                 title={`Browse ${logo.label} opportunities`}
                 className={cn(
@@ -3787,6 +3821,7 @@ const HeroNavbar = () => {
 
         <button
           type="button"
+          data-dither="off"
           aria-expanded={menuOpen}
           aria-controls="cv-mobile-menu"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -3806,7 +3841,8 @@ const HeroNavbar = () => {
             <img
               src={BRAND.logoSrc}
               alt={`${BRAND.name} logo`}
-              className="h-8 w-8 object-contain sm:h-9 sm:w-9 lg:h-[max(34px,calc(38*var(--cv-u)))] lg:w-[max(34px,calc(38*var(--cv-u)))]"
+              decoding="async"
+              className="h-10 w-auto shrink-0 object-contain sm:h-11 lg:h-[max(42px,calc(46*var(--cv-u)))]"
             />
           ) : (
             <CredentialLogoMark className="h-8 w-auto sm:h-9 lg:h-[max(34px,calc(40*var(--cv-u)))]" />

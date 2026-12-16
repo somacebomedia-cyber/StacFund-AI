@@ -18,8 +18,8 @@
     <meta name="format-detection" content="telephone=no" />
 
     <!-- App icons -->
-    <link rel="icon" type="image/png" href="/icon.png" />
-    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="icon" type="image/png" href="/icon.png?v=2" />
+    <link rel="apple-touch-icon" href="/icon.png?v=2" />
     <link rel="mask-icon" href="/icon.svg" color="#a855f7" />
 
     <!-- Android deep-linking: when this URL is opened in a browser on Android,
@@ -168,7 +168,7 @@
 <body>
     <div id="root">
         <div style="display:flex;height:100vh;justify-content:center;align-items:center;background-color:#050510;flex-direction:column;gap:20px;">
-           <img src="/icon.png" alt="StacFund Logo" style="width:100px;height:100px;object-fit:contain;animation:pulse-logo 2s infinite ease-in-out;">
+           <img src="/icon.png?v=2" alt="StacFund Logo" style="width:100px;height:100px;object-fit:contain;animation:pulse-logo 2s infinite ease-in-out;">
            <div style="color:#6b7280;font-weight:600;font-size:0.875rem;letter-spacing:0.05em;font-family:'Inter',sans-serif;">Loading StacFund...</div>
         </div>
     </div>
@@ -180,7 +180,7 @@
             if ('caches' in window) {
               caches.keys().then(names => {
                 names.forEach(name => {
-                  if (name !== 'stacfund-v32-network-first') {
+                  if (name !== 'stacfund-v33-network-first') {
                     caches.delete(name);
                   }
                 });

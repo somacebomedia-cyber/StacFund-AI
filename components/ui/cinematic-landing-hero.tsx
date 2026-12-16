@@ -283,17 +283,17 @@ const INJECTED_STYLES = `
     }
   }
 
-  /* Shimmering Halftone Dither Buttons */
+  /* Shimmering Micro-Square Dither Buttons */
   @property --dh-dbutton-from {
     syntax: '<percentage>';
     inherits: true;
-    initial-value: 58%;
+    initial-value: 56%;
   }
 
   .dh-dbutton {
     --dh-dbutton-colour: var(--dh-accent, #7c5cff);
-    --dh-dbutton-dots: color-mix(in oklab, var(--dh-dbutton-colour) 58%, #09061f);
-    --dh-dbutton-from: 58%;
+    --dh-dbutton-dots: color-mix(in oklab, var(--dh-dbutton-colour) 54%, #09061f);
+    --dh-dbutton-from: 56%;
     position: relative;
     isolation: isolate;
     display: inline-flex;
@@ -317,7 +317,7 @@ const INJECTED_STYLES = `
     white-space: nowrap;
     cursor: pointer;
     transition:
-      --dh-dbutton-from 700ms cubic-bezier(0.23, 1, 0.32, 1),
+      --dh-dbutton-from 650ms cubic-bezier(0.23, 1, 0.32, 1),
       transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
@@ -326,15 +326,19 @@ const INJECTED_STYLES = `
     position: absolute;
     inset: 0;
     z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
     background: var(--dh-dbutton-dots);
     -webkit-mask-image:
-      radial-gradient(circle, #000 0.085em, transparent 0.11em),
-      linear-gradient(90deg, transparent var(--dh-dbutton-from), #000 calc(var(--dh-dbutton-from) + 55%));
+      var(--sf-square-mask, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'%3E%3Crect x='1' y='1' width='3' height='3' rx='0.45' fill='%23000'/%3E%3C/svg%3E")),
+      linear-gradient(90deg, transparent var(--dh-dbutton-from), #000 calc(var(--dh-dbutton-from) + 54%));
     mask-image:
-      radial-gradient(circle, #000 0.085em, transparent 0.11em),
-      linear-gradient(90deg, transparent var(--dh-dbutton-from), #000 calc(var(--dh-dbutton-from) + 55%));
-    -webkit-mask-size: 0.3em 0.3em, auto;
-    mask-size: 0.3em 0.3em, auto;
+      var(--sf-square-mask, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'%3E%3Crect x='1' y='1' width='3' height='3' rx='0.45' fill='%23000'/%3E%3C/svg%3E")),
+      linear-gradient(90deg, transparent var(--dh-dbutton-from), #000 calc(var(--dh-dbutton-from) + 54%));
+    -webkit-mask-size: 5px 5px, 100% 100%;
+    mask-size: 5px 5px, 100% 100%;
+    -webkit-mask-repeat: repeat, no-repeat;
+    mask-repeat: repeat, no-repeat;
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
   }
@@ -362,10 +366,10 @@ const INJECTED_STYLES = `
   }
 
   .dh-dbutton[data-quiet] {
-    --dh-dbutton-dots: color-mix(in srgb, var(--dh-dbutton-colour) 32%, transparent);
+    --dh-dbutton-dots: color-mix(in srgb, var(--dh-dbutton-colour) 34%, transparent);
     background: #ffffff;
     box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.2),
+      0 0 0 1px rgba(255, 255, 255, 0.22),
       0 10px 26px rgba(0, 0, 0, 0.22);
     color: #0f1024;
   }
@@ -615,11 +619,11 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
         >
           <div className={cn('flex items-center', compact ? 'gap-1 mb-1.5' : 'gap-2 mb-3 sm:mb-4')}>
             <img
-              src="/icon.png"
+              src="/icon.png?v=2"
               alt="StacFund"
               className={cn(
-                'object-contain rounded-md bg-white/15 p-0.5',
-                compact ? 'h-3.5 w-3.5' : 'h-6 w-6 sm:h-7 sm:w-7'
+                'w-auto shrink-0 object-contain',
+                compact ? 'h-4' : 'h-7 sm:h-8'
               )}
             />
             <span
@@ -1498,10 +1502,10 @@ export function CinematicHero({
                           <div className="phone-widget flex items-center justify-between mb-2.5">
                             <div className="flex items-center gap-1.5">
                               <img
-                                src="/icon.png"
+                                src="/icon.png?v=2"
                                 alt=""
                                 aria-hidden="true"
-                                className="w-4 h-4 rounded-[5px] object-contain bg-white/15 p-0.5"
+                                className="h-5 w-auto shrink-0 object-contain"
                               />
                               <span className="text-[12px] font-semibold tracking-tight text-white">
                                 {phoneTitle}

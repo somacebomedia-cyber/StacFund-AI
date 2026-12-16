@@ -337,15 +337,15 @@ const FundingCard: React.FC<FundingCardProps> = ({
         <button 
           onClick={() => onStartApplication(opportunity.opportunity_id)}
           disabled={opportunity.status === 'CLOSED'}
-          className={`flex-1 font-black py-4 px-6 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-xl active:scale-[0.98] ${opportunity.status === 'CLOSED' ? 'bg-gray-800 text-gray-500 cursor-not-allowed' : opportunity.status === 'UPCOMING' ? 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-cyan-500/20' : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-purple-500/20'}`}
+          className={`flex-1 font-black py-4 px-6 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-xl active:scale-[0.98] ${opportunity.status === 'CLOSED' ? 'bg-gray-800 text-gray-500 cursor-not-allowed' : opportunity.status === 'UPCOMING' ? 'sf-dither-btn sf-dither-success bg-cyan-600 hover:bg-cyan-500 text-white shadow-cyan-500/20' : 'sf-dither-btn sf-dither-primary text-white shadow-purple-500/20'}`}
         >
-          {opportunity.status === 'UPCOMING' ? 'Prepare Application' : opportunity.status === 'CLOSED' ? 'Closed' : 'Start Application'} <ChevronRight size={18} />
+          {opportunity.status === 'UPCOMING' ? 'Prepare Application' : opportunity.status === 'CLOSED' ? 'Closed' : 'Start Application'} <ChevronRight size={18} className="sf-dither-arrow" />
         </button>
         <a 
           href={opportunity.pdf_form_url || (opportunity.application_url && opportunity.application_url !== 'N/A' && opportunity.application_url !== '' ? opportunity.application_url : opportunity.source_url)}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black transition-all border border-white/10 flex items-center justify-center gap-2 cursor-pointer"
+          className="sf-dither-btn sf-dither-glass px-6 py-4 rounded-2xl text-white font-black cursor-pointer"
           title="Download/Open Official Form"
         >
           <Download size={18} /> <span className="hidden lg:inline">{opportunity.pdf_form_url ? 'PDF Form' : 'Form'}</span>
@@ -354,18 +354,19 @@ const FundingCard: React.FC<FundingCardProps> = ({
           href={opportunity.source_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 text-cyan-400 hover:text-cyan-300 font-black transition-all border border-cyan-500/30 flex items-center justify-center gap-2 cursor-pointer"
+          className="sf-dither-btn sf-dither-glass px-6 py-4 rounded-2xl text-cyan-300 hover:text-cyan-200 font-black border border-cyan-500/30 cursor-pointer"
           title="Visit Official Source"
         >
-          Source <ArrowUpRight size={18} />
+          Source <ArrowUpRight size={18} className="sf-dither-arrow" />
         </a>
         <button 
           onClick={() => onViewDetails(opportunity.opportunity_id)}
-          className="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black transition-all border border-white/10 flex items-center justify-center gap-2"
+          className="sf-dither-btn sf-dither-glass px-6 py-4 rounded-2xl text-white font-black"
         >
           Details <Info size={18} />
         </button>
         <button 
+          data-dither="off"
           onClick={() => setShowRoadmap(!showRoadmap)}
           className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all border border-white/10 flex items-center justify-center"
           title="Toggle Preparation Roadmap"

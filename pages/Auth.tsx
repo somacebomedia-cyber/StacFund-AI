@@ -33,7 +33,7 @@ type AuthState = 'login' | 'signup' | 'forgot_password' | 'verification_pending'
 
 const StacFundLogo = ({ size = 40 }: { size?: number }) => (
   <img
-    src="/icon.png"
+    src="/icon.png?v=2"
     alt="StacFund Logo"
     style={{ width: size, height: size, objectFit: 'contain' }}
   />
@@ -505,9 +505,9 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
           <button
             type="button"
             onClick={proceedToDashboard}
-            className="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(16,185,129,0.3)] active:scale-[0.98]"
+            className="sf-dither-btn sf-dither-success w-full py-4 px-6 font-black text-base"
           >
-            Go to Mission Control <ArrowRight size={20} />
+            Go to Mission Control <ArrowRight size={20} className="sf-dither-arrow" />
           </button>
         </motion.div>
       </div>
@@ -599,7 +599,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
               <button
                 disabled={isLoading}
                 type="submit"
-                className="mt-4 w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-60"
+                className="sf-dither-btn sf-dither-primary mt-4 w-full py-4 px-6 font-black text-sm"
               >
                 {isLoading ? (
                   <Loader2 size={20} className="animate-spin" />
@@ -739,7 +739,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
               <button
                 disabled={isLoading}
                 type="submit"
-                className="mt-6 w-full relative bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)] active:scale-[0.98] disabled:opacity-70 group overflow-hidden"
+                className="sf-dither-btn sf-dither-primary mt-6 w-full py-4 px-6 font-black text-sm group"
               >
                 {isLoading ? (
                   <>
@@ -748,8 +748,8 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
                   </>
                 ) : (
                   <>
-                    <span className="relative z-10">{authState === 'login' ? 'Log In' : 'Create Free Account'}</span>
-                    <ArrowRight size={18} className="relative z-10 group-hover:translate-x-1 transition-transform" />
+                    <span>{authState === 'login' ? 'Log In' : 'Create Free Account'}</span>
+                    <ArrowRight size={18} className="sf-dither-arrow" />
                   </>
                 )}
               </button>
@@ -764,7 +764,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={isLoading}
-                className="w-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-3 transition-all active:scale-[0.98] disabled:opacity-70"
+                className="sf-dither-btn sf-dither-glass w-full py-3.5 px-5 font-bold text-sm gap-3"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24">
                   <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

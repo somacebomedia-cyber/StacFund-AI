@@ -380,8 +380,12 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
 
           {/* Billing Toggle */}
           <div className="flex justify-center mt-5">
-            <div className="bg-white/5 p-1 rounded-xl inline-flex border border-white/10">
+            <div className="bg-white/5 p-1 rounded-xl inline-flex border border-white/10" role="tablist" aria-label="Billing cycle">
               <button
+                type="button"
+                role="tab"
+                aria-selected={billing === 'monthly'}
+                data-dither="off"
                 onClick={() => setBilling('monthly')}
                 disabled={isProcessing}
                 className={`px-5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
@@ -391,6 +395,10 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                 Monthly
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={billing === 'yearly'}
+                data-dither="off"
                 onClick={() => setBilling('yearly')}
                 disabled={isProcessing}
                 className={`px-5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
@@ -447,7 +455,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                     onClose();
                     onRequireAuth();
                   }}
-                  className="w-full py-3.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                  className="sf-dither-btn sf-dither-glass w-full py-3.5 px-4 text-xs font-bold whitespace-nowrap"
                 >
                   Create Free Account
                 </button>
@@ -521,7 +529,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                 <button
                   onClick={() => startCheckout('pro')}
                   disabled={isProcessing}
-                  className="w-full py-3.5 px-4 rounded-xl bg-white text-slate-950 text-xs font-black flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors disabled:opacity-50 whitespace-nowrap"
+                  className="sf-dither-btn sf-dither-secondary w-full py-3.5 px-4 text-xs font-black whitespace-nowrap"
                 >
                   {isProcessing && selectedPlan === 'pro' ? (
                     <>
@@ -591,7 +599,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                 <button
                   onClick={() => startCheckout('business')}
                   disabled={isProcessing}
-                  className="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap"
+                  className="sf-dither-btn sf-dither-upgrade w-full py-3.5 px-4 text-xs font-black whitespace-nowrap"
                 >
                   {isProcessing && selectedPlan === 'business' ? (
                     <>

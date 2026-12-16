@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stacfund-v32-network-first';
+const CACHE_NAME = 'stacfund-v33-network-first';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

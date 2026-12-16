@@ -47,7 +47,7 @@ type Page = 'landing' | 'dashboard' | 'applications' | 'tools' | 'needs' | 'docu
 
 const StacFundLogo = ({ size = 40 }: { size?: number }) => (
   <img
-    src="/icon.png"
+    src="/icon.png?v=2"
     alt="StacFund Logo"
     style={{ width: size, height: size, objectFit: 'contain' }}
   />
@@ -470,7 +470,7 @@ const App: React.FC = () => {
       <>
         <div className="min-h-screen flex items-center justify-center flex-col gap-5 bg-[#050510]">
           <img
-            src="/icon.png"
+            src="/icon.png?v=2"
             alt="StacFund Logo"
             className="w-[88px] h-[88px] object-contain animate-pulse"
             style={{ animationDuration: '2s' }}
@@ -531,6 +531,7 @@ const App: React.FC = () => {
             <div className="flex items-center gap-2 sm:gap-3">
               <button
                 type="button"
+                data-dither="off"
                 onClick={() => setCurrentPage('pricing')}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
                   currentPage === 'pricing' ? 'bg-purple-500/20 text-purple-300' : 'text-gray-300 hover:text-white'
@@ -541,14 +542,14 @@ const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateToAuth('login')}
-                className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white transition-colors"
+                className="sf-dither-btn sf-dither-glass px-3.5 py-2 text-xs font-bold text-white"
               >
                 Log In
               </button>
               <button
                 type="button"
                 onClick={() => navigateToAuth('signup')}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-xs font-black text-white shadow-lg shadow-purple-900/30 transition-all"
+                className="sf-dither-btn sf-dither-primary px-4 py-2 text-xs font-black text-white"
               >
                 Get Started Free
               </button>
@@ -721,7 +722,7 @@ const App: React.FC = () => {
                 setCurrentPage('pricing');
                 setIsMobileMenuOpen(false);
               }}
-              className="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-black text-xs uppercase tracking-wider hover:opacity-90 transition-opacity"
+              className="sf-dither-btn sf-dither-upgrade w-full py-2.5 px-4 text-xs font-black uppercase tracking-wider"
             >
               Upgrade Plan
             </button>
@@ -731,7 +732,7 @@ const App: React.FC = () => {
                 setCurrentPage('pricing');
                 setIsMobileMenuOpen(false);
               }}
-              className="w-full py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-colors"
+              className="sf-dither-btn sf-dither-glass w-full py-2.5 px-4 text-xs font-bold"
             >
               Manage Plan
             </button>
@@ -777,7 +778,7 @@ const App: React.FC = () => {
 
         <button
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-500/20 bg-red-500/10 hover:bg-red-500/25 text-red-400 hover:text-red-300 font-extrabold text-xs uppercase tracking-widest transition-all duration-200 shadow-lg shadow-red-950/20"
+          className="sf-dither-btn sf-dither-danger w-full px-4 py-2.5 font-extrabold text-xs uppercase tracking-widest"
         >
           <LogOut size={14} className="shrink-0" />
           Log Out
@@ -837,17 +838,17 @@ const App: React.FC = () => {
               setCurrentPage('pricing');
               setIsMobileMenuOpen(false);
             }}
-            className={`w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all ${
+            className={`sf-dither-btn w-full py-2.5 px-4 font-black text-xs uppercase tracking-wider ${
               currentUser.subscriptionPlan === 'free'
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-black hover:opacity-90 shadow-lg shadow-amber-950/20'
-                : 'bg-white/10 text-white hover:bg-white/20'
+                ? 'sf-dither-upgrade'
+                : 'sf-dither-glass'
             }`}
           >
             {currentUser.subscriptionPlan === 'free' ? 'Upgrade Plan' : 'Manage Subscription'}
           </button>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1.5" data-dither-scope="off">
           <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Account Settings</div>
 
           <button
@@ -896,7 +897,7 @@ const App: React.FC = () => {
           </button>
         </div>
 
-        <div className="space-y-1.5 pt-2 border-t border-white/5">
+        <div className="space-y-1.5 pt-2 border-t border-white/5" data-dither-scope="off">
           <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Vault & Records</div>
           <button
             onClick={() => {
@@ -927,7 +928,7 @@ const App: React.FC = () => {
             setIsMobileMenuOpen(false);
             handleLogout();
           }}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-red-500/20 bg-red-500/10 hover:bg-red-500/25 text-red-400 hover:text-red-300 font-extrabold text-xs uppercase tracking-widest transition-all shadow-lg shadow-red-950/20"
+          className="sf-dither-btn sf-dither-danger w-full px-4 py-3 font-extrabold text-xs uppercase tracking-widest"
         >
           <LogOut size={16} className="shrink-0" />
           Log Out

@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── StacFund Micro-Square Dither Engine ─────────────────────────────────
+   Animates the horizontal reveal position of the crisp micro-square texture
+   so buttons sweep smoothly right-to-left on pointer hover. */
+@property --sf-dither-from {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 56%;
+}
+
 @layer base {
   html, body {
     overflow-x: clip;
@@ -30,7 +39,10 @@
     --destructive: 0 84% 60%;       /* #ef4444, red-500 */
     --border: 0 0% 100%;            /* used with opacity, e.g. border-border/10 */
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Unbounded', ui-sans-serif, sans-serif;
+    --font-display: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+
+    /* Crisp 3px micro-square cell on a 5px lattice (Retina-sharp SVG mask) */
+    --sf-square-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'%3E%3Crect x='1' y='1' width='3' height='3' rx='0.45' fill='%23000'/%3E%3C/svg%3E");
   }
 }
 
@@ -38,6 +50,319 @@
   0% { transform: translateX(-150%); }
   50% { transform: translateX(150%); }
   100% { transform: translateX(150%); }
+}
+
+@layer components {
+  /* ── Reusable Explicit Micro-Square Dither Button System ─────────────── */
+  .sf-dither-btn {
+    --sf-dither-from: 56%;
+    --sf-dither-squares: rgba(15, 8, 52, 0.52);
+    --sf-dither-ring: rgba(255, 255, 255, 0.28);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 10px 26px -8px rgba(0, 0, 0, 0.42);
+    transition:
+      --sf-dither-from 650ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 240ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 180ms ease;
+  }
+
+  .sf-dither-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: var(--sf-dither-squares);
+    -webkit-mask-image:
+      var(--sf-square-mask),
+      linear-gradient(90deg, transparent var(--sf-dither-from), #000 calc(var(--sf-dither-from) + 54%));
+    mask-image:
+      var(--sf-square-mask),
+      linear-gradient(90deg, transparent var(--sf-dither-from), #000 calc(var(--sf-dither-from) + 54%));
+    -webkit-mask-size: 5px 5px, 100% 100%;
+    mask-size: 5px 5px, 100% 100%;
+    -webkit-mask-repeat: repeat, no-repeat;
+    mask-repeat: repeat, no-repeat;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  .sf-dither-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .sf-dither-btn:focus-visible {
+    outline: 2px solid #c4b5fd;
+    outline-offset: 3px;
+  }
+
+  .sf-dither-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .sf-dither-btn:hover:not(:disabled) {
+      --sf-dither-from: 8%;
+    }
+    .sf-dither-btn:hover:not(:disabled) .sf-dither-arrow {
+      transform: translateX(0.22em);
+    }
+  }
+
+  .sf-dither-arrow {
+    transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  /* Role-based color variants */
+  .sf-dither-primary {
+    --sf-dither-squares: rgba(18, 9, 62, 0.56);
+    --sf-dither-ring: rgba(255, 255, 255, 0.3);
+    background: linear-gradient(135deg, #7c5cff 0%, #6d4aff 52%, #5b3df0 100%);
+    color: #ffffff;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 12px 28px -8px rgba(109, 74, 255, 0.55);
+  }
+
+  .sf-dither-secondary {
+    --sf-dither-squares: rgba(124, 92, 255, 0.34);
+    --sf-dither-ring: rgba(255, 255, 255, 0.35);
+    background: #ffffff;
+    color: #0f1024;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.25),
+      0 10px 26px -8px rgba(0, 0, 0, 0.3);
+  }
+
+  .sf-dither-glass {
+    --sf-dither-squares: rgba(196, 181, 253, 0.26);
+    --sf-dither-ring: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #f8fafc;
+  }
+
+  .sf-dither-success {
+    --sf-dither-squares: rgba(4, 58, 44, 0.5);
+    --sf-dither-ring: rgba(255, 255, 255, 0.28);
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 10px 26px -8px rgba(16, 185, 129, 0.45);
+  }
+
+  .sf-dither-upgrade {
+    --sf-dither-squares: rgba(124, 45, 18, 0.38);
+    --sf-dither-ring: rgba(255, 255, 255, 0.36);
+    background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+    color: #09090b;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 10px 26px -8px rgba(245, 158, 11, 0.45);
+  }
+
+  .sf-dither-danger {
+    --sf-dither-squares: rgba(248, 113, 113, 0.34);
+    --sf-dither-ring: rgba(248, 113, 113, 0.32);
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+  }
+
+  /* ── Automatic App-Wide Action Button Micro-Square Layer ───────────────
+     Applies the signature right-to-left crisp micro-square texture across
+     action buttons in every page and modal, while cleanly excluding nav
+     links, sidebar navigation, mobile bottom tabs, segmented filter tabs,
+     fixed/absolute overlays, and compact icon-only controls. */
+  :where(
+    button:not([data-dither="off"]):not(.dh-dbutton):not(.cv-sweep):not(.sf-dither-btn):not([role="tab"]):not([role="switch"]):not([role="radio"]):not([role="menuitem"]):not([class*="fixed"]):not([class*="absolute"]):not([class*="sticky"]):not([class~="p-1"]):not([class~="p-1.5"]):not([class~="p-2"]):not([class~="p-2.5"]):not([class~="size-8"]):not([class~="size-9"]):not([class~="size-10"]):not([class~="size-11"]):not([class~="w-8"]):not([class~="w-9"]):not([class~="w-10"]):not([class~="w-11"])
+  ):where(
+    [class*="bg-gradient-to-"],
+    [class*="bg-purple-"],
+    [class*="bg-violet-"],
+    [class*="bg-indigo-"],
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-cyan-"],
+    [class*="bg-teal-"],
+    [class*="bg-blue-"],
+    [class*="bg-amber-"],
+    [class*="bg-orange-"],
+    [class*="bg-red-"],
+    [class*="bg-rose-"],
+    [class*="bg-pink-"],
+    [class~="bg-white"],
+    [class*="bg-white/"],
+    [class*="bg-slate-800"],
+    [class*="bg-slate-900"],
+    [class*="bg-zinc-800"],
+    [class*="bg-zinc-900"]
+  ):where([class*="px-"], [class*="py-"], [type="submit"]) {
+    --sf-dither-from: 56%;
+    --sf-dither-squares: rgba(196, 181, 253, 0.24);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition-property: --sf-dither-from, transform, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 650ms, 160ms, 200ms, 200ms, 200ms, 240ms, 180ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1), ease, ease, ease, ease, ease;
+  }
+
+  /* Do not apply dither texture to navigation items inside <nav> or footer navs */
+  nav :where(button):not(.sf-dither-btn):not(.dh-dbutton):not(.cv-sweep)::before,
+  footer :where(button):not(.sf-dither-btn):not(.dh-dbutton):not(.cv-sweep)::before,
+  [data-dither-scope="off"] :where(button):not(.sf-dither-btn):not(.dh-dbutton)::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  :where(
+    button:not([data-dither="off"]):not(.dh-dbutton):not(.cv-sweep):not(.sf-dither-btn):not([role="tab"]):not([role="switch"]):not([role="radio"]):not([role="menuitem"]):not([class*="fixed"]):not([class*="absolute"]):not([class*="sticky"]):not([class~="p-1"]):not([class~="p-1.5"]):not([class~="p-2"]):not([class~="p-2.5"]):not([class~="size-8"]):not([class~="size-9"]):not([class~="size-10"]):not([class~="size-11"]):not([class~="w-8"]):not([class~="w-9"]):not([class~="w-10"]):not([class~="w-11"])
+  ):where(
+    [class*="bg-gradient-to-"],
+    [class*="bg-purple-"],
+    [class*="bg-violet-"],
+    [class*="bg-indigo-"],
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-cyan-"],
+    [class*="bg-teal-"],
+    [class*="bg-blue-"],
+    [class*="bg-amber-"],
+    [class*="bg-orange-"],
+    [class*="bg-red-"],
+    [class*="bg-rose-"],
+    [class*="bg-pink-"],
+    [class~="bg-white"],
+    [class*="bg-white/"],
+    [class*="bg-slate-800"],
+    [class*="bg-slate-900"],
+    [class*="bg-zinc-800"],
+    [class*="bg-zinc-900"]
+  ):where([class*="px-"], [class*="py-"], [type="submit"])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: var(--sf-dither-squares);
+    -webkit-mask-image:
+      var(--sf-square-mask),
+      linear-gradient(90deg, transparent var(--sf-dither-from), #000 calc(var(--sf-dither-from) + 54%));
+    mask-image:
+      var(--sf-square-mask),
+      linear-gradient(90deg, transparent var(--sf-dither-from), #000 calc(var(--sf-dither-from) + 54%));
+    -webkit-mask-size: 5px 5px, 100% 100%;
+    mask-size: 5px 5px, 100% 100%;
+    -webkit-mask-repeat: repeat, no-repeat;
+    mask-repeat: repeat, no-repeat;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  /* Role-based texture tint mapping for auto-covered buttons */
+  :where(button:not([data-dither="off"])):where([class*="bg-purple-"], [class*="bg-violet-"], [class*="bg-indigo-"], [class*="from-purple-"], [class*="from-violet-"], [class*="from-indigo-"], [class*="from-[#6d7bff]"]) {
+    --sf-dither-squares: rgba(16, 8, 56, 0.56);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-purple-500/"], [class*="bg-purple-600/"], [class*="bg-violet-500/"], [class*="bg-indigo-500/"]) {
+    --sf-dither-squares: rgba(196, 181, 253, 0.34);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-blue-"], [class*="from-blue-"]) {
+    --sf-dither-squares: rgba(12, 29, 78, 0.5);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-blue-500/"], [class*="bg-blue-600/"]) {
+    --sf-dither-squares: rgba(147, 197, 253, 0.32);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-teal-"], [class*="bg-cyan-"], [class*="from-emerald-"], [class*="from-green-"], [class*="from-teal-"], [class*="from-cyan-"]) {
+    --sf-dither-squares: rgba(4, 58, 44, 0.48);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-emerald-500/"], [class*="bg-green-500/"], [class*="bg-cyan-500/"], [class*="bg-teal-500/"]) {
+    --sf-dither-squares: rgba(110, 231, 183, 0.32);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-amber-"], [class*="bg-orange-"], [class*="from-amber-"], [class*="from-orange-"]) {
+    --sf-dither-squares: rgba(124, 45, 18, 0.38);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-amber-500/"], [class*="bg-orange-500/"]) {
+    --sf-dither-squares: rgba(252, 211, 77, 0.34);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-red-"], [class*="bg-rose-"], [class*="from-red-"], [class*="from-rose-"]) {
+    --sf-dither-squares: rgba(114, 16, 28, 0.52);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-red-500/"], [class*="bg-rose-500/"]) {
+    --sf-dither-squares: rgba(252, 165, 165, 0.34);
+  }
+
+  :where(button:not([data-dither="off"])):where([class~="bg-white"]) {
+    --sf-dither-squares: rgba(124, 92, 255, 0.32);
+  }
+
+  :where(button:not([data-dither="off"])):where([class*="bg-white/"]) {
+    --sf-dither-squares: rgba(196, 181, 253, 0.24);
+  }
+
+  @media (hover: hover) {
+    :where(
+      button:not([data-dither="off"]):not(.dh-dbutton):not(.cv-sweep):not(.sf-dither-btn):not(:disabled)
+    ):where(
+      [class*="bg-gradient-to-"],
+      [class*="bg-purple-"],
+      [class*="bg-violet-"],
+      [class*="bg-indigo-"],
+      [class*="bg-emerald-"],
+      [class*="bg-green-"],
+      [class*="bg-cyan-"],
+      [class*="bg-teal-"],
+      [class*="bg-blue-"],
+      [class*="bg-amber-"],
+      [class*="bg-orange-"],
+      [class*="bg-red-"],
+      [class*="bg-rose-"],
+      [class*="bg-pink-"],
+      [class~="bg-white"],
+      [class*="bg-white/"],
+      [class*="bg-slate-800"],
+      [class*="bg-slate-900"],
+      [class*="bg-zinc-800"],
+      [class*="bg-zinc-900"]
+    ):where([class*="px-"], [class*="py-"], [type="submit"]):hover {
+      --sf-dither-from: 8%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sf-dither-btn,
+    .sf-dither-arrow,
+    button {
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer utilities {

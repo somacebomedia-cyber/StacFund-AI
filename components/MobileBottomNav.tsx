@@ -81,6 +81,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         {/* Center: Canva-Style Elevated Quick Action Button */}
         <div className="flex-1 flex flex-col items-center justify-center relative -top-3">
           <button
+            data-dither="off"
             onClick={onOpenQuickAction}
             aria-label="Open AI Quick Actions"
             title="Create & AI Actions"
