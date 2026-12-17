@@ -41,6 +41,12 @@ import { showToast, showConfirm } from '../components/FeedbackProvider';
 import BusinessPlanStudio from '../components/businessPlan/BusinessPlanStudio';
 import ProposalStudio from '../components/proposal/ProposalStudio';
 import PresentationDesigner from '../components/PresentationDesigner';
+import {
+  ENTITY_TYPE_OPTIONS,
+  isNonProfitEntity,
+  getRegPlaceholderForEntity,
+  categorizeVaultDocument,
+} from '../utils/orgTypes';
 
 interface ProfileFormProps {
   onBack: () => void;
@@ -107,7 +113,10 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
   const [businessInfo, setBusinessInfo] = useState({
     name: '',
     registration: '',
-    type: 'Private Company',
+    type: 'Pty Ltd',
+    npoNumber: '',
+    pboNumber: '',
+    impactFocus: '',
     industry: '',
     description: '',
     productsServices: '',
@@ -119,6 +128,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
     b2bConnection: '',
     logoUrl: '',
   });
+
+  const isNonProfit = isNonProfitEntity(businessInfo.type);
 
   const [ownerInfo, setOwnerInfo] = useState({
     name: '',
@@ -140,9 +151,14 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
         if (userDoc.exists()) {
           const data = userDoc.data();
           if (data.profile) {
+            const normalizedType =
+              data.profile.type === 'Private Company'
+                ? 'Pty Ltd'
+                : data.profile.type || 'Pty Ltd';
             setBusinessInfo((prev) => ({
               ...prev,
               ...data.profile,
+              type: normalizedType,
               name: data.profile.name || data.businessName || user.businessName || '',
             }));
           } else {
@@ -199,7 +215,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
       const inlinePart = await loadDocumentInlinePart(docItem);
       const promptParts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [
         {
-          text: `Inspect this South African business document ("${docItem.name}"). Extract ONLY factual business fields actually present in the document (do NOT invent or guess registration numbers or ID numbers). Return JSON with optional keys: "name", "registration", "industry", "description". Omit any field not clearly present.`,
+          text: `Inspect this South African business or NGO/NPO compliance document ("${docItem.name}"). Extract ONLY factual organisation fields actually present in the document (do NOT invent or guess registration, NPO, PBO, or ID numbers). Return JSON with optional keys: "name", "registration", "npoNumber", "pboNumber", "industry", "description". Omit any field not clearly present.`,
         },
       ];
       if (inlinePart) {
@@ -217,6 +233,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
         ...businessInfo,
         name: data.name || businessInfo.name,
         registration: data.registration || businessInfo.registration,
+        npoNumber: data.npoNumber || businessInfo.npoNumber,
+        pboNumber: data.pboNumber || businessInfo.pboNumber,
         industry: data.industry || businessInfo.industry,
         description: data.description || businessInfo.description,
       };
@@ -244,10 +262,10 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
       const ai = await createGeminiClient();
       const promptParts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [
         {
-          text: `Inspect these uploaded South African compliance documents from the user's Vault (${documents
+          text: `Inspect these uploaded South African business or non-profit compliance documents from the user's Vault (${documents
             .slice(0, 3)
             .map((d) => d.name)
-            .join(', ')}). Extract ONLY factual business profile fields found inside the documents. Never fabricate a CIPC registration number. Return a JSON object with optional keys: "name", "registration", "industry", "description". Omit fields that cannot be verified.`,
+            .join(', ')}). Extract ONLY factual profile fields found inside the documents. Never fabricate a CIPC, NPO, or PBO registration number. Return a JSON object with optional keys: "name", "registration", "npoNumber", "pboNumber", "industry", "description". Omit fields that cannot be verified.`,
         },
       ];
 
@@ -268,6 +286,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
           ...businessInfo,
           name: data.name || businessInfo.name,
           registration: data.registration || businessInfo.registration,
+          npoNumber: data.npoNumber || businessInfo.npoNumber,
+          pboNumber: data.pboNumber || businessInfo.pboNumber,
           industry: data.industry || businessInfo.industry,
           description: data.description || businessInfo.description,
         };
@@ -277,7 +297,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
           { businessName: updatedInfo.name || user.businessName, profile: updatedInfo },
           { merge: true }
         );
-        showToast('Vault scan complete! Verified details were added to your business profile.', 'success');
+        showToast('Vault scan complete! Verified details were added to your profile.', 'success');
       } else {
         showToast('Scan complete, but no extractable text fields were found in your uploaded files.', 'info');
       }
@@ -304,7 +324,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
           text: `Inspect these uploaded South African documents (${documents
             .slice(0, 3)
             .map((d) => d.name)
-            .join(', ')}). Extract ONLY factual owner/director details clearly printed in the documents. NEVER invent or fabricate an ID number. Return a JSON object with optional keys: "name", "idNumber", "race" (African, Coloured, Indian, White, Other), "gender" (Male, Female, Other), "age". Omit any field not clearly printed.`,
+            .join(', ')}). Extract ONLY factual owner, director, or trustee details clearly printed in the documents. NEVER invent or fabricate an ID number. Return a JSON object with optional keys: "name", "idNumber", "race" (African, Coloured, Indian, White, Other), "gender" (Male, Female, Other), "age". Omit any field not clearly printed.`,
         },
       ];
 
@@ -370,7 +390,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
           user_id: user.id,
           businessName: trimmedName,
           industry: updatedProfile.industry || 'Other',
-          entity_type: updatedProfile.type || 'Private Company',
+          entity_type: updatedProfile.type || 'Pty Ltd',
           staff_count: Number(updatedProfile.employees) || 1,
           revenue_band: updatedProfile.revenue || 'Pre-revenue',
           has_cipc_registration: Boolean(updatedProfile.registration?.trim()),
@@ -413,13 +433,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             month: 'short',
             year: 'numeric',
           }),
-          category: file.name.toLowerCase().includes('cipc')
-            ? 'CIPC'
-            : file.name.toLowerCase().includes('tax')
-              ? 'Tax'
-              : file.name.toLowerCase().includes('bank')
-                ? 'Financial'
-                : 'General',
+          category: categorizeVaultDocument(file.name),
           hasChunks: true,
           createdAt: serverTimestamp(),
         };
@@ -478,9 +492,12 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
       const checklistLines = [
         'STACFUND APPLICATION SUBMISSION PACK',
         '====================================',
-        `Business Name: ${businessInfo.name || user.businessName}`,
+        `${isNonProfit ? 'Organisation' : 'Business'} Name: ${businessInfo.name || user.businessName}`,
+        `Entity Type: ${businessInfo.type || 'Not specified'}`,
         `Registration Number: ${businessInfo.registration || 'Not provided'}`,
-        `Industry: ${businessInfo.industry || 'Not provided'}`,
+        ...(businessInfo.npoNumber ? [`DSD NPO Number: ${businessInfo.npoNumber}`] : []),
+        ...(businessInfo.pboNumber ? [`SARS PBO / Section 18A Ref: ${businessInfo.pboNumber}`] : []),
+        `Sector / Industry: ${businessInfo.industry || 'Not provided'}`,
         `Generated: ${new Date().toLocaleString('en-ZA')}`,
         '',
         'INCLUDED ANNEXURES:',
@@ -543,14 +560,16 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
 
       <div className="mb-12">
         <h1 className="text-4xl font-black mb-2 tracking-tight">Profile &amp; Documents</h1>
-        <p className="text-gray-400 text-lg">Complete your profile to unlock accurate funding matches and auto-fill</p>
+        <p className="text-gray-400 text-lg">
+          Complete your organisation profile to unlock accurate funding matches and one-click portal fill
+        </p>
       </div>
 
       <div className="flex gap-4 mb-8 overflow-x-auto pb-2 custom-scrollbar">
         {[
-          { id: 'business', label: 'Business Info' },
-          { id: 'owner', label: 'Owner Info' },
-          { id: 'documents', label: 'Documents Area' },
+          { id: 'business', label: isNonProfit ? 'Organisation Info' : 'Business Info' },
+          { id: 'owner', label: isNonProfit ? 'Director / Leader Info' : 'Owner / Director Info' },
+          { id: 'documents', label: 'Documents Vault' },
           { id: 'subscription', label: 'Subscription' },
         ].map((tab) => (
           <button
@@ -608,7 +627,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                   <Sparkles size={18} /> Auto-Fill with AI
                 </h4>
                 <p className="text-sm text-gray-400">
-                  Extract verified business details from your uploaded Vault documents.
+                  Extract verified CIPC, NPO certificate, PBO letter, or compliance details from your Vault documents.
                 </p>
               </div>
               <button
@@ -622,8 +641,36 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2 md:col-span-2">
+                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                  Legal Entity / Organisation Type
+                </label>
+                <select
+                  value={businessInfo.type}
+                  onChange={(e) => setBusinessInfo({ ...businessInfo, type: e.target.value })}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                >
+                  <optgroup label="Businesses & SMMEs" className="bg-gray-900">
+                    {ENTITY_TYPE_OPTIONS.filter((opt) => !opt.isNonProfit).map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-gray-900">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="NGOs, NPOs & Community Organisations" className="bg-gray-900">
+                    {ENTITY_TYPE_OPTIONS.filter((opt) => opt.isNonProfit).map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-gray-900">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </div>
+
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Business Name</label>
+                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                  {isNonProfit ? 'Organisation Name' : 'Business Name'}
+                </label>
                 <div className="relative">
                   <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                   <input
@@ -635,7 +682,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Registration Number</label>
+                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                  {isNonProfit ? 'CIPC / NPC Reg. Number (If Applicable)' : 'CIPC Registration Number'}
+                </label>
                 <div className="relative">
                   <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                   <input
@@ -643,18 +692,50 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                     value={businessInfo.registration}
                     onChange={(e) => setBusinessInfo({ ...businessInfo, registration: e.target.value })}
                     className="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                    placeholder="e.g. 2024/123456/07"
+                    placeholder={getRegPlaceholderForEntity(businessInfo.type)}
                   />
                 </div>
               </div>
+
+              {isNonProfit && (
+                <>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-emerald-300 uppercase tracking-widest">
+                      DSD NPO Registration Number
+                    </label>
+                    <input
+                      type="text"
+                      value={businessInfo.npoNumber}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, npoNumber: e.target.value })}
+                      className="w-full bg-white/5 border border-emerald-500/20 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      placeholder="e.g. 123-456 NPO"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-emerald-300 uppercase tracking-widest">
+                      SARS PBO / Section 18A Ref (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={businessInfo.pboNumber}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, pboNumber: e.target.value })}
+                      className="w-full bg-white/5 border border-emerald-500/20 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      placeholder="e.g. PBO 930012345"
+                    />
+                  </div>
+                </>
+              )}
+
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Industry</label>
+                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                  {isNonProfit ? 'Impact Sector / Focus Area' : 'Industry'}
+                </label>
                 <input
                   type="text"
                   value={businessInfo.industry}
                   onChange={(e) => setBusinessInfo({ ...businessInfo, industry: e.target.value })}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                  placeholder="e.g. Technology, Agriculture"
+                  placeholder={isNonProfit ? 'e.g. Youth Development, Education, Healthcare' : 'e.g. Technology, Agriculture'}
                 />
               </div>
               <div className="space-y-2">
@@ -673,7 +754,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Employee Count</label>
+                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                  {isNonProfit ? 'Staff & Active Volunteers' : 'Employee Count'}
+                </label>
                 <input
                   type="number"
                   value={businessInfo.employees}
@@ -694,54 +777,94 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
               </div>
             </div>
 
+            {isNonProfit && (
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-emerald-300 uppercase tracking-widest">
+                  Beneficiaries &amp; Community Impact Focus
+                </label>
+                <textarea
+                  rows={3}
+                  value={businessInfo.impactFocus}
+                  onChange={(e) => setBusinessInfo({ ...businessInfo, impactFocus: e.target.value })}
+                  className="w-full bg-white/5 border border-emerald-500/20 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 resize-none"
+                  placeholder="Who are your primary beneficiaries, how many people do you reach each year, and what measurable community change are you driving?"
+                />
+              </div>
+            )}
+
             <div className="space-y-2">
               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                <ShoppingBag size={14} className="text-purple-400" /> Products &amp; Services
+                <ShoppingBag size={14} className="text-purple-400" />{' '}
+                {isNonProfit ? 'Programmes & Community Services' : 'Products & Services'}
               </label>
               <textarea
                 rows={3}
                 value={businessInfo.productsServices}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, productsServices: e.target.value })}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50 resize-none"
-                placeholder="List what you sell or the services you provide..."
+                placeholder={
+                  isNonProfit
+                    ? 'List the core community programmes, workshops, or interventions your organisation delivers...'
+                    : 'List what you sell or the services you provide...'
+                }
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Business Vision &amp; Description</label>
+              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                {isNonProfit ? 'Mission, Vision & Governance Summary' : 'Business Vision & Description'}
+              </label>
               <textarea
                 rows={4}
                 value={businessInfo.description}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, description: e.target.value })}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50 resize-none"
-                placeholder="Briefly describe your business goals and current operations..."
+                placeholder={
+                  isNonProfit
+                    ? 'Describe your mission, governance structure, and current community programmes...'
+                    : 'Briefly describe your business goals and current operations...'
+                }
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">What Are Your Prices &amp; Monthly Income?</label>
+              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                {isNonProfit ? 'Funding Sources & Annual Operating Budget' : 'What Are Your Prices & Monthly Income?'}
+              </label>
               <textarea
                 rows={3}
                 value={businessInfo.financialData}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, financialData: e.target.value })}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50 resize-none"
-                placeholder="What do you charge? Roughly how much does the business make per month, and what are your main costs?"
+                placeholder={
+                  isNonProfit
+                    ? 'Share your annual operating budget, current donors or earned income streams, and primary programme costs...'
+                    : 'What do you charge? Roughly how much does the business make per month, and what are your main costs?'
+                }
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Who Are Your Clients &amp; Why Choose You?</label>
+              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                {isNonProfit ? 'Communities Served & Track Record' : 'Who Are Your Clients & Why Choose You?'}
+              </label>
               <textarea
                 rows={3}
                 value={businessInfo.b2bConnection}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, b2bConnection: e.target.value })}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50 resize-none"
-                placeholder="Who buys from you? Are they individuals or other businesses? Why do they choose you?"
+                placeholder={
+                  isNonProfit
+                    ? 'Which districts or communities do you serve? Share key partnerships, past grants, or measurable milestones...'
+                    : 'Who buys from you? Are they individuals or other businesses? Why do they choose you?'
+                }
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Company Logo URL (Optional)</label>
+              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                {isNonProfit ? 'Organisation Logo URL (Optional)' : 'Company Logo URL (Optional)'}
+              </label>
               <input
                 type="url"
                 value={businessInfo.logoUrl}
@@ -766,7 +889,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                   <Sparkles size={18} /> Auto-Fill with AI
                 </h4>
                 <p className="text-sm text-gray-400">
-                  Extract verified owner details from your uploaded Vault documents.
+                  Extract verified founder, director, or trustee details from your uploaded Vault documents.
                 </p>
               </div>
               <button
@@ -937,7 +1060,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                     <div>
                       <h4 className="text-lg font-bold">{isUploading ? 'Uploading...' : 'Upload Documents'}</h4>
                       <p className="text-xs text-gray-400 mt-1 font-medium">
-                        CIPC, Tax Clearance, Bank Statements, Quotations, or ID (Max 5MB)
+                        CIPC, NPO Certificate, PBO Letter, Constitution, Tax Clearance, Bank Statements, or ID (Max 5MB)
                       </p>
                     </div>
                   </div>

@@ -24,22 +24,22 @@ const SA_GRANT_CREDENTIALS: ProvablyCredential[] = [
     skills: ['CIPC Registered', 'Youth Owned (18–35)', 'SA Citizen', 'Business Plan Ready'],
   },
   {
-    title: 'NEF Enterprise Fund',
-    recipient: 'Naledi Dlamini',
-    amount: 'R1,500,000',
-    searchQuery: 'NEF',
+    title: 'NGO & Community CSI Grant',
+    recipient: 'Ubuntu Youth NPO',
+    amount: 'R500,000',
+    searchQuery: 'NPO',
     accent: '#10b981',
     icon: 'building',
-    skills: ['B-BBEE Compliant', 'SARS Tax Clear', 'Growth Stage', 'Job Creation'],
+    skills: ['DSD NPO Registered', 'PBO / Section 18A', 'Impact Proposal Ready', 'Board Governance'],
   },
   {
-    title: 'IDC Growth Finance',
+    title: 'IDC & NEF Growth Finance',
     recipient: 'Sipho Khumalo',
     amount: 'R5,000,000',
     searchQuery: 'IDC',
     accent: '#3b82f6',
     icon: 'briefcase',
-    skills: ['Industrial / Agro', 'Audited Financials', 'Impact Scale', 'Export Ready'],
+    skills: ['B-BBEE & Tax Clear', 'Audited Financials', 'Job Creation', 'Growth Stage'],
   },
 ];
 
@@ -58,7 +58,7 @@ const WORKFLOW_STEPS = [
     step: '01.',
     title: 'Upload Your Docs Once',
     description:
-      'Store your CIPC registration, ID, tax clearance, and statements in one secure vault. StacFund checks compliance readiness automatically.',
+      'Store your CIPC or NPO certificate, PBO letter, tax clearance, constitution, and ID in one secure vault. StacFund checks compliance readiness automatically.',
     icon: FolderUp,
     accent: 'text-violet-300 border-violet-500/30 bg-violet-500/15',
   },
@@ -66,15 +66,15 @@ const WORKFLOW_STEPS = [
     step: '02.',
     title: 'Match Live SA Capital',
     description:
-      'Cross-check your business profile against 120+ active South African grants, development loans, and incubators you genuinely qualify for.',
+      'Cross-check your business or non-profit profile against 120+ active South African grants, CSI funds, donor calls, and development loans you genuinely qualify for.',
     icon: Radar,
     accent: 'text-blue-300 border-blue-500/30 bg-blue-500/15',
   },
   {
     step: '03.',
-    title: 'Generate & Apply Fast',
+    title: 'Draft, Pack & Submit Fast',
     description:
-      'Draft funder-ready business plans, tailored motivations, and pitch decks in minutes, then export or auto-fill straight into applications.',
+      'Generate funder-ready business plans, grant proposals, and impact decks in minutes, then submit online with one-click portal copy cards and verified funder links.',
     icon: Rocket,
     accent: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/15',
   },
@@ -126,11 +126,11 @@ const Landing: React.FC<LandingProps> = ({
         navSecondaryCta={{ label: 'Log In', onClick: onLogin }}
         navCta={{ label: 'Start Free', onClick: onGetStarted }}
         copy={{
-          eyebrow: 'South African SMME Funding',
+          eyebrow: 'South African SMME & NGO Funding',
           lines: ['We make', 'funding'],
           lastWord: 'official.',
           subtext:
-            'Match your business with 120+ live SA grants and loans worth R500M+, verify compliance readiness, and generate funder-ready packs in minutes.',
+            'Match your business, NGO, or NPO with 120+ live SA grants, CSI funds, and loans worth R500M+, verify compliance once, and submit funder-ready packs in minutes.',
         }}
         links={{
           explore: { label: 'Explore 120+ Grants', onClick: () => onSearchFunding() },
@@ -146,19 +146,19 @@ const Landing: React.FC<LandingProps> = ({
           suffix: 'M+',
           word: 'Capital',
           states: { off: 'tracked', on: 'verified' },
-          note: 'Across 120+ live SA grants, loans & incubators',
+          note: 'Across 120+ live SA grants, CSI funds, loans & incubators',
         }}
         certificate={{
           kicker: 'SA Grant Match',
           type: 'Verified Funding Program',
           sampleLabel: 'Live SA Program',
           demoNote: 'Sample readiness preview matched by StacFund',
-          recipientLabel: 'Matched founder',
-          recipientNote: 'example SMME profile',
+          recipientLabel: 'Matched organisation',
+          recipientNote: 'example SA SMME or NPO profile',
           skillsHeading: 'Readiness criteria checked',
           status: { on: 'Verified', off: 'Ready to Check' },
           statusDetail: {
-            on: 'CIPC, SARS, and funder eligibility checks passed for this match.',
+            on: 'CIPC or NPO, SARS/PBO, and funder eligibility checks passed for this match.',
             off: 'Switch verification on to preview instant readiness matching.',
           },
           hover: 'Inspect grant',
@@ -191,7 +191,7 @@ const Landing: React.FC<LandingProps> = ({
       />
 
       {/* Subtle Act 1 -> Act 2 transition cue */}
-      <div className="relative z-10 -mt-2 flex flex-col items-center justify-center bg-[#050510] pb-6 pt-1">
+      <div className="relative z-10 -mt-2 flex flex-col items-center justify-center bg-[#050510] pb-2 pt-0 sm:pb-3">
         <button
           type="button"
           onClick={scrollToShowcase}
@@ -212,9 +212,9 @@ const Landing: React.FC<LandingProps> = ({
           cardHeading="From compliance to capital."
           cardDescription={
             <>
-              <span className="text-white font-semibold">StacFund</span> turns scattered CIPC
-              records, tax clearances, and financial drafts into verified South African funding
-              applications — ready to submit in minutes.
+              <span className="text-white font-semibold">StacFund</span> turns scattered CIPC or
+              NPO records, tax clearances, constitutions, and financial drafts into verified South
+              African funding applications — ready to submit in minutes.
             </>
           }
           cardCoverNode={<StacFundWorkspacePreview />}
@@ -224,7 +224,7 @@ const Landing: React.FC<LandingProps> = ({
           dockCardAtEnd={true}
           metricValue={100}
           metricLabel="Funder Ready"
-          metricSublabel="CIPC · SARS · AI Plans · SA Grants"
+          metricSublabel="CIPC / NPO · SARS · Proposals & Plans · SA Grants"
           phoneTitle="StacFund"
           phoneAvatar="SF"
           phoneHeadline1="SA funding."
@@ -232,12 +232,12 @@ const Landing: React.FC<LandingProps> = ({
           phonePreviewNode={<StacFundWorkspacePreview compact />}
           phonePreviewAlt="StacFund mobile workspace preview"
           phonePreviewTag="120+ SA FUNDERS"
-          phoneActionTitle="AI Plan & Pitch Studio"
-          phoneActionSubtitle="Export funder-ready packs"
+          phoneActionTitle="Plan, Proposal & Pitch Studios"
+          phoneActionSubtitle="Packs for SMMEs & NGOs"
           phonePrimaryLabel="Explore"
           phoneSecondaryLabel="Start Free"
           ctaHeading="Ready to get funded?"
-          ctaDescription="Match with 120+ live South African grants and loans worth R500M+, verify compliance once, and generate funder-ready packs in minutes."
+          ctaDescription="Match your business or NGO with 120+ live South African grants, CSI funds, and loans worth R500M+, verify compliance once, and submit with confidence."
           showDitherWave={true}
           primaryCta={{
             label: 'Start Free Account',
@@ -293,7 +293,7 @@ const Landing: React.FC<LandingProps> = ({
             </button>
           </nav>
           <p className="text-xs text-slate-500">
-            © 2026 StacFund · Built for South African founders
+            © 2026 StacFund · Built for South African founders, SMMEs &amp; NGOs
           </p>
         </div>
       </footer>

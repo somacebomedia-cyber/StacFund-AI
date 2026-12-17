@@ -33,6 +33,7 @@ import BrandKitPanel from '../components/BrandKitPanel';
 import { showConfirm, showToast } from '../components/FeedbackProvider';
 import { compileUserDeadlines, getCutoffCountdown, parseCutoffDate } from '../services/fundingDeadlineService';
 import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
+import { isNonProfitEntity } from '../utils/orgTypes';
 
 const XPCoin: React.FC<{ styleClass: string; index: number }> = ({ styleClass, index }) => (
   <motion.div
@@ -346,8 +347,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
     setIsLoadingReadiness(true);
     try {
       const ai = await createGeminiClient();
-      const prompt = `Analyze this business profile and document count (${docs} docs uploaded). 
-      Profile: ${profileStr}. 
+      const prompt = `Analyze this South African business or NGO/NPO organisation profile and document count (${docs} docs uploaded).
+      Profile: ${profileStr}.
+      Tailor your readiness score and tips to their legal entity type (e.g. NPO certificate, PBO/Section 18A, constitution, and board governance for NGOs/NPOs; CIPC, SARS tax clearance, and B-BBEE for SMMEs).
       Return a JSON object with "score" (0-100) representing funding readiness and "tips" (array of 3 short strings) to improve it.`;
       
       const response = await ai.models.generateContent({
@@ -392,7 +394,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
       const ai = await createGeminiClient();
       
       const prompt = `
-        You are a business funding expert. Analyze:
+        You are a South African SMME and NGO/NPO funding expert. Analyze:
         USER PROFILE: ${profileData}
         FUNDING: ${JSON.stringify(allOpportunities)}
         Return JSON array of objects with "id", "matchReason", "score".
@@ -500,13 +502,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
   const isPaid = canUsePaidDraftingTools(user?.subscriptionPlan);
   const hasPitchDeckAccess = canUsePitchDeck(user?.subscriptionPlan);
+  const isNonProfit = isNonProfitEntity(String(businessInfo?.type || ''));
 
-  const complianceItems = [
-    { id: '1', name: 'Certified ID Copy', dueDate: '2026-12-31', isComplete: docCount > 0, notes: 'Must be certified within 3 months.' },
-    { id: '2', name: 'Proof of Address', dueDate: '2026-06-30', isComplete: docCount > 1, notes: 'Bank statement or lease agreement.' },
-    { id: '3', name: 'B-BBEE Sworn Affidavit', dueDate: '2027-02-28', isComplete: docCount > 2, notes: 'Signed by Commissioner of Oaths.' },
-    { id: '4', name: 'SARS Tax Clearance', dueDate: '2026-10-31', isComplete: docCount > 3, notes: 'Active PIN required.' }
-  ];
+  const complianceItems = isNonProfit
+    ? [
+        { id: '1', name: 'DSD NPO Certificate', dueDate: '2026-12-31', isComplete: docCount > 0 || Boolean(businessInfo?.npoNumber), notes: 'Active Department of Social Development NPO registration.' },
+        { id: '2', name: 'Constitution / MOI', dueDate: '2026-06-30', isComplete: docCount > 1 || Boolean(businessInfo?.hasConstitution), notes: 'Signed founding constitution, trust deed, or NPC MOI.' },
+        { id: '3', name: 'Board / Trustee IDs', dueDate: '2026-12-31', isComplete: docCount > 2 || Boolean(businessInfo?.hasBoardIds), notes: 'Certified copies within 3 months.' },
+        { id: '4', name: 'SARS PBO / Tax Status', dueDate: '2026-10-31', isComplete: docCount > 3 || Boolean(businessInfo?.pboNumber), notes: 'Section 18A / PBO letter or active tax PIN.' },
+      ]
+    : [
+        { id: '1', name: 'Certified ID Copy', dueDate: '2026-12-31', isComplete: docCount > 0, notes: 'Must be certified within 3 months.' },
+        { id: '2', name: 'Proof of Address', dueDate: '2026-06-30', isComplete: docCount > 1, notes: 'Bank statement or lease agreement.' },
+        { id: '3', name: 'B-BBEE Sworn Affidavit', dueDate: '2027-02-28', isComplete: docCount > 2, notes: 'Signed by Commissioner of Oaths.' },
+        { id: '4', name: 'SARS Tax Clearance', dueDate: '2026-10-31', isComplete: docCount > 3, notes: 'Active PIN required.' },
+      ];
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 relative min-w-0">
@@ -559,7 +569,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 relative z-10 w-full min-w-0">
               <div className="min-w-0 flex-1">
                 <h2 className="text-2xl sm:text-3xl font-black mb-1 truncate">Welcome back{user?.email ? `, ${user.email.split('@')[0]}` : ''}! 👋</h2>
-                <p className="text-gray-400 font-medium truncate">{user?.businessName || 'New Entrepreneur'}</p>
+                <p className="text-gray-400 font-medium truncate">
+                  {user?.businessName || (isNonProfit ? 'New NGO / NPO' : 'New Founder / Organisation')}
+                </p>
               </div>
               <GlassAvatar 
                 initialLogoUrl={user?.logoUrl} 
@@ -717,7 +729,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                           </div>
                           <div className="min-w-0 flex-1">
                             <h4 className="font-bold group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
-                            <p className="text-xs text-gray-500 truncate">{app.provider} • {app.date}</p>
+                            <p className="text-xs text-gray-500 truncate">
+                              {app.provider} · {app.date}
+                              {app.portalReference ? ` · Ref: ${app.portalReference}` : ''}
+                            </p>
                           </div>
                         </div>
                         <div className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-black border uppercase tracking-wider shrink-0 ${getStatusStyle(app.status)}`}>
@@ -789,7 +804,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                               <div className="min-w-0 flex-1">
                                 <h4 className="text-base sm:text-lg font-bold group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="text-xs text-gray-500 font-medium truncate">{app.provider} • Applied on {app.date}</p>
+                                  <p className="text-xs text-gray-500 font-medium truncate">
+                                    {app.provider} · Applied on {app.date}
+                                    {app.portalReference ? ` · Ref: ${app.portalReference}` : ''}
+                                  </p>
                                   {(() => {
                                     const matchingOpp = allOpportunities.find(o => o.opportunity_id === app.opportunityId);
                                     const cutoffDate = parseCutoffDate(app.deadline || matchingOpp?.closing_date);
@@ -880,7 +898,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="mb-8">
                   <h3 className="text-2xl font-black mb-2 flex items-center gap-2">Smart Tools <Zap size={20} className="text-amber-400" /></h3>
-                  <p className="text-gray-400 text-sm">Utilities to bridge the gap between offline municipalities and your digital business.</p>
+                  <p className="text-gray-400 text-sm">
+                    Drafting studios and compliance utilities built for South African SMMEs, NGOs, and community organisations.
+                  </p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -895,7 +915,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-cyan-400 transition-colors">Offline Form Auto-Fill</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Scan physical municipality forms with your camera. Our AI will read them and tell you exactly what to fill in based on your profile.
+                      Scan physical municipality, DSD, or funder forms with your camera. Our AI reads them and shows you exactly what to fill in based on your profile.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
                        <Smartphone size={14} /> Mobile Camera Ready
@@ -920,7 +940,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-purple-400 transition-colors">AI Pitch Deck Designer</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Transform funding documents into illustrated slide decks with custom visuals and PPTX/PDF export for investor pitches.
+                      Transform funding documents into illustrated slide decks with custom visuals and PPTX/PDF export for investor, CSI, and donor pitches.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
                        <Sparkles size={14} className="text-amber-400" /> Constellation Exclusive
@@ -945,7 +965,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-indigo-400 transition-colors">AI Business Plan Studio</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Generate funder-ready South African business plans with built-in 3-year ZAR financials. Export text &amp; Word on Orbital, or branded PDFs on Constellation.
+                      Generate funder-ready South African business plans with built-in 3-year ZAR financials for SMMEs, development loans, and blended grants.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
                       <Sparkles size={14} className="text-indigo-400" /> Built-In Financials
@@ -970,10 +990,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-emerald-400 transition-colors">Proposal Studio</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Write funder-specific proposals in minutes. Export clean text &amp; Word drafts on Orbital, or designed Brand Kit PDFs on Constellation.
+                      Write funder-specific grant, CSI, and NGO/NPO impact proposals with line-item budgets in minutes. Export clean Word drafts or Brand Kit PDFs.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
-                       <ShieldCheck size={14} /> Funder-Rule Aligned
+                       <ShieldCheck size={14} /> Built for NGOs &amp; Grant Bids
                     </div>
                   </div>
 
@@ -995,7 +1015,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </div>
                     <h4 className="text-xl font-black mb-2 group-hover:text-pink-400 transition-colors">AI Logo Generator</h4>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                      Generate professional, high-quality logos for your business instantly and save them directly to your Documents Vault.
+                      Generate professional, high-quality logos for your business or NGO instantly and save them directly to your Documents Vault.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
                        <Sparkles size={14} className="text-pink-400" /> Custom Branding

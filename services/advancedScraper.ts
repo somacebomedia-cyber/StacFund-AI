@@ -71,6 +71,7 @@ export const INSTITUTION_URLS: { name: string; url: string }[] = [
   { name: 'Land Bank Farmer Support',       url: 'https://landbank.co.za/products/' },
   { name: 'DBSA Financing',                  url: 'https://www.dbsa.org/financing' },
   { name: 'SEDFA',                           url: 'https://www.sedfa.org.za/index.html' },
+  { name: 'SEDFA Peo Pele Youth Fund',       url: 'https://www.sedfa.org.za/peo-pele/' },
 
   // ── DTIC incentive scheme pages (each is its own fund) ─────────────────
   { name: 'DTIC Financial & Non-Financial Support', url: 'https://www.thedtic.gov.za/financial-and-non-financial-support' },

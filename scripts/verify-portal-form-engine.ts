@@ -25,6 +25,7 @@ import { SEDFA_TREP } from '../services/portalFormTemplates/sedfaTrep';
 import { SEDFA_PEO_PLE_YOUTH } from '../services/portalFormTemplates/sedfaPeoPleYouth';
 import { NYDA_ERP_GRANT } from '../services/portalFormTemplates/nydaErpGrant';
 import { findPortalTemplate } from '../services/portalFormTemplates';
+import { MOCK_FUNDING } from '../constants';
 import { conditionHolds } from '../services/formModel';
 import type { PortalFormTemplate, PortalQuestion, ProfileSource } from '../services/formModel';
 
@@ -211,6 +212,10 @@ const answerSets: Record<string, Record<string, string>> = {
   'sedfa-peo-ple-youth-portal': {
     'elig.youth_owner': 'yes',
     'elig.youth_pct': '100',
+    'elig.sa_owned': 'yes',
+    'elig.active_fulltime': 'yes',
+    'elig.bds_commitment': 'yes',
+    'elig.not_excluded': 'yes',
     'elig.startup': 'yes',
     'owner.title': 'mr',
     'owner.first_names': 'Lindo',
@@ -234,9 +239,9 @@ const answerSets: Record<string, Record<string, string>> = {
     'biz.years_trading': '1',
     'biz.employees': '1',
     'biz.new_jobs': '2',
-    'ask.amount': '150000',
-    'f.equipment': '90000',
-    'f.working': '60000',
+    'ask.amount': '350000',
+    'f.equipment': '250000',
+    'f.working': '100000',
     'docs.id': 'yes', 'docs.quotations': 'yes', 'docs.cashflow': 'yes', 'docs.plan': 'yes',
   },
   'nyda-erp-grant-portal': {
@@ -310,6 +315,12 @@ section('3c. Validation — eligibility gates trip on bad answers');
   const result = SEDFA_PEO_PLE_YOUTH.validate(base);
   check('Peo Pele: <51% youth ownership is blocked', result.errors.some((e) => /51%/i.test(e.message)));
 }
+// Peo Pele: amount below R250,000 should warn.
+{
+  const base = { ...answerSets['sedfa-peo-ple-youth-portal'], 'ask.amount': '100000', 'f.equipment': '100000', 'f.working': '' };
+  const result = SEDFA_PEO_PLE_YOUTH.validate(base);
+  check('Peo Pele: amount below R250,000 produces a band warning', result.warnings.some((w) => /250/.test(w.message)));
+}
 // NYDA: age 40 should warn.
 {
   const base = { ...answerSets['nyda-erp-grant-portal'], 'a.age': '40' };
@@ -354,6 +365,12 @@ for (const m of MOCKS) {
   } else {
     check(`${m.opportunity_id} matches nothing`, matched === null, matched ? `got ${matched.id}` : '');
   }
+}
+const catalogPeoPele = MOCK_FUNDING.find((o) => o.opportunity_id === 'sedfa_peo_pele_youth_001');
+check('Built-in catalog includes sedfa_peo_pele_youth_001', !!catalogPeoPele);
+if (catalogPeoPele) {
+  const matched = findPortalTemplate(catalogPeoPele);
+  check('Catalog sedfa_peo_pele_youth_001 matches sedfa-peo-ple-youth-portal', matched?.id === SEDFA_PEO_PLE_YOUTH.id, matched ? `got ${matched.id}` : 'got null');
 }
 
 // ─── Summary ──────────────────────────────────────────────────────────────────

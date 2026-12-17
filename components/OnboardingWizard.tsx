@@ -20,28 +20,20 @@ import { db } from '../services/firebase';
 import { saveDocumentContent } from '../services/documentStorage';
 import { showToast } from './FeedbackProvider';
 import astronautBackground from '../src/assets/images/astronaut_background_png_1779097044670.png';
+import {
+  ENTITY_TYPE_OPTIONS,
+  COMMERCIAL_INDUSTRIES,
+  NONPROFIT_IMPACT_SECTORS,
+  isNonProfitEntity,
+  categorizeVaultDocument,
+} from '../utils/orgTypes';
 import type { User } from '../types';
 
-const INDUSTRIES = [
-  'Agriculture',
-  'Retail & E-commerce',
-  'Manufacturing',
-  'Technology & Software',
-  'Tourism & Hospitality',
-  'Construction',
-  'Professional Services',
-  'Health & Wellness',
-  'Creative & Media',
-  'Transport & Logistics',
-  'Education',
-  'Other',
-];
-
 const STAGES = [
-  { id: 'idea', label: 'Idea Stage', desc: 'Pre-revenue, validating', icon: Target },
-  { id: 'startup', label: 'Startup', desc: '0-2 years, early revenue', icon: Rocket },
-  { id: 'growth', label: 'Growth', desc: '2-5 years, scaling', icon: Building2 },
-  { id: 'established', label: 'Established', desc: '5+ years, stable', icon: ShieldCheck },
+  { id: 'idea', label: 'Idea / Founding', desc: 'Pre-revenue or forming', icon: Target },
+  { id: 'startup', label: 'Early Stage', desc: '0-2 years of activity', icon: Rocket },
+  { id: 'growth', label: 'Growth', desc: '2-5 years, scaling impact', icon: Building2 },
+  { id: 'established', label: 'Established', desc: '5+ years, stable track record', icon: ShieldCheck },
 ];
 
 const EMPLOYEE_BANDS = ['Just me', '2-5', '6-20', '21-50', '51+'];
@@ -98,6 +90,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
 
   const [businessInfo, setBusinessInfo] = useState({
     name: user.businessName || '',
+    entityType: 'Pty Ltd',
     industry: '',
     stage: '',
     employees: '',
@@ -111,7 +104,13 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
     hasCipcRegistration: false,
     hasBeeCert: false,
     hasIdDocs: false,
+    hasNpoCert: false,
+    hasPboStatus: false,
+    hasConstitution: false,
+    hasBoardIds: false,
   });
+
+  const isNonProfit = isNonProfitEntity(businessInfo.entityType);
 
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -135,14 +134,34 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
     setUploadedFile(f);
   };
 
+  const activeComplianceItems = isNonProfit
+    ? ([
+        { key: 'hasBankAccount', label: 'Organisation Bank Account' },
+        { key: 'hasNpoCert', label: 'DSD NPO Registration Certificate' },
+        { key: 'hasPboStatus', label: 'SARS PBO / Section 18A Tax Status' },
+        { key: 'hasConstitution', label: 'Constitution, MOI or Founding Deed' },
+        { key: 'hasBoardIds', label: 'Board / Trustee ID Copies' },
+      ] as const)
+    : ([
+        { key: 'hasBankAccount', label: 'Business Bank Account' },
+        { key: 'hasSarsTax', label: 'SARS Tax Clearance' },
+        { key: 'hasCipcRegistration', label: 'CIPC Registration' },
+        { key: 'hasBeeCert', label: 'B-BBEE Affidavit' },
+        { key: 'hasIdDocs', label: 'Director ID Copies' },
+      ] as const);
+
   const handleFinish = async () => {
     setIsSaving(true);
     try {
+      const activeKeys = new Set<string>(activeComplianceItems.map((item) => item.key));
       const documentsReady = Object.entries(compliance)
-        .filter(([, v]) => v)
+        .filter(([k, v]) => activeKeys.has(k) && v)
         .map(([k]) => k);
 
-      const trimmedName = businessInfo.name.trim() || user.businessName || 'My Business';
+      const trimmedName =
+        businessInfo.name.trim() || user.businessName || (isNonProfit ? 'My Organisation' : 'My Business');
+      const resolvedEntityType =
+        businessInfo.entityType || (compliance.hasCipcRegistration ? 'Pty Ltd' : 'Sole Proprietor');
 
       // 1. Save structured profile to user_business_profiles (allowed in firestore.rules)
       await setDoc(
@@ -150,14 +169,16 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
         {
           user_id: user.id,
           business_status: businessInfo.stage || 'startup',
-          entity_type: compliance.hasCipcRegistration ? 'Pty Ltd' : 'Sole Proprietor',
+          entity_type: resolvedEntityType,
           industry: businessInfo.industry || 'Other',
           location: businessInfo.province || 'South Africa',
           revenue_band: businessInfo.revenue || 'Pre-revenue',
           staff_count: employeeBandToCount(businessInfo.employees),
           has_bank_account: compliance.hasBankAccount,
-          has_sars_tax: compliance.hasSarsTax,
-          has_cipc_registration: compliance.hasCipcRegistration,
+          has_sars_tax: isNonProfit ? compliance.hasPboStatus : compliance.hasSarsTax,
+          has_cipc_registration: isNonProfit
+            ? businessInfo.entityType === 'NPC' || compliance.hasNpoCert
+            : compliance.hasCipcRegistration,
           age: 0,
           documents_ready: documentsReady,
           businessName: trimmedName,
@@ -181,11 +202,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
               month: 'short',
               year: 'numeric',
             }),
-            category: uploadedFile.name.toLowerCase().includes('cipc')
-              ? 'CIPC'
-              : uploadedFile.name.toLowerCase().includes('tax')
-                ? 'Tax'
-                : 'General',
+            category: categorizeVaultDocument(uploadedFile.name),
             hasChunks: true,
             uploadedViaOnboarding: true,
             createdAt: serverTimestamp(),
@@ -197,7 +214,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
         }
       }
 
-      // 3. Persist business profile summary & onboardingComplete on users/{uid}
+      // 3. Persist profile summary & onboardingComplete on users/{uid}
       await setDoc(
         doc(db, 'users', user.id),
         {
@@ -205,6 +222,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
           onboardingComplete: true,
           profile: {
             name: trimmedName,
+            type: resolvedEntityType,
             industry: businessInfo.industry || 'Other',
             stage: businessInfo.stage || 'startup',
             employees: businessInfo.employees || 'Just me',
@@ -215,6 +233,10 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
             hasCipcRegistration: compliance.hasCipcRegistration,
             hasBeeCert: compliance.hasBeeCert,
             hasIdDocs: compliance.hasIdDocs,
+            hasNpoCert: compliance.hasNpoCert,
+            hasPboStatus: compliance.hasPboStatus,
+            hasConstitution: compliance.hasConstitution,
+            hasBoardIds: compliance.hasBoardIds,
           },
           updatedAt: serverTimestamp(),
         },
@@ -224,15 +246,15 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
       onComplete(trimmedName);
     } catch (e) {
       console.error('[OnboardingWizard] Failed to save onboarding data:', e);
-      showToast('Some onboarding details could not be synced right now. You can update them in Business Profile.', 'warning');
+      showToast('Some onboarding details could not be synced right now. You can update them in Profile & Documents.', 'warning');
       onComplete(businessInfo.name.trim() || undefined);
     } finally {
       setIsSaving(false);
     }
   };
 
-  const complianceCount = Object.values(compliance).filter(Boolean).length;
-  const readinessPct = Math.round((complianceCount / 5) * 100);
+  const complianceCount = activeComplianceItems.filter((item) => compliance[item.key]).length;
+  const readinessPct = Math.round((complianceCount / activeComplianceItems.length) * 100);
 
   return (
     <div
@@ -267,7 +289,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 Step {step} of {TOTAL_STEPS - 1}
               </span>
               <span className="text-[10px] font-bold text-gray-500">
-                {step === 1 ? 'Business Basics' : step === 2 ? 'Compliance Pulse' : 'First Win'}
+                {step === 1 ? 'Organisation Basics' : step === 2 ? 'Compliance Pulse' : 'First Win'}
               </span>
             </div>
             <div className="h-1 bg-white/5 rounded-full overflow-hidden">
@@ -303,8 +325,9 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   Welcome to StacFund, {user.businessName?.split(' ')[0] || 'Founder'}!
                 </h1>
                 <p className="text-gray-400 text-sm sm:text-base leading-relaxed mb-8 max-w-md mx-auto">
-                  Let&apos;s get you funding-ready in <span className="text-purple-400 font-bold">3 minutes</span>.
-                  We&apos;ll set up your profile, check your compliance, and unlock your first matched opportunities.
+                  Whether you are growing a South African business or leading an NGO or NPO, let&apos;s get you
+                  funding-ready in <span className="text-purple-400 font-bold">3 minutes</span>. We&apos;ll set up your
+                  profile, check your compliance, and unlock your best-matched grants and funds.
                 </p>
 
                 <div className="grid grid-cols-3 gap-3 mb-8">
@@ -343,39 +366,105 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
               >
-                <h2 className="text-2xl font-black mb-1 tracking-tight">Tell us about your business</h2>
-                <p className="text-gray-400 text-sm mb-6">This powers your South African funding matches.</p>
+                <h2 className="text-2xl font-black mb-1 tracking-tight">
+                  {isNonProfit ? 'Tell us about your NGO or NPO' : 'Tell us about your organisation'}
+                </h2>
+                <p className="text-gray-400 text-sm mb-6">
+                  This tailors your compliance checklist and South African funding matches.
+                </p>
 
                 <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-2 custom-scrollbar">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Business Name</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
+                      Organisation / Entity Type
+                    </label>
+                    <select
+                      value={businessInfo.entityType}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, entityType: e.target.value })}
+                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
+                    >
+                      <optgroup label="Businesses & SMMEs">
+                        {ENTITY_TYPE_OPTIONS.filter((opt) => !opt.isNonProfit).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="NGOs, NPOs & Community Organisations">
+                        {ENTITY_TYPE_OPTIONS.filter((opt) => opt.isNonProfit).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
+                      {isNonProfit ? 'Organisation Name' : 'Business Name'}
+                    </label>
                     <input
                       type="text"
                       value={businessInfo.name}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, name: e.target.value })}
-                      placeholder="e.g., NeoTech Industries"
+                      placeholder={isNonProfit ? 'e.g., Ubuntu Youth Development NPO' : 'e.g., NeoTech Industries'}
                       className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Industry</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
+                      {isNonProfit ? 'Impact Sector / Focus Area' : 'Industry'}
+                    </label>
                     <select
                       value={businessInfo.industry}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, industry: e.target.value })}
                       className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
                     >
-                      <option value="">Select industry…</option>
-                      {INDUSTRIES.map((ind) => (
-                        <option key={ind} value={ind}>
-                          {ind}
-                        </option>
-                      ))}
+                      <option value="">{isNonProfit ? 'Select impact sector…' : 'Select industry…'}</option>
+                      {isNonProfit ? (
+                        <>
+                          <optgroup label="Non-Profit & Community Impact">
+                            {NONPROFIT_IMPACT_SECTORS.map((sec) => (
+                              <option key={sec} value={sec}>
+                                {sec}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Commercial Industries">
+                            {COMMERCIAL_INDUSTRIES.map((ind) => (
+                              <option key={ind} value={ind}>
+                                {ind}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </>
+                      ) : (
+                        <>
+                          <optgroup label="Commercial Industries">
+                            {COMMERCIAL_INDUSTRIES.map((ind) => (
+                              <option key={ind} value={ind}>
+                                {ind}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Non-Profit & Community Impact">
+                            {NONPROFIT_IMPACT_SECTORS.map((sec) => (
+                              <option key={sec} value={sec}>
+                                {sec}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </>
+                      )}
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 block">Business Stage</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 block">
+                      {isNonProfit ? 'Organisation Stage' : 'Business Stage'}
+                    </label>
                     <div className="grid grid-cols-2 gap-2">
                       {STAGES.map((s) => (
                         <button
@@ -399,7 +488,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
-                        <Users size={10} /> Team Size
+                        <Users size={10} /> {isNonProfit ? 'Staff & Volunteers' : 'Team Size'}
                       </label>
                       <select
                         value={businessInfo.employees}
@@ -416,7 +505,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
-                        <Banknote size={10} /> Revenue
+                        <Banknote size={10} /> {isNonProfit ? 'Annual Operating Budget' : 'Revenue'}
                       </label>
                       <select
                         value={businessInfo.revenue}
@@ -479,19 +568,17 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
               >
-                <h2 className="text-2xl font-black mb-1 tracking-tight">Compliance Pulse</h2>
-                <p className="text-gray-400 text-sm mb-6">What documents do you have ready? We&apos;ll track your readiness score.</p>
+                <h2 className="text-2xl font-black mb-1 tracking-tight">
+                  {isNonProfit ? 'Non-Profit Governance Pulse' : 'Compliance Pulse'}
+                </h2>
+                <p className="text-gray-400 text-sm mb-6">
+                  {isNonProfit
+                    ? "Which governance and registration documents do you have ready? We'll track your grant readiness."
+                    : "What documents do you have ready? We'll track your readiness score."}
+                </p>
 
                 <div className="space-y-3 mb-6">
-                  {(
-                    [
-                      { key: 'hasBankAccount', label: 'Business Bank Account' },
-                      { key: 'hasSarsTax', label: 'SARS Tax Clearance' },
-                      { key: 'hasCipcRegistration', label: 'CIPC Registration' },
-                      { key: 'hasBeeCert', label: 'B-BBEE Affidavit' },
-                      { key: 'hasIdDocs', label: 'Director ID Copies' },
-                    ] as const
-                  ).map((item) => (
+                  {activeComplianceItems.map((item) => (
                     <label
                       key={item.key}
                       className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition-all cursor-pointer"
@@ -510,7 +597,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 <div className="bg-gradient-to-r from-purple-900/30 to-indigo-900/30 border border-purple-500/20 rounded-xl p-4 flex items-center justify-between mb-6">
                   <div>
                     <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Estimated Readiness</div>
-                    <div className="text-xl font-black text-white">{readinessPct}%</div>
+                    <div className="text-xl font-black text-white tabular-nums">{readinessPct}%</div>
                   </div>
                   <div className="h-12 w-12 rounded-full border-4 border-white/5 relative flex items-center justify-center">
                     <svg className="absolute inset-0 -rotate-90 w-full h-full text-purple-500">
@@ -556,7 +643,9 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
               >
                 <h2 className="text-2xl font-black mb-1 tracking-tight">Your First Win</h2>
                 <p className="text-gray-400 text-sm mb-6">
-                  Optionally upload your CIPC certificate or ID. We&apos;ll store it securely in your Documents Vault.
+                  {isNonProfit
+                    ? "Optionally upload your NPO certificate, constitution, or board ID. We'll store it securely in your Documents Vault."
+                    : "Optionally upload your CIPC certificate, tax clearance, or ID. We'll store it securely in your Documents Vault."}
                 </p>
 
                 <div className="border-2 border-dashed border-white/10 rounded-2xl p-8 text-center bg-white/[0.01] hover:bg-white/[0.03] transition-colors relative">

@@ -20,11 +20,26 @@ import { fillFormPdf, looksLikePdf } from '../services/formAutofill';
 import { conditionHolds, isBlank, isPortalTemplate, labelMap, stripTrailingCents } from '../services/formModel';
 import type { AnswerMap, FormSection, FormTemplate, PortalFormTemplate, ProfileSource, Question, RowGroup } from '../services/formModel';
 import type { User } from '../types';
+import { buildCopySectionsFromPortalTemplate } from '../utils/portalAnswerFormatter';
+import PortalCopyCards from './PortalCopyCards';
+
+export interface PortalReadyPayload {
+  answers: AnswerMap;
+  jsonText: string;
+  portalUrl: string;
+}
+
+export interface PdfReadyPayload {
+  bytes: Uint8Array;
+  fileName: string;
+}
 
 interface FormAutofillWizardProps {
   template: FormTemplate | PortalFormTemplate;
   user: User;
   onClose: () => void;
+  onPortalAnswersReady?: (payload: PortalReadyPayload) => void;
+  onPdfReady?: (payload: PdfReadyPayload) => void;
 }
 
 const INPUT_CLASS =
@@ -92,7 +107,13 @@ const digitsOnly = (v: string, max?: number): string => {
   return max ? d.slice(0, max) : d;
 };
 
-const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({ template, user, onClose }) => {
+const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
+  template,
+  user,
+  onClose,
+  onPortalAnswersReady,
+  onPdfReady,
+}) => {
   const isPortal = isPortalTemplate(template);
   const storageKey = draftKey(user.id, template.id);
   const labels = useMemo(() => labelMap(template), [template]);
@@ -186,12 +207,14 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({ template, user,
       return;
     }
     if (isPortal) {
-      // Portal path: build the JSON the applicant pastes into the portal.
+      // Portal path: prepare copy-ready answers + optional advanced JSON export.
       const portal = template as PortalFormTemplate;
       const json = portal.toPortalJson(answers);
+      const jsonText = JSON.stringify(json, null, 2);
+      onPortalAnswersReady?.({ answers: { ...answers }, jsonText, portalUrl: portal.portalUrl });
       setResult({
         kind: 'json',
-        jsonText: JSON.stringify(json, null, 2),
+        jsonText,
         portalUrl: portal.portalUrl,
       });
       return;
@@ -205,7 +228,9 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({ template, user,
       const { bytes, cutKeys } = await fillFormPdf(template as FormTemplate, blank, answers);
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const name = (answers['a.business_name'] || answers['biz.name'] || 'application').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'application';
-      setResult({ kind: 'pdf', url, fileName: `${name}-${template.id}.pdf`, cutLabels: cutKeys.map((k) => labels[k] ?? k) });
+      const fileName = `${name}-${template.id}.pdf`;
+      onPdfReady?.({ bytes, fileName });
+      setResult({ kind: 'pdf', url, fileName, cutLabels: cutKeys.map((k) => labels[k] ?? k) });
     } catch (e) {
       setFailure(e instanceof Error ? e.message : 'Could not create the PDF.');
     } finally {
@@ -377,42 +402,42 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({ template, user,
             result.kind === 'json' ? (
               <div className="space-y-4">
                 <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm text-emerald-100">
-                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} /> Your application JSON is ready</p>
-                  <p className="mt-2 opacity-90">Open the portal, copy this JSON, and paste each field into the matching input. The portal stays the system of record — you submit it there.</p>
+                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} /> Your portal answers are ready</p>
+                  <p className="mt-1.5 opacity-90">
+                    Open the official portal below and click Copy beside each answer as you move through the form. You submit and sign directly on the funder&apos;s portal.
+                  </p>
                 </div>
-                <a href={result.portalUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-500 px-4 py-4 text-sm font-black uppercase tracking-widest text-black hover:bg-cyan-400">
-                  <ExternalLink size={18} /> Open the portal
-                </a>
-                <details className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" open>
-                  <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-cyan-300">Your application JSON</summary>
-                  <textarea readOnly value={result.jsonText ?? ''} className="mt-3 h-64 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-gray-200" onFocus={(e) => e.target.select()} />
-                  <div className="mt-2 flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <a
+                    href={result.portalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-500 px-5 py-3.5 text-xs font-black uppercase tracking-wider text-black hover:bg-cyan-400 transition-colors whitespace-nowrap"
+                  >
+                    <ExternalLink size={16} /> Open Official Portal
+                  </a>
+                  {onPortalAnswersReady && (
                     <button
                       type="button"
-                      onClick={() => { void navigator.clipboard?.writeText(result.jsonText ?? ''); }}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-3 text-xs font-black uppercase tracking-widest text-white"
+                      onClick={onClose}
+                      className="flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-5 py-3.5 text-xs font-black uppercase tracking-wider text-white hover:bg-purple-500 transition-colors whitespace-nowrap"
                     >
-                      <Copy size={14} /> Copy JSON
+                      Return to Apply Flow
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const blob = new Blob([result.jsonText ?? ''], { type: 'application/json' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = `${template.id}.json`;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-3 text-xs font-black uppercase tracking-widest text-white"
-                    >
-                      <Download size={14} /> Download JSON
-                    </button>
-                  </div>
-                </details>
-                <button type="button" onClick={() => setResult(null)} className="w-full rounded-2xl border border-white/15 px-4 py-3 text-sm font-bold text-white">
-                  Change an answer
+                  )}
+                </div>
+                <PortalCopyCards
+                  sections={buildCopySectionsFromPortalTemplate(template as PortalFormTemplate, answers)}
+                  rawJsonText={result.jsonText}
+                  jsonFileName={`${template.id}.json`}
+                  heading={`${template.title} — Copy-Ready Answers`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setResult(null)}
+                  className="w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-bold text-white hover:bg-white/[0.04] transition-colors"
+                >
+                  Edit an answer
                 </button>
               </div>
             ) : (
@@ -492,12 +517,12 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({ template, user,
 
               <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-gray-200">
                 <input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-                <span>{isPortal ? 'I checked every answer. They are true and complete, and I understand I will paste the JSON into the portal and submit it myself.' : 'I checked every answer. They are true and complete, and I understand I must sign and date the form myself.'}</span>
+                <span>{isPortal ? 'I checked every answer. They are true and complete, and I understand I will copy them into the official portal and submit my application there.' : 'I checked every answer. They are true and complete, and I understand I must sign and date the form myself.'}</span>
               </label>
               {showErrors && !confirmed && validation.errors.length === 0 && <p className="text-xs text-red-300">Tick the box above to confirm your answers.</p>}
               {showErrors && validation.errors.length > 0 && (
                 <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-100">
-                  <p className="font-bold">Still needed before the PDF can be made:</p>
+                  <p className="font-bold">Still needed before preparing your {isPortal ? 'portal answers' : 'PDF'}:</p>
                   <ul className="mt-2 list-disc space-y-1 pl-5">{validation.errors.map((e) => <li key={`${e.key}-${e.message}`}>{e.message}</li>)}</ul>
                 </div>
               )}
@@ -517,7 +542,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({ template, user,
               disabled={generating}
               className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-3 py-3 text-xs font-black uppercase tracking-widest text-black disabled:opacity-50"
             >
-              {generating ? <Loader2 size={14} className="animate-spin" /> : isPortal ? <Copy size={14} /> : <Download size={14} />} {isPortal ? 'Create my JSON' : 'Create my PDF'}
+              {generating ? <Loader2 size={14} className="animate-spin" /> : isPortal ? <Copy size={14} /> : <Download size={14} />} {isPortal ? 'Prepare Portal Answers' : 'Create my PDF'}
             </button>
           </footer>
         )}

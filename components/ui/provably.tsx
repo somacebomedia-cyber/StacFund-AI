@@ -3641,7 +3641,7 @@ const TrustStrip = () => {
   const isDark = THEME === 'dark';
 
   return (
-    <div className="cv-container relative z-10 flex flex-col items-center pb-6 lg:pb-[max(20px,calc(32*var(--cv-u)))]">
+    <div className="cv-container relative z-10 flex flex-col items-center pb-4 lg:pb-[max(14px,calc(20*var(--cv-u)))]">
       <div className="cv-copy-halo cv-copy-halo-trust" aria-hidden />
       <motion.p
         className="cv-enter text-cv-muted text-[10.5px] font-semibold tracking-[0.26em] uppercase lg:text-[max(10.5px,calc(11*var(--cv-u)))]"

@@ -55,8 +55,8 @@ const INJECTED_STYLES = `
     background-image:
       linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-    mask-image: radial-gradient(ellipse at center, black 0%, transparent 72%);
-    -webkit-mask-image: radial-gradient(ellipse at center, black 0%, transparent 72%);
+    mask-image: radial-gradient(ellipse at 50% 24%, black 0%, transparent 74%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 24%, black 0%, transparent 74%);
   }
 
   /* Physical Skeuomorphic Materials */
@@ -657,7 +657,7 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                 : 'text-[11px] sm:text-xs md:text-sm leading-relaxed mt-2.5 sm:mt-3.5 max-w-[30ch]'
             )}
           >
-            120+ live SA grants, compliance vault, and funder-ready business plans in one workspace.
+            120+ live SA grants, compliance vault, and funder-ready proposals &amp; plans for SMMEs and NGOs.
           </p>
 
           {!compact && (
@@ -757,7 +757,7 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                       compact ? 'text-[5.5px]' : 'text-[10px] sm:text-xs'
                     )}
                   >
-                    AI Business Plan
+                    Plans &amp; Proposals
                   </span>
                   <span
                     className={cn(
@@ -778,7 +778,7 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                 </div>
                 {!compact && (
                   <p className="mt-2 text-[9px] sm:text-[10px] text-slate-300 truncate">
-                    Executive Summary · 3-Yr Forecast · Pitch Deck
+                    Grant Proposals · 3-Yr Forecast · Portal Pack
                   </p>
                 )}
               </div>
@@ -798,7 +798,7 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                   Compliance
                 </div>
                 <div className={cn('flex flex-col', compact ? 'gap-0.5 mt-0.5' : 'gap-1 mt-1.5')}>
-                  {['CIPC Active', 'SARS Clear'].map((doc) => (
+                  {['CIPC / NPO', 'SARS / PBO'].map((doc) => (
                     <div
                       key={doc}
                       className={cn(
@@ -896,7 +896,7 @@ const DEFAULT_BADGES: [HeroBadgeConfig, HeroBadgeConfig] = [
   },
   {
     icon: <ShieldCheck className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-300" aria-hidden="true" />,
-    title: 'CIPC & SARS Vault',
+    title: 'CIPC, NPO & SARS Vault',
     subtitle: 'Compliance pack ready',
   },
 ];
@@ -904,9 +904,9 @@ const DEFAULT_BADGES: [HeroBadgeConfig, HeroBadgeConfig] = [
 const DEFAULT_PHONE_FEATURES: [HeroPhoneFeatureConfig, HeroPhoneFeatureConfig] = [
   {
     icon: <FileText className="w-4 h-4 text-violet-300" aria-hidden="true" />,
-    title: 'AI Business Plans',
-    subtitle: 'Funder-ready financials',
-    tag: 'PLAN',
+    title: 'Plans & Grant Proposals',
+    subtitle: 'SMMEs, NGOs & CSI bids',
+    tag: 'STUDIO',
     accent: 'violet',
   },
   {
@@ -965,6 +965,7 @@ export function CinematicHero({
 }: CinematicHeroProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLDivElement>(null);
   const mainCardRef = useRef<HTMLDivElement>(null);
   const mockupRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef<number>(0);
@@ -1024,20 +1025,34 @@ export function CinematicHero({
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const mobile = vw < 768;
+      const headlineEl = headlineRef.current;
+      const measuredHeadlineBottom =
+        headlineEl && headlineEl.offsetHeight > 0
+          ? headlineEl.offsetTop + headlineEl.offsetHeight
+          : mobile
+            ? 172
+            : 244;
+      const headlineGap = mobile ? 24 : 28;
+      const targetTop = measuredHeadlineBottom + headlineGap;
+
       if (!cardAspectRatio) {
+        const width = Math.round(mobile ? vw * 0.92 : vw * 0.85);
+        const height = Math.round(mobile ? vh * 0.86 : vh * 0.84);
         return {
-          width: mobile ? vw * 0.92 : vw * 0.85,
-          height: mobile ? vh * 0.86 : vh * 0.84,
+          width,
+          height,
+          initialY: Math.round(targetTop + height / 2 - vh / 2),
           borderRadius: mobile ? 24 : 36,
         };
       }
       const maxW = vw * (mobile ? 0.92 : 0.82);
       const maxH = vh * (mobile ? 0.72 : 0.78);
-      const width = Math.min(maxW, maxH * cardAspectRatio);
-      const height = width / cardAspectRatio;
+      const width = Math.round(Math.min(maxW, maxH * cardAspectRatio));
+      const height = Math.round(width / cardAspectRatio);
       return {
-        width: Math.round(width),
-        height: Math.round(height),
+        width,
+        height,
+        initialY: Math.round(targetTop + height / 2 - vh / 2),
         borderRadius: mobile ? 20 : 34,
       };
     };
@@ -1083,7 +1098,7 @@ export function CinematicHero({
         clipPath: 'inset(-30% 100% -30% -10%)',
       });
       gsap.set('.main-card', {
-        y: window.innerHeight + 180,
+        y: initialCard.initialY,
         width: initialCard.width,
         height: initialCard.height,
         borderRadius: `${initialCard.borderRadius}px`,
@@ -1104,11 +1119,11 @@ export function CinematicHero({
       );
       gsap.set('.cta-wrapper', { autoAlpha: 0, scale: 0.84, filter: 'blur(26px)' });
 
-      // Viewport-triggered Act 2 Opening Reveal (runs when user scrolls into the showcase)
+      // Viewport-triggered Act 2 Opening Reveal (runs immediately as showcase enters below logos)
       const introTl = gsap.timeline({
         scrollTrigger: {
           trigger: trackEl,
-          start: 'top 78%',
+          start: 'top 92%',
           once: true,
         },
       });
@@ -1147,10 +1162,27 @@ export function CinematicHero({
       scrollTl
         .to(
           ['.hero-text-wrapper', '.bg-grid-theme'],
-          { scale: 1.14, filter: 'blur(18px)', opacity: 0.16, ease: 'power2.inOut', duration: 1.8 },
+          { scale: 1.14, filter: 'blur(18px)', opacity: 0.16, ease: 'power2.inOut', duration: 1.6 },
           0
         )
-        .to('.main-card', { y: 0, ease: 'power3.inOut', duration: 1.8 }, 0)
+        .fromTo(
+          '.main-card',
+          {
+            y: () => getCollapsedCardMetrics().initialY,
+            width: () => getCollapsedCardMetrics().width,
+            height: () => getCollapsedCardMetrics().height,
+            borderRadius: () => `${getCollapsedCardMetrics().borderRadius}px`,
+          },
+          {
+            y: 0,
+            width: () => getCollapsedCardMetrics().width,
+            height: () => getCollapsedCardMetrics().height,
+            borderRadius: () => `${getCollapsedCardMetrics().borderRadius}px`,
+            ease: 'power3.inOut',
+            duration: 1.6,
+          },
+          0
+        )
         .to({}, { duration: 0.35 })
         .to(
           '.main-card',
@@ -1274,8 +1306,15 @@ export function CinematicHero({
       }
     }, trackRef);
 
+    let isMounted = true;
     const rafId = requestAnimationFrame(() => ScrollTrigger.refresh());
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      document.fonts.ready.then(() => {
+        if (isMounted) ScrollTrigger.refresh();
+      });
+    }
     return () => {
+      isMounted = false;
       cancelAnimationFrame(rafId);
       ctx.revert();
     };
@@ -1331,7 +1370,10 @@ export function CinematicHero({
         />
 
         {/* BACKGROUND LAYER 1: Act 2 Opening Statement */}
-        <div className="hero-text-wrapper absolute z-10 flex flex-col items-center justify-center text-center w-full px-4 py-12 will-change-transform">
+        <div
+          ref={headlineRef}
+          className="hero-text-wrapper absolute top-3 sm:top-6 md:top-8 left-0 right-0 z-10 flex flex-col items-center justify-center text-center w-full px-4 py-2 sm:py-3 will-change-transform"
+        >
           <h2 className="text-track gsap-reveal text-3d-matte text-4xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-bold tracking-tight text-balance mb-2 px-6 py-4 -my-4">
             {tagline1}
           </h2>

@@ -185,6 +185,7 @@ export interface Application {
   date: string;
   type: FundingType;
   submissionMethod?: string;
+  portalReference?: string;
   deadline?: string;
 }
 

@@ -123,13 +123,17 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
             const province = (p.province || p.location || '').toString().trim();
             const ageNum = Number(owner.age);
             const age = Number.isFinite(ageNum) && ageNum > 0 ? ageNum : 0;
-            const hasCipc = p.registered === 'Yes' || Boolean(p.hasCipcRegistration || p.has_cipc_registration || p.registration);
+            const hasCipc =
+              p.registered === 'Yes' ||
+              Boolean(p.hasCipcRegistration || p.has_cipc_registration || p.registration || p.hasNpoCert || p.npoNumber);
             const hasBank = Boolean(p.hasBankAccount ?? p.has_bank_account ?? true);
-            const hasTax = Boolean(p.hasSarsTax ?? p.has_sars_tax ?? false);
+            const hasTax = Boolean(p.hasSarsTax ?? p.has_sars_tax ?? p.hasPboStatus ?? Boolean(p.pboNumber));
             const docsReady: string[] = [];
             if (hasCipc) docsReady.push('CIPC');
+            if (p.hasNpoCert || p.npoNumber) docsReady.push('NPO_CERTIFICATE');
+            if (p.hasConstitution) docsReady.push('CONSTITUTION');
             if (hasTax) docsReady.push('TAX_CLEARANCE');
-            if (p.hasIdDocs) docsReady.push('ID');
+            if (p.hasIdDocs || p.hasBoardIds) docsReady.push('ID');
             if (hasBank) docsReady.push('BANK_STATEMENT');
 
             setUserProfile({
@@ -420,7 +424,9 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
            <h3 className="text-xl font-black text-purple-400 flex items-center gap-2 mb-2">
              <Sparkles className="animate-pulse" /> Precision Matching Engine
            </h3>
-           <p className="text-sm text-gray-400">Scoring logic weighs eligibility requirements against your startup's documents, age, and sector. A score above 70% indicates a strong probability of advancing past the initial review.</p>
+           <p className="text-sm text-gray-400">
+             Scoring logic weighs eligibility requirements against your organisation&apos;s registration, documents, stage, and sector (for both SMMEs and NGOs/NPOs). A score above 70% indicates a strong fit.
+           </p>
         </div>
       )}
 
@@ -429,7 +435,9 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
            <h3 className="text-xl font-black text-emerald-400 flex items-center gap-2 mb-2">
              <ShieldCheck /> Application Readiness
            </h3>
-           <p className="text-sm text-gray-400">These funding platforms guarantee rapid application assuming your vault contains CIPC and Tax Clearance documents.</p>
+           <p className="text-sm text-gray-400">
+             These opportunities are ready for rapid submission via StacFund&apos;s Guided Portal Launchpad once your Vault has your registration (CIPC or NPO) and tax or governance documents.
+           </p>
         </div>
       )}
 
@@ -446,7 +454,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                    South Africa's Central <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400">Funding</span> Database
                  </h2>
                  <p className="text-gray-400 text-lg leading-relaxed mb-6">
-                   Instead of individual searches, we maintain a single, comprehensive, global database of active grants and loans for SMMEs and NPOs. Clean, verified, and always up-to-date.
+                   Instead of scattered searches, we maintain a single, verified database of active South African grants, CSI funds, donor calls, and loans for SMMEs, NGOs, and NPOs.
                  </p>
                  <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-gray-400">
                    <span className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
@@ -470,7 +478,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
           
           <input 
             type="text" 
-            placeholder={isListening ? "Listening... Speak your grant query..." : "Search grants, loans, sectors, or click mic..."} 
+            placeholder={isListening ? "Listening... Speak your grant query..." : "Search grants, CSI funds, NPOs, loans, or click mic..."} 
             value={searchQueryInput}
             onChange={(e) => setSearchQueryInput(e.target.value)}
             className={`w-full bg-black/40 border rounded-xl py-3 pl-11 pr-24 text-white placeholder:text-gray-500 focus:outline-none transition-all duration-200 font-medium text-sm ${
@@ -538,7 +546,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                 <span className="w-1 bg-rose-400 rounded-full animate-bounce [animation-delay:0.3s] h-2"></span>
               </span>
               <span className="font-semibold">
-                Listening... {interimText ? `"${interimText}"` : "Say e.g. 'technology grant'"}
+                Listening... {interimText ? `"${interimText}"` : "Say e.g. 'NPO grant' or 'technology grant'"}
               </span>
               <button 
                 type="button" 
@@ -565,7 +573,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
               ) : (
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-gray-500">
                   <Mic size={13} className="text-gray-400" />
-                  Try speaking: <button type="button" onClick={() => { setSearchQueryInput('Technology'); setSearchQuery('Technology'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">"Technology"</button> or <button type="button" onClick={() => { setSearchQueryInput('Agriculture'); setSearchQuery('Agriculture'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">"Agriculture"</button>
+                  Try: <button type="button" onClick={() => { setSearchQueryInput('NPO'); setSearchQuery('NPO'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">&quot;NPO&quot;</button>, <button type="button" onClick={() => { setSearchQueryInput('Technology'); setSearchQuery('Technology'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">&quot;Technology&quot;</button> or <button type="button" onClick={() => { setSearchQueryInput('Agriculture'); setSearchQuery('Agriculture'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">&quot;Agriculture&quot;</button>
                 </span>
               )}
               <span className="text-gray-400 bg-white/5 px-2.5 py-1 rounded-lg border border-white/5 whitespace-nowrap">
