@@ -3685,7 +3685,11 @@ const TrustStrip = () => {
                   decoding="async"
                   referrerPolicy="no-referrer"
                   className="max-h-[22px] w-auto max-w-[84px] object-contain"
-                  style={logo.height ? { maxHeight: `${logo.height}px` } : undefined}
+                  style={
+                    logo.height
+                      ? { height: `${logo.height}px`, maxHeight: `${logo.height}px` }
+                      : undefined
+                  }
                 />
               </button>
             </motion.li>

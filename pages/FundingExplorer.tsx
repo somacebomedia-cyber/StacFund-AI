@@ -363,7 +363,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
   const handleDownloadForm = React.useCallback((_id: string) => {}, []);
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12 relative">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative">
       {showToast.show && (
         <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top duration-300 pointer-events-none">
           <div className={`px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 font-bold border backdrop-blur-xl ${
@@ -472,7 +472,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
       )}
 
       {/* Search and Filters */}
-      <div className="sticky top-24 z-30 glass-panel p-3 rounded-2xl flex flex-col md:flex-row gap-4 items-center justify-between shadow-xl shadow-black/30 backdrop-blur-md mb-8 border border-white/10">
+      <div className="md:sticky md:top-24 z-30 glass-panel p-3 rounded-2xl flex flex-col md:flex-row gap-3 md:gap-4 items-center justify-between shadow-xl shadow-black/30 backdrop-blur-md mb-8 border border-white/10">
         <div className="relative w-full md:w-[28rem] group">
           <Search className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-200 ${isListening ? 'text-rose-400' : 'text-gray-500 group-focus-within:text-cyan-400'}`} size={18} />
           
@@ -586,12 +586,12 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
 
       {/* Results Grid */}
       {mode === 'TIMELINE' ? (
-        <div className="space-y-16">
+        <div className="space-y-14">
           {/* UPCOMING */}
           <div>
-            <h3 className="text-2xl font-black mb-6 text-cyan-400 flex items-center gap-2"><Clock /> Upcoming / Prepare Now</h3>
-            <div className="grid grid-cols-1 gap-6">
-              {displayOpportunities.filter(o => o.item.status === 'UPCOMING').map((res) => (
+            <h3 className="text-xl sm:text-2xl font-black mb-5 text-cyan-400 flex items-center gap-2"><Clock /> Upcoming / Prepare Now</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 items-start justify-items-center">
+              {displayOpportunities.filter(o => o.item.status === 'UPCOMING').map((res, i) => (
                 <FundingCard 
                   key={res.item.opportunity_id}
                   opportunity={res.item} 
@@ -603,18 +603,19 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                   onViewDetails={handleViewDetails}
                   onStartApplication={handleStartApplication}
                   onDownloadForm={handleDownloadForm}
+                  index={i}
                 />
               ))}
               {displayOpportunities.filter(o => o.item.status === 'UPCOMING').length === 0 && (
-                <p className="text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No upcoming opportunities scheduled right now.</p>
+                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No upcoming opportunities scheduled right now.</p>
               )}
             </div>
           </div>
           {/* OPEN */}
           <div>
-            <h3 className="text-2xl font-black mb-6 text-emerald-400 flex items-center gap-2"><Calendar /> Currently Open</h3>
-            <div className="grid grid-cols-1 gap-6">
-              {displayOpportunities.filter(o => o.item.status === 'OPEN').map((res) => (
+            <h3 className="text-xl sm:text-2xl font-black mb-5 text-emerald-400 flex items-center gap-2"><Calendar /> Currently Open</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 items-start justify-items-center">
+              {displayOpportunities.filter(o => o.item.status === 'OPEN').map((res, i) => (
                 <FundingCard 
                   key={res.item.opportunity_id}
                   opportunity={res.item} 
@@ -626,18 +627,19 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                   onViewDetails={handleViewDetails}
                   onStartApplication={handleStartApplication}
                   onDownloadForm={handleDownloadForm}
+                  index={i}
                 />
               ))}
               {displayOpportunities.filter(o => o.item.status === 'OPEN').length === 0 && (
-                <p className="text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No open opportunities at this moment.</p>
+                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No open opportunities at this moment.</p>
               )}
             </div>
           </div>
           {/* CLOSED */}
           <div>
-            <h3 className="text-2xl font-black mb-6 text-gray-500 flex items-center gap-2"><Lock /> Past Opportunities</h3>
-            <div className="grid grid-cols-1 gap-6 opacity-70">
-              {displayOpportunities.filter(o => o.item.status === 'CLOSED').map((res) => (
+            <h3 className="text-xl sm:text-2xl font-black mb-5 text-gray-500 flex items-center gap-2"><Lock /> Past Opportunities</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 items-start justify-items-center opacity-75">
+              {displayOpportunities.filter(o => o.item.status === 'CLOSED').map((res, i) => (
                 <FundingCard 
                   key={res.item.opportunity_id}
                   opportunity={res.item} 
@@ -649,34 +651,35 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                   onViewDetails={handleViewDetails}
                   onStartApplication={handleStartApplication}
                   onDownloadForm={handleDownloadForm}
+                  index={i}
                 />
               ))}
               {displayOpportunities.filter(o => o.item.status === 'CLOSED').length === 0 && (
-                <p className="text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No past opportunities visible.</p>
+                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No past opportunities visible.</p>
               )}
             </div>
           </div>
         </div>
       ) : (
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 items-start justify-items-center">
         {displayOpportunities.length > 0 ? (
           displayOpportunities.map((res, i) => (
-            <div key={res.item.opportunity_id} className="animate-in slide-in-from-bottom flex flex-col" style={{animationDelay: `${Math.min(i, 10) * 50}ms`, animationFillMode: 'both'}}>
-              <FundingCard 
-                opportunity={res.item} 
-                matchScore={res.score}
-                eligibilityReport={res.hardRules}
-                matchReason={res.reason}
-                isSaved={savedOpportunityIds.includes(res.item.opportunity_id)}
-                onToggleSave={handleToggleSave}
-                onViewDetails={handleViewDetails}
-                onStartApplication={handleStartApplication}
-                onDownloadForm={handleDownloadForm}
-              />
-            </div>
+            <FundingCard 
+              key={res.item.opportunity_id}
+              opportunity={res.item} 
+              matchScore={res.score}
+              eligibilityReport={res.hardRules}
+              matchReason={res.reason}
+              isSaved={savedOpportunityIds.includes(res.item.opportunity_id)}
+              onToggleSave={handleToggleSave}
+              onViewDetails={handleViewDetails}
+              onStartApplication={handleStartApplication}
+              onDownloadForm={handleDownloadForm}
+              index={i}
+            />
           ))
         ) : (
-          <div className="glass-panel p-20 text-center rounded-3xl opacity-70">
+          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl opacity-70">
              <h4 className="text-xl font-bold mb-2">No results found</h4>
              <p className="text-gray-500">We couldn't find matches for this query or profile setup.</p>
           </div>

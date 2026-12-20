@@ -218,6 +218,12 @@ const INJECTED_STYLES = `
     padding: clamp(44px, 7.5vh, 84px) 24px 0;
   }
 
+  @media (max-width: 639px) {
+    .dh-wave--docked .dh-wave-content {
+      padding: clamp(28px, 4.5vh, 48px) 20px 0;
+    }
+  }
+
   .dh-wave--phone {
     --dh-bg: #070917;
     position: absolute;
@@ -388,6 +394,17 @@ const INJECTED_STYLES = `
     gap: 0.75em;
   }
 
+  @media (max-width: 639px) {
+    .dh-dbutton-row {
+      gap: 0.55rem;
+    }
+    .dh-dbutton-row .dh-dbutton {
+      height: 2.55em;
+      padding: 0 1rem 0 1.15rem;
+      font-size: 0.875rem;
+    }
+  }
+
   .dh-dbutton--sm {
     height: 26px;
     padding: 0 10px;
@@ -412,9 +429,11 @@ const DH_SOLID_PATH =
 export function DitherWave({
   children,
   className,
+  contentRef,
 }: {
   children?: React.ReactNode;
   className?: string;
+  contentRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const uid = useId().replace(/:/g, '');
   const seaId = `dhw-sea-${uid}`;
@@ -535,7 +554,7 @@ export function DitherWave({
           />
         </g>
       </svg>
-      <div className="dh-wave-content">{children}</div>
+      <div ref={contentRef} className="dh-wave-content">{children}</div>
     </section>
   );
 }
@@ -607,29 +626,29 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
       <div
         className={cn(
           'relative z-10 flex h-full w-full items-center justify-between',
-          compact ? 'px-3 py-2.5 gap-2' : 'px-5 py-5 sm:px-9 sm:py-8 md:px-12 md:py-10 gap-6'
+          compact ? 'px-2.5 py-2 gap-1.5' : 'px-3.5 py-3 sm:px-8 sm:py-6 md:px-12 md:py-9 gap-2.5 sm:gap-6'
         )}
       >
         {/* Left: Brand Lockup & Headline */}
         <div
           className={cn(
-            'flex flex-col justify-center shrink-0',
-            compact ? 'max-w-[48%]' : 'max-w-[46%] sm:max-w-[44%]'
+            'flex flex-col justify-center shrink-0 min-h-0',
+            compact ? 'max-w-[44%]' : 'max-w-[43%] sm:max-w-[45%]'
           )}
         >
-          <div className={cn('flex items-center', compact ? 'gap-1 mb-1.5' : 'gap-2 mb-3 sm:mb-4')}>
+          <div className={cn('flex items-center', compact ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-1 sm:mb-3.5')}>
             <img
               src="/icon.png?v=2"
               alt="StacFund"
               className={cn(
                 'w-auto shrink-0 object-contain',
-                compact ? 'h-4' : 'h-7 sm:h-8'
+                compact ? 'h-3.5' : 'h-4 sm:h-7 md:h-8'
               )}
             />
             <span
               className={cn(
                 'font-bold tracking-tight text-white/95',
-                compact ? 'text-[8px]' : 'text-xs sm:text-sm md:text-base'
+                compact ? 'text-[7.5px]' : 'text-[10.5px] sm:text-sm md:text-base'
               )}
             >
               StacFund
@@ -640,8 +659,8 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
             className={cn(
               'font-bold tracking-[-0.035em] text-white text-balance',
               compact
-                ? 'text-[11px] leading-[1.08]'
-                : 'text-xl sm:text-3xl md:text-4xl lg:text-[2.75rem] leading-[1.03]'
+                ? 'text-[9.5px] leading-[1.08]'
+                : 'text-[15px] sm:text-3xl md:text-4xl lg:text-[2.75rem] leading-[1.06]'
             )}
           >
             SA funding.
@@ -653,15 +672,20 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
             className={cn(
               'text-indigo-100/90 font-medium',
               compact
-                ? 'text-[6.5px] leading-snug mt-1'
-                : 'text-[11px] sm:text-xs md:text-sm leading-relaxed mt-2.5 sm:mt-3.5 max-w-[30ch]'
+                ? 'text-[6px] leading-tight mt-0.5'
+                : 'text-[8.5px] sm:text-xs md:text-sm leading-[1.35] sm:leading-relaxed mt-1.5 sm:mt-3.5 max-w-[30ch]'
             )}
           >
-            120+ live SA grants, compliance vault, and funder-ready proposals &amp; plans for SMMEs and NGOs.
+            <span className="sm:hidden">
+              120+ live SA grants, compliance vault, and funder-ready plans for SMMEs &amp; NGOs.
+            </span>
+            <span className="hidden sm:inline">
+              120+ live SA grants, compliance vault, and funder-ready proposals &amp; plans for SMMEs and NGOs.
+            </span>
           </p>
 
           {!compact && (
-            <div className="mt-4 sm:mt-6 hidden sm:flex items-center gap-3 text-[11px] md:text-xs font-medium text-indigo-100/85">
+            <div className="mt-4 sm:mt-5 hidden sm:flex items-center gap-3 text-[11px] md:text-xs font-medium text-indigo-100/85">
               <span>R500M+ tracked</span>
               <span aria-hidden="true">·</span>
               <span>NYDA · NEF · IDC</span>
@@ -672,43 +696,52 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
         {/* Right: Fanned Tilted Workspace Cards */}
         <div
           className={cn(
-            'relative flex-1 h-full flex items-center justify-end',
-            compact ? 'min-w-0' : 'min-w-[140px]'
+            'relative flex-1 h-full flex items-center justify-end min-w-0',
+            compact ? '' : 'sm:min-w-[140px]'
           )}
           aria-hidden="true"
         >
           <div
             className={cn(
               'relative w-full h-full flex flex-col justify-center',
-              compact ? 'gap-1.5 -rotate-6 scale-95' : 'gap-2.5 sm:gap-3.5 -rotate-[7deg] translate-x-2 sm:translate-x-4'
+              compact
+                ? 'gap-1 -rotate-[4deg] scale-[0.96]'
+                : 'gap-1.5 sm:gap-3.5 -rotate-[4deg] sm:-rotate-[7deg] translate-x-0.5 sm:translate-x-4'
             )}
           >
             {/* Card 1: Live Grant Match Feed */}
             <div
               className={cn(
-                'rounded-xl bg-white/[0.96] text-slate-900 shadow-[0_20px_40px_-14px_rgba(12,8,48,0.55)] border border-white/80',
-                compact ? 'p-1.5 rounded-md' : 'p-2.5 sm:p-4 rounded-xl sm:rounded-2xl'
+                'bg-white/[0.96] text-slate-900 shadow-[0_20px_40px_-14px_rgba(12,8,48,0.55)] border border-white/80',
+                compact ? 'p-1.5 rounded-md' : 'p-2 sm:p-4 rounded-xl sm:rounded-2xl'
               )}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-1.5">
                 <span
                   className={cn(
-                    'font-bold text-slate-900 truncate',
-                    compact ? 'text-[6px]' : 'text-[10px] sm:text-xs md:text-sm'
+                    'font-bold text-slate-900 whitespace-nowrap',
+                    compact ? 'text-[5.5px]' : 'text-[8.5px] sm:text-xs md:text-sm'
                   )}
                 >
-                  Live SA Grant Matches
+                  {compact ? (
+                    'Live SA Grants'
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Live SA Grants</span>
+                      <span className="hidden sm:inline">Live SA Grant Matches</span>
+                    </>
+                  )}
                 </span>
                 <span
                   className={cn(
                     'font-semibold text-violet-700 tabular-nums shrink-0',
-                    compact ? 'text-[5.5px]' : 'text-[9px] sm:text-[11px]'
+                    compact ? 'text-[5px]' : 'text-[8px] sm:text-[11px]'
                   )}
                 >
                   96% fit
                 </span>
               </div>
-              <div className={cn('grid grid-cols-3', compact ? 'gap-1 mt-1' : 'gap-2 mt-2 sm:mt-2.5')}>
+              <div className={cn('grid grid-cols-3', compact ? 'gap-0.5 mt-1' : 'gap-1 sm:gap-2 mt-1.5 sm:mt-2.5')}>
                 {[
                   { name: 'NYDA', amount: 'R250k' },
                   { name: 'NEF', amount: 'R1.5M' },
@@ -717,22 +750,22 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                   <div
                     key={item.name}
                     className={cn(
-                      'bg-slate-50 border border-slate-200/80',
-                      compact ? 'rounded px-1 py-0.5' : 'rounded-lg px-2 py-1.5'
+                      'bg-slate-50 border border-slate-200/80 text-center sm:text-left',
+                      compact ? 'rounded px-0.5 py-0.5' : 'rounded-md sm:rounded-lg px-1 py-1 sm:px-2 sm:py-1.5'
                     )}
                   >
                     <div
                       className={cn(
-                        'font-bold text-slate-800 truncate',
-                        compact ? 'text-[5px]' : 'text-[9px] sm:text-[11px]'
+                        'font-bold text-slate-800 whitespace-nowrap leading-tight',
+                        compact ? 'text-[4.8px]' : 'text-[7.5px] sm:text-[11px]'
                       )}
                     >
                       {item.name}
                     </div>
                     <div
                       className={cn(
-                        'font-semibold text-violet-600 tabular-nums',
-                        compact ? 'text-[5px]' : 'text-[9px] sm:text-[11px]'
+                        'font-semibold text-violet-600 tabular-nums whitespace-nowrap leading-tight',
+                        compact ? 'text-[4.8px]' : 'text-[7.5px] sm:text-[11px]'
                       )}
                     >
                       {item.amount}
@@ -742,27 +775,34 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
               </div>
             </div>
 
-            {/* Row 2: Compliance Vault + AI Plan Studio */}
-            <div className={cn('grid grid-cols-12', compact ? 'gap-1.5' : 'gap-2.5 sm:gap-3.5')}>
+            {/* Row 2: AI Plan Studio + Compliance Vault */}
+            <div className={cn('grid grid-cols-12', compact ? 'gap-1' : 'gap-1.5 sm:gap-3.5')}>
               <div
                 className={cn(
-                  'col-span-7 bg-[#0d0e24]/95 text-white border border-white/15 shadow-[0_18px_36px_-12px_rgba(0,0,0,0.6)]',
-                  compact ? 'p-1.5 rounded-md' : 'p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl'
+                  'col-span-6 sm:col-span-7 bg-[#0d0e24]/95 text-white border border-white/15 shadow-[0_18px_36px_-12px_rgba(0,0,0,0.6)]',
+                  compact ? 'p-1.5 rounded-md' : 'p-2 sm:p-3.5 rounded-xl sm:rounded-2xl'
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span
                     className={cn(
-                      'font-semibold text-white truncate',
-                      compact ? 'text-[5.5px]' : 'text-[10px] sm:text-xs'
+                      'font-semibold text-white whitespace-nowrap',
+                      compact ? 'text-[5px]' : 'text-[8px] sm:text-xs'
                     )}
                   >
-                    Plans &amp; Proposals
+                    {compact ? (
+                      'AI Plans'
+                    ) : (
+                      <>
+                        <span className="sm:hidden">AI Plans</span>
+                        <span className="hidden sm:inline">Plans &amp; Proposals</span>
+                      </>
+                    )}
                   </span>
                   <span
                     className={cn(
-                      'text-emerald-400 font-semibold tabular-nums',
-                      compact ? 'text-[5px]' : 'text-[9px] sm:text-[10px]'
+                      'text-emerald-400 font-semibold tabular-nums shrink-0',
+                      compact ? 'text-[4.8px]' : 'text-[7.5px] sm:text-[10px]'
                     )}
                   >
                     100%
@@ -771,49 +811,50 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                 <div
                   className={cn(
                     'w-full bg-white/10 overflow-hidden',
-                    compact ? 'h-1 rounded-full mt-1' : 'h-1.5 rounded-full mt-2'
+                    compact ? 'h-1 rounded-full mt-1' : 'h-1 sm:h-1.5 rounded-full mt-1.5 sm:mt-2'
                   )}
                 >
                   <div className="h-full w-full rounded-full bg-gradient-to-r from-violet-400 via-indigo-400 to-emerald-400" />
                 </div>
                 {!compact && (
-                  <p className="mt-2 text-[9px] sm:text-[10px] text-slate-300 truncate">
-                    Grant Proposals · 3-Yr Forecast · Portal Pack
+                  <p className="mt-1.5 sm:mt-2 text-[7px] sm:text-[10px] text-slate-300 truncate">
+                    <span className="sm:hidden">Funder-ready pack</span>
+                    <span className="hidden sm:inline">Grant Proposals · 3-Yr Forecast · Portal Pack</span>
                   </p>
                 )}
               </div>
 
               <div
                 className={cn(
-                  'col-span-5 bg-white/[0.95] text-slate-900 border border-white/80 shadow-[0_18px_36px_-12px_rgba(12,8,48,0.5)]',
-                  compact ? 'p-1.5 rounded-md' : 'p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl'
+                  'col-span-6 sm:col-span-5 bg-white/[0.95] text-slate-900 border border-white/80 shadow-[0_18px_36px_-12px_rgba(12,8,48,0.5)]',
+                  compact ? 'p-1.5 rounded-md' : 'p-2 sm:p-3.5 rounded-xl sm:rounded-2xl'
                 )}
               >
                 <div
                   className={cn(
-                    'font-bold text-slate-900 truncate',
-                    compact ? 'text-[5.5px]' : 'text-[10px] sm:text-xs'
+                    'font-bold text-slate-900 whitespace-nowrap',
+                    compact ? 'text-[5px]' : 'text-[8px] sm:text-xs'
                   )}
                 >
                   Compliance
                 </div>
-                <div className={cn('flex flex-col', compact ? 'gap-0.5 mt-0.5' : 'gap-1 mt-1.5')}>
+                <div className={cn('flex flex-col', compact ? 'gap-0.5 mt-0.5' : 'gap-0.5 sm:gap-1 mt-1 sm:mt-1.5')}>
                   {['CIPC / NPO', 'SARS / PBO'].map((doc) => (
                     <div
                       key={doc}
                       className={cn(
-                        'flex items-center gap-1 text-slate-600 font-medium truncate',
-                        compact ? 'text-[4.8px]' : 'text-[9px] sm:text-[10px]'
+                        'flex items-center gap-1 text-slate-600 font-medium whitespace-nowrap',
+                        compact ? 'text-[4.5px]' : 'text-[7px] sm:text-[10px]'
                       )}
                     >
                       <Check
                         className={cn(
                           'text-emerald-600 shrink-0',
-                          compact ? 'w-2 h-2' : 'w-2.5 h-2.5 sm:w-3 sm:h-3'
+                          compact ? 'w-1.5 h-1.5' : 'w-2 h-2 sm:w-3 sm:h-3'
                         )}
                         strokeWidth={3}
                       />
-                      <span className="truncate">{doc}</span>
+                      <span>{doc}</span>
                     </div>
                   ))}
                 </div>
@@ -966,6 +1007,7 @@ export function CinematicHero({
   const trackRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLDivElement>(null);
+  const ctaContentRef = useRef<HTMLDivElement>(null);
   const mainCardRef = useRef<HTMLDivElement>(null);
   const mockupRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef<number>(0);
@@ -1032,12 +1074,14 @@ export function CinematicHero({
           : mobile
             ? 172
             : 244;
-      const headlineGap = mobile ? 24 : 28;
+      const headlineGap = mobile ? 20 : 28;
       const targetTop = measuredHeadlineBottom + headlineGap;
+      const bottomMargin = mobile ? 24 : 32;
+      const availBelowHeadline = Math.max(150, vh - targetTop - bottomMargin);
 
       if (!cardAspectRatio) {
         const width = Math.round(mobile ? vw * 0.92 : vw * 0.85);
-        const height = Math.round(mobile ? vh * 0.86 : vh * 0.84);
+        const height = Math.round(Math.min(mobile ? vh * 0.86 : vh * 0.84, availBelowHeadline));
         return {
           width,
           height,
@@ -1045,10 +1089,11 @@ export function CinematicHero({
           borderRadius: mobile ? 24 : 36,
         };
       }
+      const effectiveRatio = mobile ? Math.min(cardAspectRatio, 1.64) : cardAspectRatio;
       const maxW = vw * (mobile ? 0.92 : 0.82);
-      const maxH = vh * (mobile ? 0.72 : 0.78);
-      const width = Math.round(Math.min(maxW, maxH * cardAspectRatio));
-      const height = Math.round(width / cardAspectRatio);
+      const maxH = Math.min(vh * (mobile ? 0.72 : 0.78), availBelowHeadline);
+      const width = Math.round(Math.min(maxW, maxH * effectiveRatio));
+      const height = Math.round(width / effectiveRatio);
       return {
         width,
         height,
@@ -1061,17 +1106,24 @@ export function CinematicHero({
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const mobile = vw < 768;
-      const ratio = cardAspectRatio ?? 1200 / 630;
-      const topReserve = mobile
-        ? Math.min(Math.max(vh * 0.47, 330), vh * 0.56)
-        : Math.min(Math.max(vh * 0.44, 315), 395);
-      const bottomMargin = mobile ? 24 : 32;
-      const availH = Math.max(150, vh - topReserve - bottomMargin);
+      const baseRatio = cardAspectRatio ?? 1200 / 630;
+      const effectiveRatio = mobile ? Math.min(baseRatio, 1.64) : baseRatio;
+      const ctaEl = ctaContentRef.current;
+      const measuredCtaBottom =
+        ctaEl && ctaEl.offsetHeight > 0
+          ? ctaEl.offsetTop + ctaEl.offsetHeight
+          : mobile
+            ? Math.min(Math.max(vh * 0.48, 340), vh * 0.56)
+            : Math.min(Math.max(vh * 0.44, 315), 395);
+      const ctaGap = mobile ? 20 : 28;
+      const topReserve = measuredCtaBottom + ctaGap;
+      const bottomMargin = mobile ? 20 : 28;
+      const availH = Math.max(130, vh - topReserve - bottomMargin);
       const maxW = mobile ? vw * 0.92 : Math.min(vw * 0.78, 920);
-      const width = Math.min(maxW, availH * ratio);
-      const height = width / ratio;
+      const width = Math.min(maxW, availH * effectiveRatio);
+      const height = width / effectiveRatio;
       const remainingCenterY = topReserve + availH / 2;
-      const topAnchoredCenterY = topReserve + height / 2 + 16;
+      const topAnchoredCenterY = topReserve + height / 2 + 8;
       const targetCenterY = mobile
         ? Math.min(remainingCenterY, topAnchoredCenterY)
         : remainingCenterY;
@@ -1394,10 +1446,10 @@ export function CinematicHero({
               <>
                 <h2
                   className={cn(
-                    'max-w-4xl font-bold tracking-tight text-balance px-6 py-4 -my-4',
+                    'max-w-4xl font-bold tracking-tight text-balance',
                     dockCardAtEnd
-                      ? 'text-3xl sm:text-5xl lg:text-6xl mb-3'
-                      : 'text-4xl md:text-6xl lg:text-7xl mb-5',
+                      ? 'px-2 text-[1.85rem] leading-[1.08] sm:text-5xl lg:text-6xl mb-2.5 sm:mb-3'
+                      : 'px-6 py-4 -my-4 text-4xl md:text-6xl lg:text-7xl mb-5',
                     showDitherWave
                       ? 'text-white drop-shadow-[0_10px_28px_rgba(0,0,0,0.4)]'
                       : 'text-silver-matte'
@@ -1407,8 +1459,10 @@ export function CinematicHero({
                 </h2>
                 <p
                   className={cn(
-                    'max-w-xl mx-auto font-normal leading-relaxed text-pretty',
-                    dockCardAtEnd ? 'text-sm sm:text-base md:text-lg mb-5 sm:mb-6' : 'text-lg md:text-xl mb-10',
+                    'max-w-md sm:max-w-xl mx-auto font-normal leading-relaxed text-pretty',
+                    dockCardAtEnd
+                      ? 'text-[13.5px] sm:text-base md:text-lg mb-4 sm:mb-6'
+                      : 'text-lg md:text-xl mb-10',
                     showDitherWave
                       ? 'text-indigo-100/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.28)]'
                       : 'text-slate-300 mb-12'
@@ -1434,11 +1488,16 @@ export function CinematicHero({
               </>
             );
             return showDitherWave ? (
-              <DitherWave className={dockCardAtEnd ? 'dh-wave--docked' : undefined}>
+              <DitherWave
+                contentRef={ctaContentRef}
+                className={dockCardAtEnd ? 'dh-wave--docked' : undefined}
+              >
                 {ctaInner}
               </DitherWave>
             ) : (
-              ctaInner
+              <div ref={ctaContentRef} className="flex flex-col items-center">
+                {ctaInner}
+              </div>
             );
           })()}
         </div>
