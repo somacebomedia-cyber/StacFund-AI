@@ -795,6 +795,7 @@ export default function GlassFolder({
     >
       <div className="gf-stage" style={{ transform: "translateY(" + HEADROOM * k + "px) scale(" + k + ")" }}>
         <div className="gf-tilt">
+          <div className="gf-halo" aria-hidden="true" />
           <div className="gf-shadow" aria-hidden="true" />
 
           {/* back panel and its artwork */}
@@ -821,10 +822,10 @@ export default function GlassFolder({
             <div className="gf-spec" aria-hidden="true" />
             <svg className="gf-rim gf-front-rim" viewBox={"0 0 " + W + " " + FRONT_H} aria-hidden="true">
               <defs>
-                <linearGradient id={"gf-rim-" + uid} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
-                  <stop offset="0.35" stopColor="#fff" stopOpacity="0.35" />
-                  <stop offset="1" stopColor="#fff" stopOpacity="0.12" />
+                <linearGradient id={"gf-rim-" + uid} x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor={tone === "dark" && (open || menuOpen) ? "#ede9fe" : "#fff"} stopOpacity={tone === "dark" && (open || menuOpen) ? "1" : "0.95"} />
+                  <stop offset="0.45" stopColor={tone === "dark" && (open || menuOpen) ? "#a78bfa" : "#fff"} stopOpacity={tone === "dark" && (open || menuOpen) ? "0.85" : "0.35"} />
+                  <stop offset="1" stopColor={tone === "dark" && (open || menuOpen) ? "#60a5fa" : "#fff"} stopOpacity={tone === "dark" && (open || menuOpen) ? "0.68" : "0.12"} />
                 </linearGradient>
               </defs>
               <path d={FRONT_PATH} stroke={"url(#gf-rim-" + uid + ")"} />
@@ -853,6 +854,16 @@ export default function GlassFolder({
             )}
             {frontTopRight ? <div className="gf-front-top-right">{frontTopRight}</div> : null}
           </div>
+          <svg className="gf-rim gf-front-glow-rim" viewBox={"0 0 " + W + " " + FRONT_H} aria-hidden="true">
+            <defs>
+              <linearGradient id={"gf-glow-rim-" + uid} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#ede9fe" stopOpacity="0.95" />
+                <stop offset="0.48" stopColor="#a78bfa" stopOpacity="0.92" />
+                <stop offset="1" stopColor="#60a5fa" stopOpacity="0.86" />
+              </linearGradient>
+            </defs>
+            <path d={FRONT_PATH} stroke={"url(#gf-glow-rim-" + uid + ")"} />
+          </svg>
 
           {/* the contents: after the glass in tab order, beneath it on screen */}
           <div ref={filesRef} className="gf-files" role="list" aria-label={label + " contents"}>
@@ -1076,6 +1087,28 @@ const GF_CSS = `
   transition: transform .9s var(--gf-ease);
 }
 
+.gf-halo {
+  position: absolute;
+  inset: -12px -10px -14px -10px;
+  border-radius: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.93);
+  background:
+    radial-gradient(65% 60% at 24% 35%, rgba(139, 92, 246, .52), transparent 72%),
+    radial-gradient(65% 60% at 78% 72%, rgba(59, 130, 246, .44), transparent 74%);
+  filter: blur(26px);
+  transition: opacity .36s var(--gf-ease), transform .45s var(--gf-ease);
+}
+.gf-root[data-tone="dark"]:active .gf-halo {
+  opacity: .68;
+  transform: scale(.99);
+}
+.gf-root[data-tone="dark"][data-open] .gf-halo,
+.gf-root[data-tone="dark"][data-menu-open] .gf-halo {
+  opacity: 1;
+  transform: scale(1.04);
+}
 .gf-shadow {
   position: absolute;
   left: 18px;
@@ -1086,9 +1119,13 @@ const GF_CSS = `
   background: rgba(16, 18, 24, .34);
   filter: blur(22px);
   transform: translateX(calc(var(--gf-px) * -8px));
-  transition: transform .9s var(--gf-ease), opacity .9s var(--gf-ease);
+  transition: transform .9s var(--gf-ease), opacity .9s var(--gf-ease), background .4s var(--gf-ease);
 }
 .gf-root[data-tone="dark"] .gf-shadow { background: rgba(0, 0, 0, .68); }
+.gf-root[data-tone="dark"][data-open] .gf-shadow,
+.gf-root[data-tone="dark"][data-menu-open] .gf-shadow {
+  background: rgba(91, 61, 240, .42);
+}
 
 .gf-back {
   position: absolute;
@@ -1138,9 +1175,20 @@ canvas.gf-art[data-ready] { opacity: 1; filter: none; }
   pointer-events: none;
   fill: none;
 }
-.gf-back-rim { width: 340px; height: 272px; }
-.gf-back-rim path { stroke: rgba(255, 255, 255, .45); stroke-width: 1; }
+.gf-back-rim { width: 340px; height: 272px; transition: filter .35s var(--gf-ease), opacity .35s var(--gf-ease); }
+.gf-back-rim path { stroke: rgba(255, 255, 255, .45); stroke-width: 1; transition: stroke .35s var(--gf-ease), stroke-width .35s var(--gf-ease); }
 .gf-root[data-tone="dark"] .gf-back-rim path { stroke: rgba(196, 181, 253, .24); }
+.gf-root[data-tone="dark"]:active .gf-back-rim,
+.gf-root[data-tone="dark"][data-open] .gf-back-rim,
+.gf-root[data-tone="dark"][data-menu-open] .gf-back-rim {
+  filter: drop-shadow(0 0 8px rgba(139, 92, 246, .68)) drop-shadow(0 0 16px rgba(59, 130, 246, .38));
+}
+.gf-root[data-tone="dark"]:active .gf-back-rim path,
+.gf-root[data-tone="dark"][data-open] .gf-back-rim path,
+.gf-root[data-tone="dark"][data-menu-open] .gf-back-rim path {
+  stroke: rgba(196, 181, 253, .82);
+  stroke-width: 1.8;
+}
 
 /* ---- files ---------------------------------------------------------------- */
 .gf-files {
@@ -1323,10 +1371,48 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   transition: background-position .6s var(--gf-ease);
   pointer-events: none;
 }
-.gf-root[data-tone="dark"] .gf-spec { mix-blend-mode: screen; opacity: .16; }
-.gf-front-rim { width: 340px; height: 200px; }
+.gf-root[data-tone="dark"] .gf-spec { mix-blend-mode: screen; opacity: .16; transition: opacity .35s var(--gf-ease); }
+.gf-root[data-tone="dark"]:active .gf-spec,
+.gf-root[data-tone="dark"][data-open] .gf-spec { opacity: .28; }
+.gf-front-rim { width: 340px; height: 200px; transition: opacity .35s var(--gf-ease), filter .35s var(--gf-ease); }
 .gf-front-rim path { stroke-width: 2.2; transition: stroke-width .3s var(--gf-ease); }
 .gf-root[data-tone="dark"] .gf-front-rim { opacity: .55; }
+.gf-root[data-tone="dark"]:active .gf-front-rim,
+.gf-root[data-tone="dark"][data-open] .gf-front-rim,
+.gf-root[data-tone="dark"][data-menu-open] .gf-front-rim {
+  opacity: 1;
+  filter: drop-shadow(0 0 9px rgba(139, 92, 246, .75)) drop-shadow(0 0 18px rgba(59, 130, 246, .45));
+}
+.gf-root[data-tone="dark"]:active .gf-front-rim path,
+.gf-root[data-tone="dark"][data-open] .gf-front-rim path,
+.gf-root[data-tone="dark"][data-menu-open] .gf-front-rim path {
+  stroke-width: 3;
+}
+.gf-front-glow-rim {
+  top: 72px;
+  width: 340px;
+  height: 200px;
+  z-index: 11;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transform: perspective(760px) rotateX(var(--gf-hinge));
+  transition:
+    transform .75s var(--gf-spring),
+    opacity .35s var(--gf-ease),
+    filter .35s var(--gf-ease);
+}
+.gf-front-glow-rim path {
+  stroke-width: 1.8;
+}
+.gf-root[data-tone="dark"]:active .gf-front-glow-rim {
+  opacity: .75;
+  filter: drop-shadow(0 0 8px rgba(139, 92, 246, .82)) drop-shadow(0 0 18px rgba(59, 130, 246, .48));
+}
+.gf-root[data-tone="dark"][data-open] .gf-front-glow-rim,
+.gf-root[data-tone="dark"][data-menu-open] .gf-front-glow-rim {
+  opacity: 1;
+  filter: drop-shadow(0 0 10px rgba(139, 92, 246, .88)) drop-shadow(0 0 22px rgba(59, 130, 246, .55));
+}
 
 .gf-hit {
   all: unset;

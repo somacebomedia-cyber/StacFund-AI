@@ -29,51 +29,226 @@ interface InstitutionBadgeProps {
   opportunity: FundingOpportunityDb;
 }
 
+/**
+ * Verified, non-corrupt official institution logos bundled in /public/assets/logos/hero/.
+ * Matched by opportunity_id first, then by issuer_name keyword so Firestore-loaded
+ * opportunities also resolve instantaneously without third-party hotlink failures.
+ */
+const VERIFIED_LOCAL_LOGO_BY_ID: Record<string, string> = {
+  nyda_grant_001: '/assets/logos/hero/nyda.png',
+  tia_seed_002: '/assets/logos/hero/tia.png',
+  nef_general_004: '/assets/logos/hero/nef.png',
+  idc_general_005: '/assets/logos/hero/idc.png',
+  landbank_agri_006: '/assets/logos/hero/landbank.png',
+  dbsa_infra_007: '/assets/logos/hero/dbsa.svg',
+  ecdc_finance_008: '/assets/logos/hero/ecdc.png',
+  gep_sme_009: '/assets/logos/hero/gep.png',
+  ttf_tourism_016: '/assets/logos/hero/nef.png',
+  bp_private_017: '/assets/logos/hero/businesspartners.png',
+};
+
+const VERIFIED_LOCAL_LOGO_KEYWORDS: Array<[RegExp, string]> = [
+  [/\bnyda\b|national youth development/i, '/assets/logos/hero/nyda.png'],
+  [/\btia\b|technology innovation agency/i, '/assets/logos/hero/tia.png'],
+  [/\bnef\b|national empowerment fund/i, '/assets/logos/hero/nef.png'],
+  [/\bidc\b|industrial development corp/i, '/assets/logos/hero/idc.png'],
+  [/land\s*bank/i, '/assets/logos/hero/landbank.png'],
+  [/\bdbsa\b|development bank of southern africa/i, '/assets/logos/hero/dbsa.svg'],
+  [/\becdc\b|eastern cape development/i, '/assets/logos/hero/ecdc.png'],
+  [/\bgep\b|gauteng enterprise propeller/i, '/assets/logos/hero/gep.png'],
+  [/business\s*partners/i, '/assets/logos/hero/businesspartners.png'],
+  [/\bdtic\b|trade,\s*industry/i, '/assets/logos/hero/dtic.jpg'],
+  [/\bfnb\b|first\s*national\s*bank/i, '/assets/logos/hero/fnb.svg'],
+  [/nedbank/i, '/assets/logos/hero/nedbank.svg'],
+  [/standard\s*bank/i, '/assets/logos/hero/standardbank.png'],
+  [/cashbuild/i, '/assets/logos/hero/cashbuild.svg'],
+  [/build\s*it/i, '/assets/logos/hero/buildit.png'],
+];
+
+/** Paths known to be missing or corrupted in legacy seed records. */
+const BROKEN_LOGO_PATTERN = /\/assets\/logos\/(inst_1[4-9]\d\.svg|hero\/(sefa|seda|aeci|casidra|dbsa|fnb|glencore|ithala|lewis|momentum|nampak|nedbank)\.png|ecdc_finance_008\.png)$/i;
+
+/** Domains whose site favicon is a generic CMS/document placeholder rather than a brand logo. */
+const SKIP_FAVICON_DOMAINS = new Set(['sedfa.org.za']);
+
+const MONOGRAM_OVERRIDES: Record<string, string> = {
+  kzn_youth_fund_2026_27: 'KZN',
+  sedfa_peo_pele_youth_001: 'SDF',
+  sefa_ecrda_blended_001: 'SFA',
+  sefa_direct_003: 'SFA',
+  ithala_kzn_010: 'ITH',
+  leda_limpopo_011: 'LDA',
+  nwdc_bridge_012: 'NWD',
+  fdc_fs_013: 'FDC',
+  mega_mppu_014: 'MGA',
+  casidra_wc_015: 'CSD',
+  intl_usaid_018: 'USA',
+  inst_143: 'MMH',
+  inst_144: 'GLN',
+  inst_145: 'AMS',
+  inst_146: 'NPL',
+  inst_147: 'ASP',
+  inst_148: 'BAT',
+  inst_149: 'ITL',
+  inst_150: 'RSL',
+  inst_151: 'HYP',
+  inst_152: 'VPF',
+  inst_153: 'BLT',
+  inst_154: 'LWS',
+  inst_155: 'TRW',
+  inst_156: 'PAR',
+  inst_157: 'THR',
+  inst_158: 'AEC',
+  inst_159: 'MPC',
+  inst_160: 'NMP',
+  inst_161: 'QFD',
+};
+
+const CREST_PALETTES: Array<[string, string, string]> = [
+  ['#1e134b', '#6d4aff', '#c4b5fd'],
+  ['#101d4f', '#3b82f6', '#93c5fd'],
+  ['#271157', '#8b5cf6', '#ddd6fe'],
+  ['#161b4d', '#6366f1', '#a5b4fc'],
+];
+
+const getInstitutionMonogram = (opportunityId: string, issuerName: string): string => {
+  if (MONOGRAM_OVERRIDES[opportunityId]) return MONOGRAM_OVERRIDES[opportunityId];
+  const parenMatch = issuerName.match(/\(([A-Z]{2,4})\)/);
+  if (parenMatch) return parenMatch[1].slice(0, 3);
+  const stopWords = new Set(['of', 'the', 'and', 'for', 'south', 'africa', 'limited', 'group', 'holdings', 'pty', 'ltd']);
+  const words = issuerName
+    .split(/[^A-Za-z]+/)
+    .filter((w) => w.length > 0 && !stopWords.has(w.toLowerCase()));
+  if (words.length >= 2) {
+    return (words[0][0] + words[1][0] + (words[2]?.[0] ?? '')).toUpperCase().slice(0, 3);
+  }
+  return (words[0] || issuerName || 'SF').slice(0, 2).toUpperCase();
+};
+
 const InstitutionBadge: React.FC<InstitutionBadgeProps> = React.memo(({ opportunity }) => {
   const [fallbackStage, setFallbackStage] = useState(0);
+  const [imageReady, setImageReady] = useState(false);
 
   const domain = useMemo(() => {
-    try {
-      if (opportunity.source_url) return new URL(opportunity.source_url).hostname.replace('www.', '');
-      if (opportunity.application_url) return new URL(opportunity.application_url).hostname.replace('www.', '');
-    } catch {
-      return null;
-    }
-    return null;
+    const parseHost = (raw?: string): string | null => {
+      if (!raw) return null;
+      const firstToken = raw.trim().split(/\s+/)[0];
+      if (!firstToken) return null;
+      try {
+        return new URL(firstToken).hostname.replace(/^www\./i, '');
+      } catch {
+        return null;
+      }
+    };
+    return parseHost(opportunity.source_url) || parseHost(opportunity.application_url);
   }, [opportunity.source_url, opportunity.application_url]);
 
   const candidates = useMemo(() => {
     const list: string[] = [];
-    if (opportunity.logo_url) list.push(opportunity.logo_url);
-    if (domain) list.push(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
-    list.push(`/assets/logos/${opportunity.opportunity_id}.svg`);
-    list.push(`/assets/logos/${opportunity.opportunity_id}.png`);
+    const verifiedById = VERIFIED_LOCAL_LOGO_BY_ID[opportunity.opportunity_id];
+    if (verifiedById) {
+      list.push(verifiedById);
+    } else {
+      const matchedKeyword = VERIFIED_LOCAL_LOGO_KEYWORDS.find(([re]) => re.test(opportunity.issuer_name || ''));
+      if (matchedKeyword) list.push(matchedKeyword[1]);
+    }
+
+    if (
+      opportunity.logo_url &&
+      !BROKEN_LOGO_PATTERN.test(opportunity.logo_url) &&
+      !opportunity.logo_url.includes('google.com/s2/favicons') &&
+      !list.includes(opportunity.logo_url)
+    ) {
+      list.push(opportunity.logo_url);
+    }
+
+    if (domain && list.length === 0 && !SKIP_FAVICON_DOMAINS.has(domain.toLowerCase())) {
+      list.push(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
+    }
+
     return list;
-  }, [opportunity.logo_url, opportunity.opportunity_id, domain]);
+  }, [opportunity.opportunity_id, opportunity.issuer_name, opportunity.logo_url, domain]);
 
   const logoUrl = candidates[fallbackStage] ?? null;
+  const monogram = useMemo(
+    () => getInstitutionMonogram(opportunity.opportunity_id, opportunity.issuer_name || ''),
+    [opportunity.opportunity_id, opportunity.issuer_name],
+  );
+  const [crestFrom, crestTo, crestRing] = useMemo(
+    () => CREST_PALETTES[hashString(opportunity.opportunity_id) % CREST_PALETTES.length],
+    [opportunity.opportunity_id],
+  );
+  const crestGradId = `crest-${opportunity.opportunity_id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   useEffect(() => {
     setFallbackStage(0);
+    setImageReady(false);
   }, [opportunity.opportunity_id]);
 
+  const advanceCandidate = useCallback(() => {
+    setImageReady(false);
+    setFallbackStage((prev) => Math.min(prev + 1, candidates.length));
+  }, [candidates.length]);
+
+  const handleImageLoad = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement>) => {
+      const img = e.currentTarget;
+      const isFaviconEndpoint = (logoUrl ?? '').includes('google.com/s2/favicons');
+      // Google's s2/favicons returns a 16x16 generic grey globe icon with HTTP 200 when missing.
+      if (img.naturalWidth === 0 || (isFaviconEndpoint && (img.naturalWidth <= 24 || img.naturalHeight <= 24))) {
+        advanceCandidate();
+        return;
+      }
+      setImageReady(true);
+    },
+    [logoUrl, advanceCandidate],
+  );
+
   return (
-    <span className="w-[22px] h-[22px] rounded-md flex items-center justify-center overflow-hidden shrink-0 bg-white/95 shadow-sm ring-1 ring-white/25">
-      {logoUrl ? (
+    <span
+      className={`relative w-[22px] h-[22px] rounded-md flex items-center justify-center overflow-hidden shrink-0 shadow-sm ${
+        imageReady ? 'bg-white/95 ring-1 ring-white/30' : 'bg-[#0c0a22] ring-1 ring-violet-300/35'
+      }`}
+    >
+      {/* Bespoke StacFund monogram crest stays visible until a verified high-res logo decodes */}
+      {!imageReady && (
+        <svg viewBox="0 0 24 24" width={22} height={22} aria-hidden="true" className="w-full h-full block">
+          <defs>
+            <linearGradient id={crestGradId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={crestFrom} />
+              <stop offset="100%" stopColor={crestTo} />
+            </linearGradient>
+          </defs>
+          <rect width="24" height="24" rx="5" fill={`url(#${crestGradId})`} />
+          <path d="M0 0H24L0 14Z" fill="#ffffff" fillOpacity="0.12" />
+          <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="4.5" fill="none" stroke={crestRing} strokeOpacity="0.4" strokeWidth="0.9" />
+          <text
+            x="12"
+            y="12.6"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="#ffffff"
+            fontFamily="Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif"
+            fontSize={monogram.length >= 3 ? '7.2' : '8.8'}
+            fontWeight="800"
+            letterSpacing="-0.03em"
+          >
+            {monogram}
+          </text>
+        </svg>
+      )}
+      {logoUrl && (
         <img
           src={logoUrl}
           alt=""
           loading="lazy"
           width={22}
           height={22}
-          className="w-full h-full object-contain p-[2px]"
-          onError={() => setFallbackStage((prev) => Math.min(prev + 1, candidates.length))}
+          className={`w-full h-full object-contain p-[2px] ${imageReady ? 'block' : 'opacity-0 absolute inset-0'}`}
+          onLoad={handleImageLoad}
+          onError={advanceCandidate}
           referrerPolicy="no-referrer"
         />
-      ) : (
-        <span className="text-[9px] font-black text-slate-900 leading-none">
-          {(opportunity.issuer_name || '?').substring(0, 2).toUpperCase()}
-        </span>
       )}
     </span>
   );
