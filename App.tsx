@@ -507,33 +507,34 @@ const App: React.FC = () => {
             backgroundAttachment: 'fixed',
           }}
         >
-          <header className="sticky top-0 z-40 bg-[#050510]/85 backdrop-blur-xl border-b border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-40 bg-[#050510]/85 backdrop-blur-xl border-b border-white/10 px-4 sm:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
+                aria-label="StacFund Home"
                 onClick={() => setCurrentPage('landing')}
-                className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity"
+                className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity shrink-0 min-h-[40px] min-w-[40px] justify-center sm:justify-start"
               >
                 <StacFundLogo size={30} />
-                <div>
-                  <span className="text-base font-black tracking-tight block leading-none">StacFund</span>
-                  <span className="text-[9px] text-gray-400 uppercase tracking-widest font-bold">SA SMME Funding</span>
+                <div className="hidden sm:block">
+                  <span className="text-base font-black tracking-tight block leading-none whitespace-nowrap">StacFund</span>
+                  <span className="text-[9px] text-gray-400 uppercase tracking-widest font-bold whitespace-nowrap">SA SMME Funding</span>
                 </div>
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentPage('landing')}
-                className="hidden sm:inline-flex items-center gap-1.5 ml-4 text-xs font-bold text-gray-400 hover:text-white transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 ml-4 text-xs font-bold text-gray-400 hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
                 <ArrowLeft size={14} /> Home
               </button>
             </div>
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 data-dither="off"
                 onClick={() => setCurrentPage('pricing')}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
                   currentPage === 'pricing' ? 'bg-purple-500/20 text-purple-300' : 'text-gray-300 hover:text-white'
                 }`}
               >
@@ -542,14 +543,14 @@ const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateToAuth('login')}
-                className="sf-dither-btn sf-dither-glass px-3.5 py-2 text-xs font-bold text-white"
+                className="hidden sm:inline-flex items-center justify-center sf-dither-btn sf-dither-glass px-3.5 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0"
               >
                 Log In
               </button>
               <button
                 type="button"
                 onClick={() => navigateToAuth('signup')}
-                className="sf-dither-btn sf-dither-primary px-4 py-2 text-xs font-black text-white"
+                className="sf-dither-btn sf-dither-primary px-4 py-2 text-xs font-black text-white whitespace-nowrap shrink-0 min-h-[40px]"
               >
                 Get Started Free
               </button>
