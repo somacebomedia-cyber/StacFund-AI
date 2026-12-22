@@ -16,7 +16,7 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, icon, colorClass = "t
       </div>
       <div className="min-w-0 w-full">
         <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold truncate">{value}</h3>
-        <p className="text-gray-400 text-[10px] sm:text-xs lg:text-sm font-bold uppercase tracking-wider md:normal-case md:tracking-normal truncate">{label}</p>
+        <p className="text-gray-400 text-xs sm:text-xs lg:text-sm font-bold uppercase tracking-wider md:normal-case md:tracking-normal truncate">{label}</p>
       </div>
     </div>
   );

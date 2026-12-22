@@ -17,6 +17,7 @@ import { AlertTriangle, CheckCircle2, Inbox, Loader2, Plus, ShieldCheck, Trash2,
 import { auth } from '../services/firebase';
 import type { DraftWithId, ExtractedOpportunity, FundingThreshold, User } from '../types';
 import { showConfirm } from './FeedbackProvider';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface WhatsAppIngestionProps {
   user: User | null;
@@ -39,7 +40,7 @@ const CHANNELS = ['ONLINE', 'IN_PERSON', 'EMAIL', 'POST', 'MIXED'] as const;
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:border-cyan-400/60 focus:outline-none';
-const LABEL_CLASS = 'mb-1 block text-[11px] font-bold uppercase tracking-widest text-gray-400';
+const LABEL_CLASS = 'mb-1 block text-xs font-bold uppercase tracking-widest text-gray-400';
 
 // ─── API helper ──────────────────────────────────────────────────────────────
 
@@ -190,6 +191,11 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
   const [notice, setNotice] = useState<Notice | null>(null);
   const addInputRef = useRef<HTMLInputElement>(null);
   const mergeInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: busy !== null,
+  });
 
   const selected = drafts.find((d) => d.id === selectedId) ?? null;
 
@@ -412,7 +418,7 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
         {busy === 'extract' ? 'Reading the document…' : 'Choose photo or PDF'}
       </button>
       <input ref={addInputRef} type="file" accept={ACCEPTED_FILES} className="hidden" onChange={(e) => void onFilePicked(e, null)} />
-      <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-gray-500">
+      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-gray-400">
         <span className="h-px flex-1 bg-white/10" /> or <span className="h-px flex-1 bg-white/10" />
       </div>
       <textarea
@@ -456,7 +462,7 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
           >
             <p className="text-sm font-bold text-white">{e.programme_name ?? 'Untitled'}</p>
             <p className="mt-0.5 text-xs text-gray-400">{e.issuer_name ?? 'Issuer not stated'}</p>
-            <p className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold uppercase tracking-wider">
+            <p className="mt-2 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wider">
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-gray-300">
                 Closes: {e.closing_date ?? (e.is_rolling ? 'Open all year' : e.closing_date_text ?? 'not stated')}
               </span>
@@ -678,14 +684,21 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
   // ── Layout ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md sm:p-4" role="dialog" aria-modal="true" aria-label="Add a funding opportunity">
-      <div className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-white/10 bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem]">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md sm:p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="intake-modal-title"
+        tabIndex={-1}
+        className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-white/10 bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem] focus:outline-none"
+      >
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div>
-            <h2 className="text-lg font-black text-white">Add a funding opportunity</h2>
+            <h2 id="intake-modal-title" className="text-lg font-black text-white">Add a funding opportunity</h2>
             <p className="text-xs text-gray-400">Read by AI, checked by you, then published</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20" aria-label="Close">
+          <button type="button" onClick={onClose} className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400" aria-label="Close opportunity intake">
             <X size={20} />
           </button>
         </header>

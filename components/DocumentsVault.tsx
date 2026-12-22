@@ -201,7 +201,7 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
              <FolderOpen size={32} />
           </div>
           <h4 className="text-xl font-bold">Your vault is empty</h4>
-          <p className="text-gray-500 text-sm max-w-sm mx-auto">Upload important business documents, ID copies, and certificates to keep them secure and ready for applications.</p>
+          <p className="text-gray-400 text-sm max-w-sm mx-auto">Upload important business documents, ID copies, and certificates to keep them secure and ready for applications.</p>
           <button 
             onClick={() => fileInputRef.current?.click()}
             className="mt-4 text-purple-400 hover:text-purple-300 font-bold text-sm uppercase tracking-wider"
@@ -241,7 +241,7 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
               
               <div className="flex-1">
                  <h4 className="font-bold text-base truncate mb-1" title={doc.name}>{doc.name}</h4>
-                 <div className="flex items-center gap-3 text-xs text-gray-500 font-medium">
+                 <div className="flex items-center gap-3 text-xs text-gray-400 font-medium">
                    <span>{formatSize(doc.size)}</span>
                    <span className="w-1 h-1 rounded-full bg-gray-600"></span>
                    <span>{new Date(doc.uploadDate).toLocaleDateString()}</span>
@@ -249,7 +249,7 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
               </div>
 
               <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center text-xs">
-                <span className="px-2 py-1 rounded bg-white/5 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                <span className="px-2 py-1 rounded bg-white/5 text-gray-400 font-bold uppercase tracking-wider text-xs">
                   {doc.category || 'Document'}
                 </span>
               </div>

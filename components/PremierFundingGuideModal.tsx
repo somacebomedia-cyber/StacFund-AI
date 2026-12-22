@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Building2, CheckCircle2, AlertCircle, FileText, Users, DollarSign, 
@@ -6,6 +6,10 @@ import {
   Sparkles, Award, ArrowRight, HelpCircle, Layers, CheckSquare, Square
 } from 'lucide-react';
 import { FundingOpportunityDb, FundingType } from '../types';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+
+type GuideTabId = 'overview' | 'provinces' | 'auditor' | 'rules';
+const GUIDE_TAB_ORDER: GuideTabId[] = ['overview', 'provinces', 'auditor', 'rules'];
 
 interface PremierFundingGuideModalProps {
   isOpen: boolean;
@@ -111,7 +115,7 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
   onFilterPremierFunds,
   onSelectOpportunity
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'provinces' | 'auditor' | 'rules'>('overview');
+  const [activeTab, setActiveTab] = useState<GuideTabId>('overview');
   const [selectedProvinceIdx, setSelectedProvinceIdx] = useState(0);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({
     age: true,
@@ -122,8 +126,30 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
     plan: false,
     jobs: false
   });
+  const tabRefs = useRef<Partial<Record<GuideTabId, HTMLButtonElement | null>>>({});
+
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen,
+    onClose,
+  });
 
   if (!isOpen) return null;
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentTab: GuideTabId) => {
+    const idx = GUIDE_TAB_ORDER.indexOf(currentTab);
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % GUIDE_TAB_ORDER.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + GUIDE_TAB_ORDER.length) % GUIDE_TAB_ORDER.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = GUIDE_TAB_ORDER.length - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const nextTab = GUIDE_TAB_ORDER[nextIdx];
+      setActiveTab(nextTab);
+      tabRefs.current[nextTab]?.focus();
+    }
+  };
 
   const toggleCheck = (id: string) => {
     setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }));
@@ -136,13 +162,23 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-black/80 backdrop-blur-md">
-        <motion.div 
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-black/80 backdrop-blur-md"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <motion.div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="premier-guide-title"
+          tabIndex={-1}
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-[#0B0F19] border border-white/10 rounded-3xl shadow-2xl overflow-hidden text-white"
+          className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-[#0B0F19] border border-white/10 rounded-3xl shadow-2xl overflow-hidden text-white focus:outline-none"
         >
           {/* Header Banner */}
           <div className="relative p-6 sm:p-8 bg-gradient-to-r from-cyan-950/60 via-indigo-950/40 to-slate-900 border-b border-white/10 shrink-0">
@@ -157,7 +193,7 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
                     <span>·</span>
                     <span>South Africa</span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">
+                  <h2 id="premier-guide-title" className="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">
                     Office of the Premier (OTP) Funding Suite
                   </h2>
                 </div>
@@ -166,49 +202,81 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close modal"
-                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close Premier Funding Guide"
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Sub-Navigation Tabs */}
-            <div className="flex items-center gap-1.5 mt-6 p-1 bg-black/40 rounded-xl border border-white/5 overflow-x-auto">
+            <div
+              role="tablist"
+              aria-label="Office of the Premier guide sections"
+              className="flex items-center gap-1.5 mt-6 p-1 bg-black/40 rounded-xl border border-white/5 overflow-x-auto"
+            >
               <button
+                ref={(el) => { tabRefs.current.overview = el; }}
+                id="otp-tab-overview"
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'overview'}
+                aria-controls="otp-panel-overview"
+                tabIndex={activeTab === 'overview' ? 0 : -1}
                 onClick={() => setActiveTab('overview')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                onKeyDown={(e) => handleTabKeyDown(e, 'overview')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   activeTab === 'overview' ? 'bg-cyan-500 text-white shadow-sm' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 1. What is OTP Funding?
               </button>
               <button
+                ref={(el) => { tabRefs.current.provinces = el; }}
+                id="otp-tab-provinces"
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'provinces'}
+                aria-controls="otp-panel-provinces"
+                tabIndex={activeTab === 'provinces' ? 0 : -1}
                 onClick={() => setActiveTab('provinces')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                onKeyDown={(e) => handleTabKeyDown(e, 'provinces')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   activeTab === 'provinces' ? 'bg-cyan-500 text-white shadow-sm' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 2. Provincial Funds ({PROVINCE_PROGRAMS.length})
               </button>
               <button
+                ref={(el) => { tabRefs.current.auditor = el; }}
+                id="otp-tab-auditor"
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'auditor'}
+                aria-controls="otp-panel-auditor"
+                tabIndex={activeTab === 'auditor' ? 0 : -1}
                 onClick={() => setActiveTab('auditor')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                onKeyDown={(e) => handleTabKeyDown(e, 'auditor')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                   activeTab === 'auditor' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <span>3. Readiness Auditor</span>
-                <span className="px-1.5 py-0.2 bg-white/20 rounded text-[10px] tabular-nums font-mono">
+                <span className="px-1.5 py-0.2 bg-white/20 rounded text-xs tabular-nums font-mono">
                   {readinessPercent}%
                 </span>
               </button>
               <button
+                ref={(el) => { tabRefs.current.rules = el; }}
+                id="otp-tab-rules"
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'rules'}
+                aria-controls="otp-panel-rules"
+                tabIndex={activeTab === 'rules' ? 0 : -1}
                 onClick={() => setActiveTab('rules')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                onKeyDown={(e) => handleTabKeyDown(e, 'rules')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   activeTab === 'rules' ? 'bg-cyan-500 text-white shadow-sm' : 'text-gray-400 hover:text-white'
                 }`}
               >
@@ -222,7 +290,7 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
             
             {/* TAB 1: OVERVIEW */}
             {activeTab === 'overview' && (
-              <div className="space-y-6">
+              <div id="otp-panel-overview" role="tabpanel" aria-labelledby="otp-tab-overview" className="space-y-6">
                 <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/5 space-y-3">
                   <h3 className="text-lg font-bold text-white flex items-center gap-2">
                     <Sparkles className="text-cyan-400" size={18} />
@@ -275,28 +343,28 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="p-3.5 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                      <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">Threshold 1</span>
+                      <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest">Threshold 1</span>
                       <div className="text-lg font-black text-white font-mono tabular-nums">R1k – R100,000</div>
                       <p className="text-xs text-gray-400">Informal & Micro Startups</p>
-                      <div className="text-[11px] font-semibold text-emerald-400 pt-1 border-t border-white/5">
+                      <div className="text-xs font-semibold text-emerald-400 pt-1 border-t border-white/5">
                         Minimum 2 Permanent Jobs
                       </div>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                      <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Threshold 2</span>
+                      <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest">Threshold 2</span>
                       <div className="text-lg font-black text-white font-mono tabular-nums">R100k – R500,000</div>
                       <p className="text-xs text-gray-400">Emerging Small Businesses</p>
-                      <div className="text-[11px] font-semibold text-emerald-400 pt-1 border-t border-white/5">
+                      <div className="text-xs font-semibold text-emerald-400 pt-1 border-t border-white/5">
                         Minimum 4 Permanent Jobs
                       </div>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                      <span className="text-[10px] font-bold text-purple-400 uppercase tracking-widest">Threshold 3</span>
+                      <span className="text-xs font-bold text-purple-400 uppercase tracking-widest">Threshold 3</span>
                       <div className="text-lg font-black text-white font-mono tabular-nums">R500k – R2,000,000</div>
                       <p className="text-xs text-gray-400">Growth & Industrial Scale-up</p>
-                      <div className="text-[11px] font-semibold text-emerald-400 pt-1 border-t border-white/5">
+                      <div className="text-xs font-semibold text-emerald-400 pt-1 border-t border-white/5">
                         Minimum 10 Permanent Jobs
                       </div>
                     </div>
@@ -307,7 +375,7 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
 
             {/* TAB 2: PROVINCIAL FUNDS */}
             {activeTab === 'provinces' && (
-              <div className="space-y-6">
+              <div id="otp-panel-provinces" role="tabpanel" aria-labelledby="otp-tab-provinces" className="space-y-6">
                 <div className="flex flex-wrap gap-2">
                   {PROVINCE_PROGRAMS.map((prog, idx) => (
                     <button
@@ -408,7 +476,7 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
 
             {/* TAB 3: READINESS AUDITOR */}
             {activeTab === 'auditor' && (
-              <div className="space-y-6">
+              <div id="otp-panel-auditor" role="tabpanel" aria-labelledby="otp-tab-auditor" className="space-y-6">
                 <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">
@@ -439,22 +507,21 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
                   {AUDIT_CHECKLIST_ITEMS.map((item) => {
                     const isChecked = !!checkedItems[item.id];
                     return (
-                      <div
+                      <button
                         key={item.id}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isChecked}
                         onClick={() => toggleCheck(item.id)}
-                        className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                        className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                           isChecked 
                             ? 'bg-emerald-500/10 border-emerald-500/30 text-white' 
                             : 'bg-white/[0.02] border-white/5 text-gray-400 hover:border-white/10'
                         }`}
                       >
-                        <button
-                          type="button"
-                          className="mt-0.5 text-emerald-400 shrink-0"
-                          aria-label={`Toggle ${item.label}`}
-                        >
+                        <span className="mt-0.5 text-emerald-400 shrink-0" aria-hidden="true">
                           {isChecked ? <CheckSquare size={18} /> : <Square size={18} />}
-                        </button>
+                        </span>
 
                         <div className="flex-1 min-w-0">
                           <h4 className={`text-sm font-bold ${isChecked ? 'text-white' : 'text-gray-300'}`}>
@@ -464,7 +531,7 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
                             {item.tip}
                           </p>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -493,7 +560,7 @@ export const PremierFundingGuideModal: React.FC<PremierFundingGuideModalProps> =
 
             {/* TAB 4: RULES */}
             {activeTab === 'rules' && (
-              <div className="space-y-4">
+              <div id="otp-panel-rules" role="tabpanel" aria-labelledby="otp-tab-rules" className="space-y-4">
                 <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs space-y-2">
                   <h4 className="font-bold text-sm text-white flex items-center gap-2">
                     <AlertCircle className="text-amber-400" size={16} />

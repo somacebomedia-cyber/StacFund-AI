@@ -1,10 +1,11 @@
 // pages/Landing.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, ChevronDown, FolderUp, Radar, Rocket, Search, X } from 'lucide-react';
 import Provably from '@/components/ui/provably';
 import type { ProvablyCredential, ProvablyCustomLogo } from '@/components/ui/provably';
 import { CinematicHero, StacFundWorkspacePreview } from '@/components/ui/cinematic-landing-hero';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface LandingProps {
   onGetStarted: () => void;
@@ -88,20 +89,10 @@ const Landing: React.FC<LandingProps> = ({
 }) => {
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
-  useEffect(() => {
-    if (!showHowItWorks) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShowHowItWorks(false);
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKey);
-    };
-  }, [showHowItWorks]);
+  const howItWorksDialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: showHowItWorks,
+    onClose: () => setShowHowItWorks(false),
+  });
 
   const scrollToShowcase = () => {
     const el = document.getElementById('showcase');
@@ -292,7 +283,7 @@ const Landing: React.FC<LandingProps> = ({
               Log In
             </button>
           </nav>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-400">
             © 2026 StacFund · Built for South African founders, SMMEs &amp; NGOs
           </p>
         </div>
@@ -312,6 +303,8 @@ const Landing: React.FC<LandingProps> = ({
               aria-hidden
             />
             <motion.div
+              ref={howItWorksDialogRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-labelledby="how-it-works-title"
@@ -319,7 +312,7 @@ const Landing: React.FC<LandingProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 14, scale: 0.97 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl rounded-none sm:rounded-3xl border-0 sm:border sm:border-white/15 bg-[#0c0d22]/95 text-white shadow-[0_36px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl overflow-hidden flex flex-col"
+              className="relative z-10 w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl rounded-none sm:rounded-3xl border-0 sm:border sm:border-white/15 bg-[#0c0d22]/95 text-white shadow-[0_36px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl overflow-hidden flex flex-col focus:outline-none"
             >
               <button
                 type="button"

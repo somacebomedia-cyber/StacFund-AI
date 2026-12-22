@@ -1,5 +1,5 @@
 // App.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import {
   Bell,
   LayoutDashboard,
@@ -26,24 +26,73 @@ import {
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
 import { auth, db, isConfigured, hasValidFirebaseConfig } from './services/firebase';
-import Landing from './pages/Landing';
-import Dashboard from './pages/Dashboard';
-import FundingExplorer from './pages/FundingExplorer';
-import ProfileForm from './pages/ProfileForm';
-import AuthPage from './pages/Auth';
-import AIAssistant from './components/AIAssistant';
-import PricingModal from './components/PricingModal';
 import InstallPrompt from './components/InstallPrompt';
 import NotificationsPanel from './components/NotificationsPanel';
-import OnboardingWizard from './components/OnboardingWizard';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileQuickActionSheet from './components/MobileQuickActionSheet';
 import MobileMoreSheet from './components/MobileMoreSheet';
 import FeedbackHost, { showToast } from './components/FeedbackProvider';
+import { useDialogAccessibility } from './utils/useDialogAccessibility';
 import { User, FundingOpportunityDb } from './types';
-import astronautBackground from './src/assets/images/astronaut_background_png_1779097044670.png';
+import astronautBackground from './src/assets/images/astronaut_background.webp';
+
+const Landing = lazy(() => import('./pages/Landing'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const FundingExplorer = lazy(() => import('./pages/FundingExplorer'));
+const ProfileForm = lazy(() => import('./pages/ProfileForm'));
+const AuthPage = lazy(() => import('./pages/Auth'));
+const AIAssistant = lazy(() => import('./components/AIAssistant'));
+const PricingModal = lazy(() => import('./components/PricingModal'));
+const OnboardingWizard = lazy(() => import('./components/OnboardingWizard'));
+
+const PageLoadingFallback: React.FC = () => (
+  <div className="min-h-[60vh] flex items-center justify-center flex-col gap-4 px-6 py-16">
+    <img
+      src="/icon.png?v=2"
+      alt="StacFund Logo"
+      className="w-14 h-14 object-contain animate-pulse"
+      style={{ animationDuration: '2s' }}
+    />
+    <div className="text-gray-400 font-semibold text-xs tracking-wider uppercase">Loading...</div>
+  </div>
+);
 
 type Page = 'landing' | 'dashboard' | 'applications' | 'tools' | 'needs' | 'documents' | 'funding' | 'profile' | 'pricing' | 'auth';
+
+const VALID_PAGES = new Set<Page>([
+  'landing',
+  'dashboard',
+  'applications',
+  'tools',
+  'needs',
+  'documents',
+  'funding',
+  'profile',
+  'pricing',
+  'auth',
+]);
+
+const pageToHash = (page: Page): string => `#/${page === 'funding' ? 'explore' : page}`;
+
+const parseHashToPage = (hash: string): Page | null => {
+  const slug = hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
+  if (!slug) return null;
+  if (slug === 'explore') return 'funding';
+  return VALID_PAGES.has(slug as Page) ? (slug as Page) : null;
+};
+
+const getInitialPage = (): Page => {
+  if (typeof window === 'undefined') return 'landing';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('oppId') || params.get('q')) return 'funding';
+    const fromHash = parseHashToPage(window.location.hash);
+    if (fromHash) return fromHash;
+  } catch {
+    // ignore URL parsing errors
+  }
+  return 'landing';
+};
 
 const StacFundLogo = ({ size = 40 }: { size?: number }) => (
   <img
@@ -54,7 +103,27 @@ const StacFundLogo = ({ size = 40 }: { size?: number }) => (
 );
 
 const App: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState<Page>('landing');
+  const [currentPage, setCurrentPageState] = useState<Page>(getInitialPage);
+  const hasSyncedInitialHash = React.useRef(false);
+  const isHandlingPop = React.useRef(false);
+
+  const setCurrentPage = React.useCallback((next: Page | ((prev: Page) => Page)) => {
+    setCurrentPageState((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      if (typeof window !== 'undefined' && !isHandlingPop.current) {
+        const targetHash = pageToHash(resolved);
+        if (window.location.hash !== targetHash) {
+          if (!hasSyncedInitialHash.current) {
+            window.history.replaceState(null, '', targetHash);
+          } else {
+            window.location.hash = targetHash;
+          }
+        }
+      }
+      return resolved;
+    });
+  }, []);
+
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>('signup');
   const [landingSearchQuery, setLandingSearchQuery] = useState('');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -71,22 +140,53 @@ const App: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [quotaError, setQuotaError] = useState<string | null>(null);
 
-  // Support deep-link URLs like /?oppId=nyda-grant-2025
+  const mobileMenuDialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: isMobileMenuOpen,
+    onClose: () => setIsMobileMenuOpen(false),
+  });
+
+  // Sync initial hash, preserve one-time ?oppId/?q deep links, and listen to browser back/forward
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     try {
       const params = new URLSearchParams(window.location.search);
       const oppId = params.get('oppId');
       const queryParam = params.get('q');
       if (oppId) {
         setActiveOpportunityId(oppId);
-        setCurrentPage('funding');
+        setCurrentPageState('funding');
+        window.history.replaceState(null, '', `${window.location.pathname}${pageToHash('funding')}`);
       } else if (queryParam) {
         setLandingSearchQuery(queryParam);
-        setCurrentPage('funding');
+        setCurrentPageState('funding');
+        window.history.replaceState(null, '', `${window.location.pathname}${pageToHash('funding')}`);
+      } else {
+        const initialHash = pageToHash(currentPage);
+        if (window.location.hash !== initialHash) {
+          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${initialHash}`);
+        }
       }
     } catch {
       // ignore URL parsing errors
     }
+    hasSyncedInitialHash.current = true;
+
+    const handleHistoryChange = () => {
+      const parsed = parseHashToPage(window.location.hash) || 'landing';
+      isHandlingPop.current = true;
+      setCurrentPageState(parsed);
+      window.setTimeout(() => {
+        isHandlingPop.current = false;
+      }, 0);
+    };
+
+    window.addEventListener('hashchange', handleHistoryChange);
+    window.addEventListener('popstate', handleHistoryChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHistoryChange);
+      window.removeEventListener('popstate', handleHistoryChange);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -475,7 +575,7 @@ const App: React.FC = () => {
             className="w-[88px] h-[88px] object-contain animate-pulse"
             style={{ animationDuration: '2s' }}
           />
-          <div className="text-gray-500 font-semibold text-sm tracking-wider">Loading StacFund...</div>
+          <div className="text-gray-400 font-semibold text-sm tracking-wider">Loading StacFund...</div>
         </div>
         <FeedbackHost />
       </>
@@ -486,7 +586,7 @@ const App: React.FC = () => {
   if (currentPage === 'landing' || currentPage === 'auth') {
     return (
       <>
-        {renderPage()}
+        <Suspense fallback={<PageLoadingFallback />}>{renderPage()}</Suspense>
         <InstallPrompt />
         <FeedbackHost />
       </>
@@ -497,16 +597,23 @@ const App: React.FC = () => {
   if (!currentUser) {
     return (
       <>
-        <div
-          className="min-h-screen text-white flex flex-col w-full max-w-full overflow-x-hidden"
-          style={{
-            backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.82), rgba(5, 5, 10, 0.88)), url(${astronautBackground})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundColor: '#050510',
-            backgroundAttachment: 'fixed',
-          }}
-        >
+        <div className="min-h-screen text-white flex flex-col w-full max-w-full overflow-x-hidden relative isolate bg-[#050510]">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[250] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-purple-600 focus:text-white focus:font-bold focus:text-sm focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
+          >
+            Skip to main content
+          </a>
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 -z-10 pointer-events-none"
+            style={{
+              backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.82), rgba(5, 5, 10, 0.88)), url(${astronautBackground})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              transform: 'translateZ(0)',
+            }}
+          />
           <header className="sticky top-0 z-40 bg-[#050510]/85 backdrop-blur-xl border-b border-white/10 px-4 sm:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-3 shrink-0">
               <button
@@ -518,7 +625,7 @@ const App: React.FC = () => {
                 <StacFundLogo size={30} />
                 <div className="hidden sm:block">
                   <span className="text-base font-black tracking-tight block leading-none whitespace-nowrap">StacFund</span>
-                  <span className="text-[9px] text-gray-400 uppercase tracking-widest font-bold whitespace-nowrap">SA SMME Funding</span>
+                  <span className="text-xs text-gray-400 uppercase tracking-widest font-bold whitespace-nowrap">SA SMME Funding</span>
                 </div>
               </button>
               <button
@@ -557,7 +664,9 @@ const App: React.FC = () => {
             </div>
           </header>
 
-          <main className="flex-1 min-w-0 w-full pb-12">{renderPage()}</main>
+          <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 w-full pb-12 focus:outline-none">
+            <Suspense fallback={<PageLoadingFallback />}>{renderPage()}</Suspense>
+          </main>
 
           <footer className="py-8 border-t border-white/5 text-center text-gray-400 text-xs font-medium">
             <p>© 2026 StacFund. Level up your business.</p>
@@ -572,11 +681,13 @@ const App: React.FC = () => {
   if (currentUser.onboardingComplete === false) {
     return (
       <>
-        <OnboardingWizard
-          user={currentUser}
-          onComplete={handleOnboardingComplete}
-          onSkip={handleOnboardingSkip}
-        />
+        <Suspense fallback={<PageLoadingFallback />}>
+          <OnboardingWizard
+            user={currentUser}
+            onComplete={handleOnboardingComplete}
+            onSkip={handleOnboardingSkip}
+          />
+        </Suspense>
         <InstallPrompt />
         <FeedbackHost />
       </>
@@ -595,6 +706,8 @@ const App: React.FC = () => {
     isActive: boolean;
   }) => (
     <button
+      type="button"
+      aria-current={isActive ? 'page' : undefined}
       onClick={() => {
         setCurrentPage(page);
         setIsMobileMenuOpen(false);
@@ -649,22 +762,26 @@ const App: React.FC = () => {
     <div className="flex flex-col h-full bg-[#050510]/95 md:bg-transparent custom-scrollbar overflow-y-auto w-full">
       <div className="p-6">
         <div className="flex items-center justify-between mb-8">
-          <div
-            className="flex items-center gap-3 cursor-pointer"
+          <button
+            type="button"
+            className="flex items-center gap-3 cursor-pointer text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             onClick={() => {
               setCurrentPage('dashboard');
               setIsMobileMenuOpen(false);
             }}
+            aria-label="Go to StacFund Launchpad"
           >
             <div className="w-10 h-10 flex items-center justify-center">
               <StacFundLogo size={32} />
             </div>
             <div>
               <h1 className="text-lg font-black tracking-tighter">StacFund</h1>
-              <p className="text-[8px] text-gray-500 uppercase tracking-[0.2em] -mt-1 font-bold">Power Your Business</p>
+              <p className="text-xs text-gray-400 uppercase tracking-[0.2em] -mt-1 font-bold">Power Your Business</p>
             </div>
-          </div>
+          </button>
           <button
+            type="button"
+            aria-label="Close navigation menu"
             className="md:hidden p-2 -mr-2 text-gray-400 hover:text-white transition-colors"
             onClick={() => setIsMobileMenuOpen(false)}
           >
@@ -673,7 +790,7 @@ const App: React.FC = () => {
         </div>
 
         <nav className="space-y-2 mb-8">
-          <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest px-2 mb-3">Mission Control</div>
+          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-3">Mission Control</div>
           <SidebarItem icon={LayoutDashboard} label="Launchpad" page="dashboard" isActive={currentPage === 'dashboard'} />
           <SidebarItem icon={Search} label="Funding Explorer" page="funding" isActive={currentPage === 'funding'} />
           <SidebarItem icon={FileText} label="Applications" page="applications" isActive={currentPage === 'applications'} />
@@ -681,7 +798,7 @@ const App: React.FC = () => {
         </nav>
 
         <nav className="space-y-2 mb-8">
-          <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest px-2 mb-3">Growth Tools</div>
+          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-3">Growth Tools</div>
           <SidebarItem icon={ShieldCheck} label="Compliance & Needs" page="needs" isActive={currentPage === 'needs'} />
           <SidebarItem icon={Zap} label="Smart Tools Hub" page="tools" isActive={currentPage === 'tools'} />
 
@@ -703,10 +820,10 @@ const App: React.FC = () => {
           <div className="flex justify-between items-center mb-3">
             <span className="text-xs font-bold text-gray-400">Current Plan</span>
             <div className="flex items-center gap-1">
-              <Crown size={12} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-400' : 'text-gray-500'} />
+              <Crown size={12} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-400' : 'text-gray-400'} />
               <span
-                className={`text-[10px] font-black uppercase tracking-widest ${
-                  currentUser.subscriptionPlan !== 'free' ? 'text-white' : 'text-gray-500'
+                className={`text-xs font-black uppercase tracking-widest ${
+                  currentUser.subscriptionPlan !== 'free' ? 'text-white' : 'text-gray-400'
                 }`}
               >
                 {currentUser.subscriptionPlan === 'free'
@@ -759,14 +876,16 @@ const App: React.FC = () => {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold truncate">{currentUser.businessName || 'My Account'}</p>
-              <p className="text-[10px] text-gray-500 truncate">{currentUser.email}</p>
+              <p className="text-xs text-gray-400 truncate">{currentUser.email}</p>
             </div>
           </button>
 
           <div className="flex items-center gap-1 shrink-0 relative">
             <button
+              type="button"
               onClick={() => setIsNotificationsOpen(true)}
               title="Notifications"
+              aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
               className="relative p-2 rounded-xl hover:bg-[#fff]/10 transition-colors text-gray-400 hover:text-[#fff]"
             >
               <Bell size={18} />
@@ -803,7 +922,7 @@ const App: React.FC = () => {
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-black text-white truncate">{currentUser.businessName || 'My Business'}</h2>
-            <p className="text-[10px] text-gray-400 truncate">{currentUser.email}</p>
+            <p className="text-xs text-gray-400 truncate">{currentUser.email}</p>
           </div>
         </div>
         <button
@@ -820,7 +939,7 @@ const App: React.FC = () => {
           <div className="flex justify-between items-center mb-3">
             <span className="text-xs font-bold text-gray-400">Membership Tier</span>
             <div className="flex items-center gap-1.5">
-              <Crown size={14} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-400' : 'text-gray-500'} />
+              <Crown size={14} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-400' : 'text-gray-400'} />
               <span
                 className={`text-xs font-black uppercase tracking-wider ${
                   currentUser.subscriptionPlan !== 'free' ? 'text-amber-300' : 'text-gray-400'
@@ -850,7 +969,7 @@ const App: React.FC = () => {
         </div>
 
         <div className="space-y-1.5" data-dither-scope="off">
-          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Account Settings</div>
+          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Account Settings</div>
 
           <button
             onClick={() => {
@@ -861,7 +980,7 @@ const App: React.FC = () => {
           >
             <UserCircle size={18} className="text-indigo-400" />
             <span>Profile & Business Details</span>
-            <ChevronRight size={16} className="ml-auto text-gray-500" />
+            <ChevronRight size={16} className="ml-auto text-gray-400" />
           </button>
 
           <button
@@ -874,7 +993,7 @@ const App: React.FC = () => {
           >
             <CreditCard size={18} className="text-purple-400" />
             <span>Subscription & Billing</span>
-            <ChevronRight size={16} className="ml-auto text-gray-500" />
+            <ChevronRight size={16} className="ml-auto text-gray-400" />
           </button>
 
           <button
@@ -890,16 +1009,16 @@ const App: React.FC = () => {
             </div>
             <span>Notifications & Deadlines</span>
             {unreadCount > 0 && (
-              <span className="text-[10px] font-bold text-red-300 bg-red-500/20 px-2 py-0.5 rounded-full border border-red-500/30">
+              <span className="text-xs font-bold text-red-300 bg-red-500/20 px-2 py-0.5 rounded-full border border-red-500/30">
                 {unreadCount} new
               </span>
             )}
-            <ChevronRight size={16} className="ml-auto text-gray-500" />
+            <ChevronRight size={16} className="ml-auto text-gray-400" />
           </button>
         </div>
 
         <div className="space-y-1.5 pt-2 border-t border-white/5" data-dither-scope="off">
-          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Vault & Records</div>
+          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Vault & Records</div>
           <button
             onClick={() => {
               setCurrentPage('documents');
@@ -940,16 +1059,23 @@ const App: React.FC = () => {
 
   return (
     <>
-      <div
-        className="min-h-screen text-white relative flex w-full max-w-full overflow-x-hidden"
-        style={{
-          backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.75), rgba(5, 5, 10, 0.75)), url(${astronautBackground})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundColor: '#050510',
-          backgroundAttachment: 'fixed',
-        }}
-      >
+      <div className="min-h-screen text-white relative isolate flex w-full max-w-full overflow-x-hidden bg-[#050510]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[250] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-purple-600 focus:text-white focus:font-bold focus:text-sm focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
+        >
+          Skip to main content
+        </a>
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 -z-10 pointer-events-none"
+          style={{
+            backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.75), rgba(5, 5, 10, 0.75)), url(${astronautBackground})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            transform: 'translateZ(0)',
+          }}
+        />
         <aside className="w-64 border-r border-white/5 bg-[#050510]/80 backdrop-blur-xl hidden md:flex flex-col h-screen sticky top-0 z-50 shrink-0">
           {sidebarContent}
         </aside>
@@ -969,13 +1095,13 @@ const App: React.FC = () => {
                       setQuotaError(null);
                       setCurrentPage('pricing');
                     }}
-                    className="inline-flex items-center gap-1.5 font-bold text-amber-300 hover:text-amber-200 transition-colors uppercase tracking-wider text-[10px] bg-amber-500/15 hover:bg-amber-500/25 px-3.5 py-2 rounded-xl border border-amber-500/30"
+                    className="inline-flex items-center gap-1.5 font-bold text-amber-300 hover:text-amber-200 transition-colors uppercase tracking-wider text-xs bg-amber-500/15 hover:bg-amber-500/25 px-3.5 py-2 rounded-xl border border-amber-500/30"
                   >
                     View Plans & Allowances <ChevronRight size={12} />
                   </button>
                   <button
                     onClick={() => setQuotaError(null)}
-                    className="text-gray-400 hover:text-white transition-colors underline uppercase tracking-wider text-[10px] font-bold px-2 py-2"
+                    className="text-gray-400 hover:text-white transition-colors underline uppercase tracking-wider text-xs font-bold px-2 py-2"
                   >
                     Dismiss
                   </button>
@@ -1012,10 +1138,15 @@ const App: React.FC = () => {
               >
                 <Menu size={24} />
               </button>
-              <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentPage('dashboard')}>
+              <button
+                type="button"
+                aria-label="Go to StacFund Launchpad"
+                className="flex items-center gap-2 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                onClick={() => setCurrentPage('dashboard')}
+              >
                 <StacFundLogo size={24} />
                 <h1 className="text-base font-black tracking-tighter hidden sm:block">StacFund</h1>
-              </div>
+              </button>
             </div>
 
             <div className="flex items-center gap-2">
@@ -1043,14 +1174,21 @@ const App: React.FC = () => {
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300"
                 onClick={() => setIsMobileMenuOpen(false)}
               />
-              <div className="relative w-[300px] max-w-[85%] bg-[#050510] h-full shadow-2xl flex flex-col border-r border-white/10 animate-in slide-in-from-left duration-300">
+              <div
+                ref={mobileMenuDialogRef}
+                tabIndex={-1}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Account navigation menu"
+                className="relative w-[300px] max-w-[85%] bg-[#050510] h-full shadow-2xl flex flex-col border-r border-white/10 animate-in slide-in-from-left duration-300 focus:outline-none"
+              >
                 {mobileMenuContent}
               </div>
             </div>
           )}
 
-          <main className="flex-1 min-w-0 w-full animate-in fade-in slide-in-from-bottom-2 duration-700 pb-24 md:pb-safe">
-            {renderPage()}
+          <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 w-full animate-in fade-in slide-in-from-bottom-2 duration-700 pb-24 md:pb-safe focus:outline-none">
+            <Suspense fallback={<PageLoadingFallback />}>{renderPage()}</Suspense>
           </main>
 
           <MobileBottomNav
@@ -1099,11 +1237,13 @@ const App: React.FC = () => {
             unreadCount={unreadCount}
           />
 
-          <AIAssistant
-            user={currentUser}
-            onNavigate={(page) => setCurrentPage(page as Page)}
-            onProfileUpdate={handleProfileUpdate}
-          />
+          <Suspense fallback={null}>
+            <AIAssistant
+              user={currentUser}
+              onNavigate={(page) => setCurrentPage(page as Page)}
+              onProfileUpdate={handleProfileUpdate}
+            />
+          </Suspense>
 
           <footer className="py-8 mb-16 md:mb-0 border-t border-white/5 text-center text-gray-400 text-xs font-medium">
             <p>© 2026 StacFund. Level up your business.</p>

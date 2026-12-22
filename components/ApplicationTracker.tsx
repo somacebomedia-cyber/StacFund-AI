@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, CheckCircle2, Clock, CalendarDays, Rocket, Info, ArrowRight, Activity, Download, ArrowUpRight } from 'lucide-react';
+import { X, CheckCircle2, Clock, CalendarDays, Rocket, Info, Activity } from 'lucide-react';
 import { ApplicationStatus, Application } from '../types';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 const TrackerLogo = ({ app }: { app: Application }) => {
   const [fallbackStage, setFallbackStage] = useState(0);
@@ -59,6 +60,7 @@ interface ApplicationTrackerProps {
 
 export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ application, onClose }) => {
   const [animatedProgress, setAnimatedProgress] = useState(0);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({ isOpen: true, onClose });
 
   // Determine stage based on status
   let currentStageIndex = 0;
@@ -105,32 +107,32 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
   const steps = [
     {
       title: "Application Received",
-      description: "Securely received by the institution.",
-      date: formatDate(baseDate),
+      description: "Logged as submitted to the funding institution.",
+      date: `Submitted ${formatDate(baseDate)}`,
       icon: CheckCircle2,
       active: currentStageIndex >= 1,
       current: currentStageIndex === 1
     },
     {
       title: "Initial Processing",
-      description: "Document verification and compliance checks.",
-      date: `Est. ${formatDate(initialReviewDate)}`,
+      description: "Typical window for document verification and compliance checks.",
+      date: `Typical est. ${formatDate(initialReviewDate)}`,
       icon: Activity,
       active: currentStageIndex >= 2,
       current: currentStageIndex === 2
     },
     {
       title: "Board Decision",
-      description: "Final review and outcome notification.",
-      date: `Est. ${formatDate(decisionDate)}`,
+      description: "Typical window for committee review and outcome notification.",
+      date: `Typical est. ${formatDate(decisionDate)}`,
       icon: Clock,
       active: currentStageIndex >= 3,
       current: currentStageIndex === 3
     },
     {
       title: "Funding Disbursement",
-      description: "Funds transferred to your registered account.",
-      date: `Est. ${formatDate(payoutDate)}`,
+      description: "Typical window if approved — actual timing depends on the funder.",
+      date: `Typical est. ${formatDate(payoutDate)}`,
       icon: Rocket,
       active: currentStageIndex >= 4,
       current: currentStageIndex === 4
@@ -156,22 +158,32 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
   }, [currentStageIndex]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300"
+      onClick={onClose}
+    >
       <div 
-        className="bg-[#0a0a0a] border border-white/10 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="application-tracker-title"
+        tabIndex={-1}
+        className="bg-[#0a0a0a] border border-white/10 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh] focus:outline-none"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-6 border-b border-white/5 bg-white/[0.02]">
           <div className="flex items-center gap-4">
             <TrackerLogo app={application} />
             <div>
-              <h2 className="text-xl font-bold">{application.opportunityTitle}</h2>
+              <h2 id="application-tracker-title" className="text-xl font-bold">{application.opportunityTitle}</h2>
               <p className="text-sm text-gray-400 font-medium">{application.provider}</p>
             </div>
           </div>
           <button 
+            type="button"
             onClick={onClose}
-            className="p-3 bg-white/5 hover:bg-white/10 rounded-full transition-colors"
+            aria-label="Close application tracker"
+            className="p-3 bg-white/5 hover:bg-white/10 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             <X size={20} />
           </button>
@@ -180,9 +192,12 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
         <div className="p-8 overflow-y-auto custom-scrollbar">
           
           <div className="mb-10 text-center">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-bold uppercase tracking-wider mb-3">
+              <Info size={12} /> Typical estimate — not a funder commitment
+            </div>
             <h3 className="text-3xl font-black mb-3">Application Tracker</h3>
             <p className="text-gray-400 text-sm max-w-md mx-auto leading-relaxed">
-              Estimated milestones based on typical {application.provider} processing timelines.
+              Indicative milestones based on typical South African processing times, not confirmed dates from {application.provider}.
             </p>
           </div>
 
@@ -209,7 +224,7 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
                           ? 'bg-purple-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.4)] scale-110' 
                           : step.active 
                             ? 'bg-white text-black' 
-                            : 'bg-white/10 text-gray-500'
+                            : 'bg-white/10 text-gray-400'
                       }`}>
                         <Icon size={20} strokeWidth={step.current || step.active ? 3 : 2} />
                       </div>
@@ -217,15 +232,15 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
                     
                     <div className="pt-2 flex-1">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                        <h4 className={`text-lg font-bold ${step.current ? 'text-purple-400' : step.active ? 'text-white' : 'text-gray-500'}`}>
+                        <h4 className={`text-lg font-bold ${step.current ? 'text-purple-400' : step.active ? 'text-white' : 'text-gray-400'}`}>
                           {step.title}
                         </h4>
-                        <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2.5 py-1 rounded-md w-fit">
+                        <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-gray-400 bg-white/5 px-2.5 py-1 rounded-md w-fit">
                           <CalendarDays size={12} />
                           {step.date}
                         </div>
                       </div>
-                      <p className={`text-sm leading-relaxed ${step.current ? 'text-gray-300' : 'text-gray-500'}`}>
+                      <p className={`text-sm leading-relaxed ${step.current ? 'text-gray-300' : 'text-gray-400'}`}>
                         {step.description}
                       </p>
                       
@@ -235,7 +250,7 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
                             <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></div>
                             <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">Awaiting Update</span>
                           </div>
-                          <p className="text-xs text-gray-500 line-clamp-2">
+                          <p className="text-xs text-gray-400 line-clamp-2">
                             The institution's compliance team is reviewing the digital pack. We will notify you via email standardly when status transitions.
                           </p>
                         </div>
@@ -247,10 +262,10 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ applicat
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
-            <Info className="text-gray-400 shrink-0 mt-0.5" size={20} />
-            <p className="text-xs text-gray-400 leading-relaxed">
-              Timelines are estimates based on standard processing times. Exact times vary depending on the funding institution's internal review processes and volume of applications.
+          <div className="p-5 rounded-2xl bg-amber-500/5 border border-amber-500/20 flex items-start gap-4">
+            <Info className="text-amber-400 shrink-0 mt-0.5" size={20} />
+            <p className="text-xs text-gray-300 leading-relaxed">
+              <strong className="text-amber-300">Typical estimate — not a funder commitment.</strong> Dates shown above are rough averages calculated from your submission date. Actual review and payout timelines are set solely by {application.provider}; always rely on official correspondence from the funder.
             </p>
           </div>
 

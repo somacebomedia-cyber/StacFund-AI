@@ -118,7 +118,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
             <div className="flex items-center gap-2">
               <Palette size={18} className="text-amber-400 shrink-0" />
               <h3 className="text-base font-bold text-white">Custom Brand Kit</h3>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-300">
                 <Lock size={11} /> Constellation
               </span>
             </div>
@@ -173,7 +173,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
                 {kit.logoDataUrl ? (
                   <img src={kit.logoDataUrl} alt="Brand logo" className="max-w-full max-h-full object-contain" />
                 ) : (
-                  <span className="text-[10px] text-gray-400">No logo</span>
+                  <span className="text-xs text-gray-400">No logo</span>
                 )}
               </div>
               <div className="flex flex-col gap-2">
@@ -228,14 +228,14 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
                 <button
                   onClick={() => void persist({ ...kit, accentColor: '' })}
                   disabled={saving}
-                  className="text-[11px] font-semibold text-gray-400 hover:text-red-300 transition ml-1"
+                  className="text-xs font-semibold text-gray-400 hover:text-red-300 transition ml-1"
                 >
                   clear
                 </button>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500 font-mono">#</span>
+              <span className="text-xs text-gray-400 font-mono">#</span>
               <input
                 value={accentInput}
                 onChange={(e) => setAccentInput(e.target.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6))}
@@ -265,7 +265,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
           <div className="rounded-xl border border-white/10 p-4 space-y-3">
             <div className="font-bold text-sm">Cover details</div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Trading name on documents</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Trading name on documents</label>
               <input
                 value={kit.businessName}
                 onChange={(e) => setKit({ ...kit, businessName: e.target.value })}
@@ -275,7 +275,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Default tagline</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Default tagline</label>
               <input
                 value={kit.tagline}
                 onChange={(e) => setKit({ ...kit, tagline: e.target.value })}
@@ -284,7 +284,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
                 className="mt-1 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm"
               />
             </div>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-xs text-gray-400">
               Saved automatically when you click out of a field. Studios prefill from these values.
             </p>
           </div>

@@ -74,7 +74,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
           });
         }
       } catch (e) {
-        handleFirestoreError(e, OperationType.GET, `users/${user.id}/alert_prefs/main`);
+        handleFirestoreError(e, OperationType.GET, `users/${user.id}/alert_prefs/main`, "We couldn't load your alert preferences.");
         if (!cancelled) {
           setError('Could not load your alert preferences right now.');
         }
@@ -126,10 +126,8 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
       showToast('Alert preferences saved.', 'success');
       setTimeout(() => setSaved(false), 3000);
     } catch (e) {
-      handleFirestoreError(e, OperationType.UPDATE, `users/${user.id}/alert_prefs/main`);
-      const msg = 'Could not save alert preferences. Please try again.';
-      setError(msg);
-      showToast(msg, 'error');
+      handleFirestoreError(e, OperationType.UPDATE, `users/${user.id}/alert_prefs/main`, "We couldn't save your alert preferences.");
+      setError('Could not save alert preferences. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -176,7 +174,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-base font-bold text-white">Multi-Channel Funding Alerts</h3>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/30 text-[10px] font-bold uppercase tracking-wider text-purple-200">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/30 text-xs font-bold uppercase tracking-wider text-purple-200">
                   <Lock size={10} /> Orbital &amp; Constellation
                 </span>
               </div>
@@ -224,79 +222,96 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
       </p>
 
       {/* Email */}
-      <div className="rounded-xl border border-white/10 p-4">
-        <label className="flex items-start gap-3 cursor-pointer">
+      <div className="rounded-xl border border-white/10 p-4 space-y-2.5">
+        <div className="flex items-start gap-3">
           <input
+            id="alert-email-optin"
             type="checkbox"
             checked={prefs.emailOptIn}
             onChange={(e) => void save({ ...prefs, emailOptIn: e.target.checked })}
             disabled={saving}
-            className="mt-1 h-4 w-4 accent-cyan-500"
+            className="mt-1 h-4 w-4 accent-cyan-500 cursor-pointer"
           />
-          <div className="flex-1">
-            <div className="flex items-center gap-2 font-bold text-sm">
+          <div className="flex-1 min-w-0">
+            <label htmlFor="alert-email-optin" className="flex items-center gap-2 font-bold text-sm cursor-pointer">
               <Mail size={14} className="text-cyan-400" /> Email alerts
-            </div>
+            </label>
             <p className="text-xs text-gray-400 mt-0.5">
               Sent directly to your preferred inbox. We never share your email address.
             </p>
-            <input
-              type="email"
-              value={prefs.email ?? ''}
-              onChange={(e) => setPrefs({ ...prefs, email: e.target.value })}
-              onBlur={() => void save(prefs)}
-              placeholder={user.email || 'you@example.com'}
-              disabled={saving || !prefs.emailOptIn}
-              className="mt-2 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40"
-            />
           </div>
-        </label>
+        </div>
+        <div className="pl-7">
+          <label htmlFor="alert-email-input" className="sr-only">
+            Email address for funding alerts
+          </label>
+          <input
+            id="alert-email-input"
+            type="email"
+            value={prefs.email ?? ''}
+            onChange={(e) => setPrefs({ ...prefs, email: e.target.value })}
+            onBlur={() => void save(prefs)}
+            placeholder={user.email || 'you@example.com'}
+            disabled={saving || !prefs.emailOptIn}
+            aria-describedby={error ? 'alert-prefs-error' : undefined}
+            className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+          />
+        </div>
       </div>
 
       {/* WhatsApp */}
-      <div className="rounded-xl border border-white/10 p-4">
-        <label className="flex items-start gap-3 cursor-pointer">
+      <div className="rounded-xl border border-white/10 p-4 space-y-2.5">
+        <div className="flex items-start gap-3">
           <input
+            id="alert-whatsapp-optin"
             type="checkbox"
             checked={prefs.whatsappOptIn}
             onChange={(e) => void save({ ...prefs, whatsappOptIn: e.target.checked })}
             disabled={saving}
-            className="mt-1 h-4 w-4 accent-emerald-500"
+            className="mt-1 h-4 w-4 accent-emerald-500 cursor-pointer"
           />
-          <div className="flex-1">
-            <div className="flex items-center gap-2 font-bold text-sm">
+          <div className="flex-1 min-w-0">
+            <label htmlFor="alert-whatsapp-optin" className="flex items-center gap-2 font-bold text-sm cursor-pointer">
               <MessageCircle size={14} className="text-emerald-400" /> WhatsApp alerts
-            </div>
+            </label>
             <p className="text-xs text-gray-400 mt-0.5">
               Receive matched funding deadlines and calls on WhatsApp (South African international format).
             </p>
-            <input
-              type="tel"
-              value={prefs.whatsappNumber ?? ''}
-              onChange={(e) => setPrefs({ ...prefs, whatsappNumber: e.target.value })}
-              onBlur={() => void save(prefs)}
-              placeholder="+27 82 123 4567"
-              disabled={saving || !prefs.whatsappOptIn}
-              className="mt-2 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40"
-            />
           </div>
-        </label>
+        </div>
+        <div className="pl-7">
+          <label htmlFor="alert-whatsapp-input" className="sr-only">
+            WhatsApp phone number for funding alerts
+          </label>
+          <input
+            id="alert-whatsapp-input"
+            type="tel"
+            value={prefs.whatsappNumber ?? ''}
+            onChange={(e) => setPrefs({ ...prefs, whatsappNumber: e.target.value })}
+            onBlur={() => void save(prefs)}
+            placeholder="+27 82 123 4567"
+            disabled={saving || !prefs.whatsappOptIn}
+            aria-describedby={error ? 'alert-prefs-error' : undefined}
+            className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          />
+        </div>
       </div>
 
       {/* Push */}
       <div className="rounded-xl border border-white/10 p-4">
-        <label className="flex items-start gap-3 cursor-pointer">
+        <div className="flex items-start gap-3">
           <input
+            id="alert-push-optin"
             type="checkbox"
             checked={prefs.pushOptIn}
             onChange={(e) => void save({ ...prefs, pushOptIn: e.target.checked })}
             disabled={saving}
-            className="mt-1 h-4 w-4 accent-purple-500"
+            className="mt-1 h-4 w-4 accent-purple-500 cursor-pointer"
           />
           <div className="flex-1">
-            <div className="flex items-center gap-2 font-bold text-sm">
+            <label htmlFor="alert-push-optin" className="flex items-center gap-2 font-bold text-sm cursor-pointer">
               <Smartphone size={14} className="text-purple-400" /> Browser push notifications
-            </div>
+            </label>
             <p className="text-xs text-gray-400 mt-0.5">
               Instant desktop and mobile browser notifications when new matching grants go live.
             </p>
@@ -315,7 +330,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
               </p>
             )}
           </div>
-        </label>
+        </div>
       </div>
 
       {/* Digest mode */}
@@ -323,9 +338,10 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
         <div className="flex items-center gap-2 font-bold text-sm mb-2">
           <Bell size={14} className="text-amber-400" /> Frequency
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2" role="group" aria-label="Alert delivery frequency">
           <button
             type="button"
+            aria-pressed={prefs.digest === 'immediate'}
             onClick={() => void save({ ...prefs, digest: 'immediate' })}
             disabled={saving}
             className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
@@ -338,6 +354,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
           </button>
           <button
             type="button"
+            aria-pressed={prefs.digest === 'daily'}
             onClick={() => void save({ ...prefs, digest: 'daily' })}
             disabled={saving}
             className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
@@ -352,7 +369,12 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300 flex items-center gap-2">
+        <div
+          id="alert-prefs-error"
+          role="alert"
+          aria-live="assertive"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300 flex items-center gap-2"
+        >
           <AlertTriangle size={14} /> {error}
         </div>
       )}

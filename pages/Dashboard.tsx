@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { CheckCircle, Upload, Star, Trophy, FileText, Zap, Plus, Search, Clock, AlertCircle, Sparkles, Loader2, Target, ChevronRight, WifiOff, XCircle, ShieldCheck, ScanLine, Smartphone, Presentation, Lock, Wand2, Trash2, BookOpen, Megaphone } from 'lucide-react';
 import { Type } from '@google/genai';
 import { createGeminiClient } from '../services/geminiClient';
@@ -13,27 +13,46 @@ import GlassAvatar from '../components/GlassAvatar';
 import { MOCK_ACHIEVEMENTS } from '../constants';
 import { loadOpportunities } from '../services/opportunitiesStore';
 import { User, Application, ApplicationStatus, FundingType, FundingOpportunityDb, ReadinessInfo } from '../types';
-import FormDigitizer from '../components/FormDigitizer';
-import PresentationDesigner from '../components/PresentationDesigner';
-import ProposalStudio from '../components/proposal/ProposalStudio';
-import BusinessPlanStudio from '../components/businessPlan/BusinessPlanStudio';
-import AILogoGenerator from '../components/AILogoGenerator';
-import AdvertGenerator from '../components/AdvertGenerator';
 import FundingNeedsTracker from '../components/FundingNeedsTracker';
 import { ApplicationTracker } from '../components/ApplicationTracker';
 import DocumentsVault from '../components/DocumentsVault';
-import { WhatsAppIngestion } from '../components/WhatsAppIngestion';
 import FundingHeatmap from '../components/FundingHeatmap';
 import AIFundingInsights from '../components/AIFundingInsights';
 import FundingCountdown from '../components/FundingCountdown';
-import FundingAnalyticsSection from '../components/FundingAnalyticsSection';
-import ApplicationFunnelChart from '../components/ApplicationFunnelChart';
 import AlertPreferences from '../components/AlertPreferences';
 import BrandKitPanel from '../components/BrandKitPanel';
 import { showConfirm, showToast } from '../components/FeedbackProvider';
 import { compileUserDeadlines, getCutoffCountdown, parseCutoffDate } from '../services/fundingDeadlineService';
 import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
-import { isNonProfitEntity } from '../utils/orgTypes';
+import { isNonProfitEntity, categorizeVaultDocument } from '../utils/orgTypes';
+
+const FormDigitizer = lazy(() => import('../components/FormDigitizer'));
+const PresentationDesigner = lazy(() => import('../components/PresentationDesigner'));
+const ProposalStudio = lazy(() => import('../components/proposal/ProposalStudio'));
+const BusinessPlanStudio = lazy(() => import('../components/businessPlan/BusinessPlanStudio'));
+const AILogoGenerator = lazy(() => import('../components/AILogoGenerator'));
+const AdvertGenerator = lazy(() => import('../components/AdvertGenerator'));
+const WhatsAppIngestion = lazy(() =>
+  import('../components/WhatsAppIngestion').then((m) => ({ default: m.WhatsAppIngestion }))
+);
+const FundingAnalyticsSection = lazy(() => import('../components/FundingAnalyticsSection'));
+const ApplicationFunnelChart = lazy(() => import('../components/ApplicationFunnelChart'));
+
+const StudioModalFallback: React.FC = () => (
+  <div className="fixed inset-0 z-50 bg-[#050510]/85 backdrop-blur-md flex items-center justify-center">
+    <div className="flex flex-col items-center gap-3 text-gray-300">
+      <Loader2 size={28} className="animate-spin text-purple-400" />
+      <span className="text-xs font-bold uppercase tracking-widest">Opening Studio...</span>
+    </div>
+  </div>
+);
+
+const ChartSkeletonFallback: React.FC = () => (
+  <div className="glass-panel rounded-3xl p-6 h-72 animate-pulse flex flex-col justify-between">
+    <div className="h-5 w-44 rounded-lg bg-white/10" />
+    <div className="h-44 w-full rounded-2xl bg-white/5" />
+  </div>
+);
 
 const XPCoin: React.FC<{ styleClass: string; index: number }> = ({ styleClass, index }) => (
   <motion.div
@@ -49,7 +68,7 @@ const XPCoin: React.FC<{ styleClass: string; index: number }> = ({ styleClass, i
     className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-br ${styleClass} border flex items-center justify-center shadow-lg relative`}
   >
     <div className="absolute inset-0 rounded-full border-t-2 border-white/40" />
-    <span className="text-[6px] sm:text-[8px] font-black text-white drop-shadow-md">XP</span>
+    <span className="text-[6px] sm:text-xs font-black text-white drop-shadow-md">XP</span>
   </motion.div>
 );
 
@@ -126,7 +145,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
   }, [activeSection]);
 
   const [applications, setApplications] = useState<Application[]>([]);
+  const [applicationsLoading, setApplicationsLoading] = useState(true);
   const [docCount, setDocCount] = useState(0);
+  const [vaultDocs, setVaultDocs] = useState<Array<{ name: string; category: string }>>([]);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   
   const [selectedApplicationForTracker, setSelectedApplicationForTracker] = useState<Application | null>(null);
@@ -293,8 +314,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
   useEffect(() => {
     const fetchDashboardData = async () => {
-      if (!user) return;
+      if (!user) {
+        setApplications([]);
+        setVaultDocs([]);
+        setDocCount(0);
+        setApplicationsLoading(false);
+        return;
+      }
 
+      setApplicationsLoading(true);
       try {
         // 1. Fetch Applications from Subcollection
         const appsRef = collection(db, 'users', user.id, 'applications');
@@ -302,10 +330,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
         const fetchedApps = appSnapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Application));
         setApplications(fetchedApps);
 
-        // 2. Fetch Document Count
+        // 2. Fetch Documents & Categories for honest Compliance matching
         const docsRef = collection(db, 'users', user.id, 'documents');
         const docSnapshot = await getDocs(docsRef);
         setDocCount(docSnapshot.size);
+        const mappedDocs = docSnapshot.docs.map((d) => {
+          const raw = d.data() as { name?: string; category?: string };
+          const name = String(raw.name || '');
+          const category = raw.category ? String(raw.category) : categorizeVaultDocument(name);
+          return { name, category };
+        });
+        setVaultDocs(mappedDocs);
 
         // 3. Fetch Profile for Readiness
         const userDocRef = doc(db, 'users', user.id);
@@ -324,7 +359,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
           }
         }
       } catch (e: unknown) {
-        handleFirestoreError(e, OperationType.GET, `users/${user.id}`);
+        handleFirestoreError(e, OperationType.GET, `users/${user.id}`, "We couldn't load your dashboard data.");
+      } finally {
+        setApplicationsLoading(false);
       }
     };
 
@@ -462,8 +499,34 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
       setApplications([]);
       showToast('All applications cleared.', 'info');
     } catch (e) {
-      handleFirestoreError(e, OperationType.DELETE, `users/${user.id}/applications`);
-      showToast('Could not clear applications. Please try again.', 'error');
+      handleFirestoreError(e, OperationType.DELETE, `users/${user.id}/applications`, "We couldn't clear your applications.");
+    }
+  };
+
+  const deleteSingleApplication = async (appToDelete: Application) => {
+    if (!user) return;
+    const label = appToDelete.opportunityTitle || 'this application';
+    const confirmed = await showConfirm({
+      title: `Remove "${label}"?`,
+      message: 'This will permanently delete this application record from your tracker.',
+      confirmLabel: 'Delete Application',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    const previousApps = applications;
+    setApplications((prev) => prev.filter((item) => item.id !== appToDelete.id));
+    try {
+      await deleteDoc(doc(db, 'users', user.id, 'applications', appToDelete.id));
+      showToast(`Removed "${label}" from your tracker.`, 'info');
+    } catch (e) {
+      setApplications(previousApps);
+      handleFirestoreError(
+        e,
+        OperationType.DELETE,
+        `users/${user.id}/applications/${appToDelete.id}`,
+        `We couldn't delete "${label}".`
+      );
     }
   };
 
@@ -504,51 +567,115 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
   const hasPitchDeckAccess = canUsePitchDeck(user?.subscriptionPlan);
   const isNonProfit = isNonProfitEntity(String(businessInfo?.type || ''));
 
+  const hasMatchingVaultDoc = (categories: string[], keywords: RegExp): boolean =>
+    vaultDocs.some((docItem) => {
+      const cat = docItem.category.toLowerCase();
+      const name = docItem.name.toLowerCase();
+      return categories.some((c) => cat === c.toLowerCase()) || keywords.test(name);
+    });
+
+  const hasNpoCertDoc = hasMatchingVaultDoc(['NPO / Governance'], /\b(npo|dsd|certificate|registration)\b/i);
+  const hasConstitutionDoc = hasMatchingVaultDoc([], /\b(constitution|moi|memorandum|trust\s*deed|founding)\b/i);
+  const hasIdentityDoc = hasMatchingVaultDoc(['Identity'], /\b(id|identity|passport|director|trustee|board)\b/i);
+  const hasTaxDoc = hasMatchingVaultDoc(['Tax'], /\b(tax|sars|pbo|18a|tcs|clearance|pin)\b/i);
+  const hasProofOfAddressDoc = hasMatchingVaultDoc(['Financial'], /\b(address|lease|utility|municipality|bank|statement)\b/i);
+  const hasBbbeeDoc = hasMatchingVaultDoc(['B-BBEE'], /\b(bee|bbbee|b-bbee|affidavit|eme|qse)\b/i);
+
   const complianceItems = isNonProfit
     ? [
-        { id: '1', name: 'DSD NPO Certificate', dueDate: '2026-12-31', isComplete: docCount > 0 || Boolean(businessInfo?.npoNumber), notes: 'Active Department of Social Development NPO registration.' },
-        { id: '2', name: 'Constitution / MOI', dueDate: '2026-06-30', isComplete: docCount > 1 || Boolean(businessInfo?.hasConstitution), notes: 'Signed founding constitution, trust deed, or NPC MOI.' },
-        { id: '3', name: 'Board / Trustee IDs', dueDate: '2026-12-31', isComplete: docCount > 2 || Boolean(businessInfo?.hasBoardIds), notes: 'Certified copies within 3 months.' },
-        { id: '4', name: 'SARS PBO / Tax Status', dueDate: '2026-10-31', isComplete: docCount > 3 || Boolean(businessInfo?.pboNumber), notes: 'Section 18A / PBO letter or active tax PIN.' },
+        {
+          id: '1',
+          name: 'DSD NPO Certificate',
+          isComplete: hasNpoCertDoc || Boolean(businessInfo?.npoNumber || businessInfo?.hasNpoCert),
+          statusLabel: hasNpoCertDoc || Boolean(businessInfo?.npoNumber || businessInfo?.hasNpoCert) ? 'Matched in Vault / Profile' : 'Upload NPO cert to Vault',
+          notes: 'Active Department of Social Development NPO registration.',
+        },
+        {
+          id: '2',
+          name: 'Constitution / MOI',
+          isComplete: hasConstitutionDoc || Boolean(businessInfo?.hasConstitution),
+          statusLabel: hasConstitutionDoc || Boolean(businessInfo?.hasConstitution) ? 'Matched in Vault / Profile' : 'Upload Constitution / MOI',
+          notes: 'Signed founding constitution, trust deed, or NPC MOI.',
+        },
+        {
+          id: '3',
+          name: 'Board / Trustee IDs',
+          isComplete: hasIdentityDoc || Boolean(businessInfo?.hasBoardIds),
+          statusLabel: hasIdentityDoc || Boolean(businessInfo?.hasBoardIds) ? 'Matched in Vault / Profile' : 'Upload certified IDs',
+          notes: 'Certified copies within 3 months.',
+        },
+        {
+          id: '4',
+          name: 'SARS PBO / Tax Status',
+          isComplete: hasTaxDoc || Boolean(businessInfo?.pboNumber || businessInfo?.hasPboStatus),
+          statusLabel: hasTaxDoc || Boolean(businessInfo?.pboNumber || businessInfo?.hasPboStatus) ? 'Matched in Vault / Profile' : 'Upload PBO / Tax PIN',
+          notes: 'Section 18A / PBO letter or active tax PIN.',
+        },
       ]
     : [
-        { id: '1', name: 'Certified ID Copy', dueDate: '2026-12-31', isComplete: docCount > 0, notes: 'Must be certified within 3 months.' },
-        { id: '2', name: 'Proof of Address', dueDate: '2026-06-30', isComplete: docCount > 1, notes: 'Bank statement or lease agreement.' },
-        { id: '3', name: 'B-BBEE Sworn Affidavit', dueDate: '2027-02-28', isComplete: docCount > 2, notes: 'Signed by Commissioner of Oaths.' },
-        { id: '4', name: 'SARS Tax Clearance', dueDate: '2026-10-31', isComplete: docCount > 3, notes: 'Active PIN required.' },
+        {
+          id: '1',
+          name: 'Certified ID Copy',
+          isComplete: hasIdentityDoc || Boolean(businessInfo?.hasIdDocs),
+          statusLabel: hasIdentityDoc || Boolean(businessInfo?.hasIdDocs) ? 'Matched in Vault / Profile' : 'Upload certified ID copy',
+          notes: 'Must be certified within 3 months.',
+        },
+        {
+          id: '2',
+          name: 'Proof of Address / Bank',
+          isComplete: hasProofOfAddressDoc,
+          statusLabel: hasProofOfAddressDoc ? 'Matched in Vault' : 'Upload bank statement or lease',
+          notes: 'Bank statement or lease agreement.',
+        },
+        {
+          id: '3',
+          name: 'B-BBEE Sworn Affidavit',
+          isComplete: hasBbbeeDoc,
+          statusLabel: hasBbbeeDoc ? 'Matched in Vault' : 'Upload B-BBEE affidavit',
+          notes: 'Signed by Commissioner of Oaths.',
+        },
+        {
+          id: '4',
+          name: 'SARS Tax Clearance',
+          isComplete: hasTaxDoc || Boolean(businessInfo?.hasSarsTax),
+          statusLabel: hasTaxDoc || Boolean(businessInfo?.hasSarsTax) ? 'Matched in Vault / Profile' : 'Upload SARS Tax PIN',
+          notes: 'Active PIN required.',
+        },
       ];
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 relative min-w-0">
-      {showFormDigitizer && (
-        <FormDigitizer user={user} onClose={() => setShowFormDigitizer(false)} />
-      )}
-      {showPresentationDesigner && (
-        <PresentationDesigner user={user} onClose={() => setShowPresentationDesigner(false)} onUpgrade={onUpgrade} />
-      )}
-      {showProposalStudio && (
-        <ProposalStudio user={user} onClose={() => setShowProposalStudio(false)} onUpgrade={onUpgrade} />
-      )}
-      {showBusinessPlanStudio && (
-        <BusinessPlanStudio
-          user={user}
-          onClose={() => {
-            setShowBusinessPlanStudio(false);
-            setBusinessPlanPrefill(undefined);
-          }}
-          prefill={businessPlanPrefill}
-          onUpgrade={onUpgrade}
-        />
-      )}
-      {showLogoGenerator && (
-        <AILogoGenerator user={user} onClose={() => setShowLogoGenerator(false)} />
-      )}
-      {showAdvertGenerator && (
-        <AdvertGenerator user={user} onClose={() => setShowAdvertGenerator(false)} initialPrompt={initialAdvertPrompt} />
-      )}
-      {showWhatsAppIngestion && (
-        <WhatsAppIngestion user={user} onClose={() => setShowWhatsAppIngestion(false)} />
-      )}
+      <Suspense fallback={<StudioModalFallback />}>
+        {showFormDigitizer && (
+          <FormDigitizer user={user} onClose={() => setShowFormDigitizer(false)} />
+        )}
+        {showPresentationDesigner && (
+          <PresentationDesigner user={user} onClose={() => setShowPresentationDesigner(false)} onUpgrade={onUpgrade} />
+        )}
+        {showProposalStudio && (
+          <ProposalStudio user={user} onClose={() => setShowProposalStudio(false)} onUpgrade={onUpgrade} />
+        )}
+        {showBusinessPlanStudio && (
+          <BusinessPlanStudio
+            user={user}
+            onClose={() => {
+              setShowBusinessPlanStudio(false);
+              setBusinessPlanPrefill(undefined);
+            }}
+            prefill={businessPlanPrefill}
+            onUpgrade={onUpgrade}
+          />
+        )}
+        {showLogoGenerator && (
+          <AILogoGenerator user={user} onClose={() => setShowLogoGenerator(false)} />
+        )}
+        {showAdvertGenerator && (
+          <AdvertGenerator user={user} onClose={() => setShowAdvertGenerator(false)} initialPrompt={initialAdvertPrompt} />
+        )}
+        {showWhatsAppIngestion && (
+          <WhatsAppIngestion user={user} onClose={() => setShowWhatsAppIngestion(false)} />
+        )}
+      </Suspense>
 
       {isOffline && (
         <div className="mb-8 p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-between animate-in slide-in-from-top duration-500">
@@ -556,7 +683,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
              <WifiOff size={20} />
              <span className="text-sm font-bold uppercase tracking-wider">You are currently offline</span>
            </div>
-           <p className="text-[10px] text-amber-400/60 font-black">LOCAL-FIRST MODE ACTIVE</p>
+           <p className="text-xs text-amber-400/60 font-black">LOCAL-FIRST MODE ACTIVE</p>
         </div>
       )}
 
@@ -601,7 +728,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 <div className="mt-2 pt-6 border-t border-white/5 relative z-10 w-full min-w-0">
                   <div className="flex justify-between items-end mb-3 gap-2 flex-wrap sm:flex-nowrap">
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-500 uppercase tracking-widest font-bold mb-1">Founder Level</p>
+                      <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mb-1">Founder Level</p>
                       <div className="flex items-center gap-2">
                         <span className="text-2xl shrink-0">{level.icon}</span>
                         <h3 className="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-blue-400 truncate">
@@ -616,9 +743,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                             <XPCoin key={i} index={i} styleClass={level.coinStyle} />
                           ))}
                         </div>
-                        <p className="text-sm font-bold whitespace-nowrap">{points} <span className="text-gray-500 font-normal">XP</span></p>
+                        <p className="text-sm font-bold whitespace-nowrap">{points} <span className="text-gray-400 font-normal">XP</span></p>
                       </div>
-                      <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest whitespace-nowrap">{level.max - points} XP to next rank</p>
+                      <p className="text-xs text-gray-400 font-bold uppercase tracking-widest whitespace-nowrap">{level.max - points} XP to next rank</p>
                     </div>
                   </div>
                   <div className="h-2 w-full bg-gray-800 rounded-full overflow-hidden">
@@ -645,34 +772,38 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 <div className="grid grid-cols-2 gap-3 md:gap-4 w-full min-w-0">
                   <button onClick={onCompleteProfile} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-purple-600/10 border-t-4 md:border-t-0 border-purple-500 md:border-l-4 md:border-l-purple-500 transition-all group min-w-0">
                     <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform shrink-0"><Plus size={20} className="md:w-6 md:h-6" /></div>
-                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate">Complete Profile</h4><p className="text-[10px] md:text-xs text-purple-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Unlock Auto-Fill</p></div>
+                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate">Complete Profile</h4><p className="text-xs md:text-xs text-purple-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Unlock Auto-Fill</p></div>
                   </button>
                   <button onClick={() => onBrowseFunding()} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-emerald-600/10 border-t-4 md:border-t-0 border-emerald-500 md:border-l-4 md:border-l-emerald-500 transition-all group min-w-0">
                     <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform shrink-0"><Search size={20} className="md:w-6 md:h-6" /></div>
-                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate">Browse Funding</h4><p className="text-[10px] md:text-xs text-emerald-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Find perfect match</p></div>
+                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate">Browse Funding</h4><p className="text-xs md:text-xs text-emerald-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Find perfect match</p></div>
                   </button>
                 </div>
 
                 {/* Funding Analytics & Application Stage Funnel (Recharts) */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full min-w-0">
-                  <FundingAnalyticsSection
-                    user={user}
-                    applications={applications}
-                    opportunities={allOpportunities}
-                    onBrowseFunding={() => onBrowseFunding()}
-                    onOpenNeedsTracker={() => {
-                      if (onNavigateToSection) onNavigateToSection('needs');
-                      else setActiveTab('needs');
-                    }}
-                  />
-                  <ApplicationFunnelChart
-                    applications={applications}
-                    onBrowseFunding={() => onBrowseFunding()}
-                    onNavigateToApplications={() => {
-                      if (onNavigateToSection) onNavigateToSection('applications');
-                      else setActiveTab('applications');
-                    }}
-                  />
+                  <Suspense fallback={<ChartSkeletonFallback />}>
+                    <FundingAnalyticsSection
+                      user={user}
+                      applications={applications}
+                      opportunities={allOpportunities}
+                      onBrowseFunding={() => onBrowseFunding()}
+                      onOpenNeedsTracker={() => {
+                        if (onNavigateToSection) onNavigateToSection('needs');
+                        else setActiveTab('needs');
+                      }}
+                    />
+                  </Suspense>
+                  <Suspense fallback={<ChartSkeletonFallback />}>
+                    <ApplicationFunnelChart
+                      applications={applications}
+                      onBrowseFunding={() => onBrowseFunding()}
+                      onNavigateToApplications={() => {
+                        if (onNavigateToSection) onNavigateToSection('applications');
+                        else setActiveTab('applications');
+                      }}
+                    />
+                  </Suspense>
                 </div>
 
                 {/* Funding Countdown & Cutoff Deadlines */}
@@ -694,7 +825,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   user={user}
                   businessInfo={{
                     ...businessInfo,
-                    name: businessInfo?.name || user?.businessName
+                    name: typeof businessInfo?.name === 'string' && businessInfo.name ? businessInfo.name : user?.businessName
                   }}
                   onExploreIndustry={(_industry) => onBrowseFunding()}
                 />
@@ -706,11 +837,27 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <h3 className="text-lg font-bold">Recent Applications</h3>
                     <button onClick={() => onNavigateToSection ? onNavigateToSection('applications') : setActiveTab('applications')} className="text-xs font-bold text-purple-400 hover:text-purple-300 uppercase tracking-wider">View All</button>
                   </div>
-                  {applications.length > 0 ? (
+                  {applicationsLoading ? (
+                    <div className="space-y-3" aria-busy="true" aria-label="Loading recent applications">
+                      {[0, 1, 2].map((skeletonIdx) => (
+                        <div key={skeletonIdx} className="glass-panel p-4 sm:p-5 rounded-2xl flex items-center justify-between gap-3 animate-pulse">
+                          <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/10 shrink-0" />
+                            <div className="space-y-2 flex-1 min-w-0">
+                              <div className="h-4 w-48 max-w-full bg-white/10 rounded" />
+                              <div className="h-3 w-32 bg-white/5 rounded" />
+                            </div>
+                          </div>
+                          <div className="h-6 w-20 bg-white/10 rounded-full shrink-0" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : applications.length > 0 ? (
                     applications.slice(0, 3).map(app => (
-                      <div 
+                      <button
+                        type="button"
                         key={app.id} 
-                        className={`glass-panel p-4 sm:p-5 rounded-2xl flex items-center justify-between group hover:border-white/20 transition-all cursor-pointer w-full min-w-0 gap-3`}
+                        className="glass-panel p-4 sm:p-5 rounded-2xl flex items-center justify-between group hover:border-white/20 transition-all cursor-pointer w-full min-w-0 gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                         onClick={() => {
                           if (app.status === ApplicationStatus.DRAFT) {
                             onBrowseFunding(app.opportunityId || app.id, true, {
@@ -729,20 +876,20 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                           </div>
                           <div className="min-w-0 flex-1">
                             <h4 className="font-bold group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
-                            <p className="text-xs text-gray-500 truncate">
+                            <p className="text-xs text-gray-400 truncate">
                               {app.provider} · {app.date}
                               {app.portalReference ? ` · Ref: ${app.portalReference}` : ''}
                             </p>
                           </div>
                         </div>
-                        <div className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-black border uppercase tracking-wider shrink-0 ${getStatusStyle(app.status)}`}>
+                        <div className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full text-xs font-black border uppercase tracking-wider shrink-0 ${getStatusStyle(app.status)}`}>
                           {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : (app.status || '').replace('_', ' ')}
                         </div>
-                      </div>
+                      </button>
                     ))
                   ) : (
                     <div className="glass-panel p-16 rounded-3xl text-center opacity-50">
-                      <p className="text-gray-500 font-bold">No applications yet. Start exploring funding options.</p>
+                      <p className="text-gray-400 font-bold">No applications yet. Start exploring funding options.</p>
                     </div>
                   )}
                 </div>
@@ -763,40 +910,61 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                         <Trash2 size={14} /> Clear Slate
                       </button>
                     )}
-                    <div className="text-xs font-bold text-gray-500 uppercase tracking-widest bg-white/5 px-3 py-1 rounded-full">
+                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest bg-white/5 px-3 py-1 rounded-full">
                       {applications.length} Total
                     </div>
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-1 gap-4">
-                  {applications.length > 0 ? (
+                  {applicationsLoading ? (
+                    <div className="space-y-4" aria-busy="true" aria-label="Loading your applications">
+                      {[0, 1, 2].map((skeletonIdx) => (
+                        <div key={skeletonIdx} className="glass-panel p-6 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4 animate-pulse">
+                          <div className="flex items-center gap-4 flex-1 min-w-0">
+                            <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-white/10 shrink-0" />
+                            <div className="space-y-2 flex-1 min-w-0">
+                              <div className="h-5 w-56 max-w-full bg-white/10 rounded" />
+                              <div className="h-3 w-40 bg-white/5 rounded" />
+                            </div>
+                          </div>
+                          <div className="flex-1 max-w-md w-full space-y-2">
+                            <div className="h-3 w-32 bg-white/10 rounded" />
+                            <div className="h-2 w-full bg-white/10 rounded-full" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : applications.length > 0 ? (
                     applications.map(app => {
                       const progress = getProgress(app.status);
                       const colorClass = getProgressBarColor(app.status);
                       
                       return (
-                        <div 
-                          key={app.id} 
-                          className={`glass-panel p-6 rounded-3xl group hover:border-white/20 transition-all relative overflow-hidden cursor-pointer`}
-                          onClick={() => {
-                            if (app.status === ApplicationStatus.DRAFT) {
-                              onBrowseFunding(app.opportunityId || app.id, true, {
-                                title: app.opportunityTitle || 'Unknown Opportunity',
-                                provider: app.provider || 'Unknown Provider',
-                                type: app.type || FundingType.GRANT
-                              });
-                            } else {
-                              setSelectedApplicationForTracker(app);
-                            }
-                          }}
+                        <div
+                          key={app.id}
+                          className="glass-panel p-6 rounded-3xl group hover:border-white/20 transition-all relative overflow-hidden w-full flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6"
                         >
                           {app.status === ApplicationStatus.REJECTED && (
                             <div className="absolute top-0 right-0 p-2 bg-red-500/20 rounded-bl-xl text-red-400 border-l border-b border-red-500/20">
                               <XCircle size={14} />
                             </div>
                           )}
-                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 min-w-0 w-full">
+                          <button
+                            type="button"
+                            className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 min-w-0 flex-1 text-left cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                            onClick={() => {
+                              if (app.status === ApplicationStatus.DRAFT) {
+                                onBrowseFunding(app.opportunityId || app.id, true, {
+                                  title: app.opportunityTitle || 'Unknown Opportunity',
+                                  provider: app.provider || 'Unknown Provider',
+                                  type: app.type || FundingType.GRANT
+                                });
+                              } else {
+                                setSelectedApplicationForTracker(app);
+                              }
+                            }}
+                          >
                             <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
                               <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-[#111] overflow-hidden flex items-center justify-center text-xl sm:text-2xl shadow-inner group-hover:scale-110 transition-transform border border-white/10 shrink-0">
                                 <ApplicationLogo app={app} />
@@ -804,7 +972,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                               <div className="min-w-0 flex-1">
                                 <h4 className="text-base sm:text-lg font-bold group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="text-xs text-gray-500 font-medium truncate">
+                                  <p className="text-xs text-gray-400 font-medium truncate">
                                     {app.provider} · Applied on {app.date}
                                     {app.portalReference ? ` · Ref: ${app.portalReference}` : ''}
                                   </p>
@@ -814,15 +982,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                                     const countdown = cutoffDate ? getCutoffCountdown(cutoffDate) : null;
                                     if (!countdown || countdown.passed) return null;
                                     return (
-                                      <span className={`inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                                      <span className={`inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                                         countdown.urgency === 'critical' 
                                           ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse' 
                                           : countdown.urgency === 'imminent'
                                             ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                                             : 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20'
                                       }`}>
-                                        <Clock size={10} />
-                                        {countdown.urgency === 'critical' && <Zap size={10} className="fill-rose-400 text-rose-400" />}
+                                        <Clock size={11} />
+                                        {countdown.urgency === 'critical' && <Zap size={11} className="fill-rose-400 text-rose-400" />}
                                         Cutoff: {countdown.days > 0 ? `${countdown.days}d ${countdown.hours}h` : `${countdown.hours}h ${countdown.minutes}m`}
                                       </span>
                                     );
@@ -833,9 +1001,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                             <div className="flex-1 max-w-md w-full">
                               <div className="flex justify-between items-end mb-2">
-                                <span className={`text-[10px] font-black uppercase tracking-widest ${app.status === ApplicationStatus.REJECTED ? 'text-red-400' : 'text-gray-500'}`}>
+                                <span className={`text-xs font-bold uppercase tracking-wider ${app.status === ApplicationStatus.REJECTED ? 'text-red-400' : 'text-gray-400'}`}>
                                   {app.status === ApplicationStatus.REJECTED ? 'Application Terminated' : 'Application Progress'}
-                                  <span className="ml-2 font-bold text-gray-400 normal-case">{progress}%</span>
+                                  <span className="ml-2 font-bold text-gray-300 normal-case">{progress}%</span>
                                 </span>
                                 <span className={`text-xs font-black px-2 py-0.5 rounded-md ${app.status === ApplicationStatus.REJECTED ? 'bg-red-500/10 text-red-400' : 'text-white'}`}>
                                   {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : (app.status || '').replace('_', ' ')}
@@ -848,33 +1016,202 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                                 ></div>
                               </div>
                             </div>
-                            
-                            <div className="flex items-center gap-3">
-                               {app.status === ApplicationStatus.REJECTED ? (
-                                 <div className="p-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20" title="Application Rejected">
-                                   <AlertCircle size={20} />
-                                 </div>
-                               ) : app.status === ApplicationStatus.APPROVED ? (
-                                 <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" title="Funding Approved!">
-                                   <Trophy size={20} />
-                                 </div>
-                               ) : null}
-                               <button className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all">
-                                 <ChevronRight size={20} />
-                               </button>
-                            </div>
+                          </button>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {app.status === ApplicationStatus.REJECTED ? (
+                              <div className="p-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20" title="Application Rejected">
+                                <AlertCircle size={20} />
+                              </div>
+                            ) : app.status === ApplicationStatus.APPROVED ? (
+                              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" title="Funding Approved!">
+                                <Trophy size={20} />
+                              </div>
+                            ) : null}
+                            <button
+                              type="button"
+                              data-dither="off"
+                              onClick={() => void deleteSingleApplication(app)}
+                              aria-label={`Delete ${app.opportunityTitle || 'application'}`}
+                              title="Delete application"
+                              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-white/5 hover:bg-red-500/15 text-gray-400 hover:text-red-400 border border-transparent hover:border-red-500/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                            >
+                              <Trash2 size={17} />
+                            </button>
+                            <button
+                              type="button"
+                              data-dither="off"
+                              aria-label={`Open ${app.opportunityTitle || 'application'}`}
+                              onClick={() => {
+                                if (app.status === ApplicationStatus.DRAFT) {
+                                  onBrowseFunding(app.opportunityId || app.id, true, {
+                                    title: app.opportunityTitle || 'Unknown Opportunity',
+                                    provider: app.provider || 'Unknown Provider',
+                                    type: app.type || FundingType.GRANT
+                                  });
+                                } else {
+                                  setSelectedApplicationForTracker(app);
+                                }
+                              }}
+                              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-white/5 group-hover:bg-white/10 text-gray-400 group-hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                            >
+                              <ChevronRight size={20} />
+                            </button>
                           </div>
                         </div>
                       );
                     })
                   ) : (
-                    <div className="glass-panel p-20 rounded-3xl text-center opacity-50 flex flex-col items-center gap-4">
-                      <FileText size={48} className="text-gray-600" />
-                      <p className="text-gray-500 font-bold">You haven't applied for any funding yet.</p>
-                      <button onClick={() => onBrowseFunding()} className="text-purple-400 hover:underline font-black uppercase text-xs tracking-widest">Browse Opportunities</button>
+                    <div className="glass-panel p-20 rounded-3xl text-center opacity-70 flex flex-col items-center gap-4">
+                      <FileText size={48} className="text-gray-400" />
+                      <p className="text-gray-400 font-bold">You haven&apos;t applied for any funding yet.</p>
+                      <button type="button" onClick={() => onBrowseFunding()} className="text-purple-400 hover:underline font-black uppercase text-xs tracking-widest">Browse Opportunities</button>
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'opportunities' && (
+              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-2xl font-black flex items-center gap-2">
+                      Matched Opportunities <Sparkles size={20} className="text-purple-400" />
+                    </h3>
+                    <p className="text-sm text-gray-400">
+                      Funding opportunities ranked against your South African organisation profile.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {hasProfile && (
+                      <button
+                        type="button"
+                        onClick={runAIMatching}
+                        disabled={isLoadingAI || isOffline}
+                        className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-gray-200 disabled:opacity-50 transition-colors flex items-center gap-2"
+                      >
+                        {isLoadingAI ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} className="text-purple-400" />}
+                        Refresh Matches
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onBrowseFunding()}
+                      className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-wider transition-colors flex items-center gap-1.5"
+                    >
+                      Full Explorer <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {!hasProfile && (
+                  <div className="glass-panel p-6 rounded-3xl border border-purple-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                      <h4 className="font-bold text-white mb-1">Personalize your funding matches</h4>
+                      <p className="text-xs text-gray-400">
+                        Complete your organisation profile to let StacFund AI score opportunities for your entity type, sector, and province.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onCompleteProfile}
+                      className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-wider shrink-0"
+                    >
+                      Complete Profile
+                    </button>
+                  </div>
+                )}
+
+                {isLoadingAI ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true" aria-label="Loading matched funding opportunities">
+                    {[0, 1, 2, 3].map((idx) => (
+                      <div key={idx} className="glass-panel p-6 rounded-3xl animate-pulse space-y-3">
+                        <div className="flex justify-between gap-3">
+                          <div className="h-5 w-44 bg-white/10 rounded" />
+                          <div className="h-5 w-16 bg-purple-500/20 rounded-full" />
+                        </div>
+                        <div className="h-3 w-32 bg-white/5 rounded" />
+                        <div className="h-10 w-full bg-white/5 rounded-xl" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (() => {
+                  const matchedCards = aiMatches.length > 0
+                    ? aiMatches
+                        .slice()
+                        .sort((a, b) => b.score - a.score)
+                        .map((m) => ({
+                          opp: allOpportunities.find((o) => o.opportunity_id === m.id),
+                          match: m,
+                        }))
+                        .filter((entry): entry is { opp: FundingOpportunityDb; match: AIMatch } => Boolean(entry.opp))
+                        .slice(0, 8)
+                    : allOpportunities
+                        .filter((o) => o.status !== 'CLOSED')
+                        .slice(0, 6)
+                        .map((opp) => ({ opp, match: null as AIMatch | null }));
+
+                  if (matchedCards.length === 0) {
+                    return (
+                      <div className="glass-panel p-14 rounded-3xl text-center flex flex-col items-center gap-3">
+                        <Search size={36} className="text-gray-400" />
+                        <p className="text-gray-400 font-bold">No open opportunities loaded yet.</p>
+                        <button
+                          type="button"
+                          onClick={() => onBrowseFunding()}
+                          className="text-purple-400 hover:underline font-black uppercase text-xs tracking-widest"
+                        >
+                          Open Funding Explorer
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {matchedCards.map(({ opp, match }) => (
+                        <button
+                          type="button"
+                          key={opp.opportunity_id}
+                          onClick={() => onBrowseFunding(opp.opportunity_id)}
+                          className="glass-panel p-5 sm:p-6 rounded-3xl border border-white/10 hover:border-purple-500/40 hover:bg-purple-500/5 transition-all text-left w-full flex flex-col justify-between gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                        >
+                          <div className="space-y-2 w-full min-w-0">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1">
+                                <h4 className="font-bold text-base text-white group-hover:text-purple-300 transition-colors truncate">
+                                  {opp.programme_name}
+                                </h4>
+                                <p className="text-xs text-gray-400 truncate">{opp.issuer_name}</p>
+                              </div>
+                              {match ? (
+                                <span className="px-2.5 py-1 rounded-full text-xs font-black bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                  {Math.round(match.score)}% Match
+                                </span>
+                              ) : (
+                                <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                                  {opp.funding_type}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed">
+                              {match?.matchReason || opp.eligibility_summary}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/5 w-full">
+                            <span className="text-gray-400 font-medium truncate">
+                              {opp.closing_date ? `Closes: ${opp.closing_date}` : opp.geo_scope || 'South Africa'}
+                            </span>
+                            <span className="text-purple-400 font-bold flex items-center gap-1 shrink-0 group-hover:translate-x-0.5 transition-transform">
+                              View Details <ChevronRight size={14} />
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -905,9 +1242,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* The Offline Form Filler Card */}
-                  <div 
+                  <button
+                    type="button"
                     onClick={() => handleToolClick('digitizer')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
                     <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-cyan-500/20 rounded-full blur-[50px] group-hover:bg-cyan-500/30 transition-all"></div>
                     <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center mb-6 shadow-lg shadow-cyan-500/10">
@@ -917,15 +1255,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                       Scan physical municipality, DSD, or funder forms with your camera. Our AI reads them and shows you exactly what to fill in based on your profile.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
                        <Smartphone size={14} /> Mobile Camera Ready
                     </div>
-                  </div>
+                  </button>
 
                   {/* AI Presentation Designer Card */}
-                  <div 
+                  <button
+                    type="button"
                     onClick={() => handleToolClick('presentation')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-amber-500/50 hover:bg-amber-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-amber-500/50 hover:bg-amber-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     {!hasPitchDeckAccess && (
                        <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px] z-10 flex items-center justify-center">
@@ -942,15 +1281,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                       Transform funding documents into illustrated slide decks with custom visuals and PPTX/PDF export for investor, CSI, and donor pitches.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
                        <Sparkles size={14} className="text-amber-400" /> Constellation Exclusive
                     </div>
-                  </div>
+                  </button>
 
                   {/* AI Business Plan Studio Card */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => handleToolClick('business_plan')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-indigo-500/50 hover:bg-indigo-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-indigo-500/50 hover:bg-indigo-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                   >
                     {!isPaid && (
                       <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
@@ -967,15 +1307,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                       Generate funder-ready South African business plans with built-in 3-year ZAR financials for SMMEs, development loans, and blended grants.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
                       <Sparkles size={14} className="text-indigo-400" /> Built-In Financials
                     </div>
-                  </div>
+                  </button>
 
                   {/* Proposal Studio Card */}
-                  <div 
+                  <button
+                    type="button"
                     onClick={() => handleToolClick('proposal')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     {!isPaid && (
                        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
@@ -992,15 +1333,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                       Write funder-specific grant, CSI, and NGO/NPO impact proposals with line-item budgets in minutes. Export clean Word drafts or Brand Kit PDFs.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
                        <ShieldCheck size={14} /> Built for NGOs &amp; Grant Bids
                     </div>
-                  </div>
+                  </button>
 
                   {/* AI Logo Generator Card */}
-                  <div 
+                  <button
+                    type="button"
                     onClick={() => handleToolClick('logo')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-pink-500/50 hover:bg-pink-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-pink-500/50 hover:bg-pink-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
                   >
                     {!isPaid && (
                        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
@@ -1017,15 +1359,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                       Generate professional, high-quality logos for your business or NGO instantly and save them directly to your Documents Vault.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
                        <Sparkles size={14} className="text-pink-400" /> Custom Branding
                     </div>
-                  </div>
+                  </button>
 
                   {/* AI Marketing & Ad Visuals Card */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => handleToolClick('advert')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-violet-500/50 hover:bg-violet-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-violet-500/50 hover:bg-violet-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   >
                     {!isPaid && (
                       <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
@@ -1042,16 +1385,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                       Create campaign-ready product posters and marketing visuals for social media, pitches, and customer outreach.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
                       <Sparkles size={14} className="text-violet-400" /> Campaign Creative
                     </div>
-                  </div>
+                  </button>
 
                   {/* Funding intake (admin only) */}
                   {isIntakeAdmin && (
-                  <div 
+                  <button
+                    type="button"
                     onClick={() => handleToolClick('whatsapp')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden"
+                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-emerald-500/20 rounded-full blur-[50px] group-hover:bg-emerald-500/30 transition-all"></div>
                     <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-6 shadow-lg shadow-emerald-500/10">
@@ -1061,10 +1405,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                       Upload a poster, PDF or pasted text. AI reads it, you check it, then it goes live in the directory.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
                        <CheckCircle size={14} className="text-emerald-400" /> Reviewed before publishing
                     </div>
-                  </div>
+                  </button>
                   )}
                 </div>
 
@@ -1096,11 +1440,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     <Clock size={16} className="text-rose-400" /> Cutoff Radar
                   </h3>
                   {criticalDeadlines.length > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center gap-1 animate-pulse">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center gap-1 animate-pulse">
                       <Zap size={9} className="fill-rose-400" /> {criticalDeadlines.length} Critical
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-white/5 text-gray-400">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-white/5 text-gray-400">
                       {deadlines.length} Active
                     </span>
                   )}
@@ -1109,11 +1453,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 {nextDeadline ? (
                   <div className="space-y-3">
                     <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-                      <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Next Cutoff</span>
+                      <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Next Cutoff</span>
                       <h4 className="text-xs font-bold text-white truncate mb-1.5">{nextDeadline.title}</h4>
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-purple-400 truncate max-w-[130px]">{nextDeadline.provider}</span>
-                        <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded-md ${
+                        <span className="text-xs font-bold text-purple-400 truncate max-w-[130px]">{nextDeadline.provider}</span>
+                        <span className={`text-xs font-mono font-black px-2 py-0.5 rounded-md ${
                           nextDeadline.urgency === 'critical' ? 'bg-rose-500/20 text-rose-400' : 'bg-white/10 text-white'
                         }`}>
                           {nextDeadline.days > 0 ? `${nextDeadline.days}d ${nextDeadline.hours}h` : `${nextDeadline.hours}h ${nextDeadline.minutes}m`}
@@ -1129,7 +1473,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     </button>
                   </div>
                 ) : (
-                  <p className="text-xs text-gray-500">No active cutoff windows right now.</p>
+                  <p className="text-xs text-gray-400">No active cutoff windows right now.</p>
                 )}
               </div>
             );
@@ -1216,7 +1560,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   </div>
                 </div>
                 <div className="space-y-3 w-full min-w-0">
-                  <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2"><Sparkles size={12} className="text-cyan-400 shrink-0" /> AI Coaching Tips</p>
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest flex items-center gap-2"><Sparkles size={12} className="text-cyan-400 shrink-0" /> AI Coaching Tips</p>
                   {(readiness.tips || []).map((tip, i) => (
                     <div key={i} className="flex gap-2 items-start text-xs text-gray-400 w-full min-w-0">
                       <div className="w-1 h-1 rounded-full bg-cyan-500 mt-1.5 shrink-0"></div>
@@ -1227,7 +1571,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
               </div>
             ) : (
               <div className="text-center py-6">
-                <p className="text-xs text-gray-500 mb-4">Complete your profile to generate your AI score.</p>
+                <p className="text-xs text-gray-400 mb-4">Complete your profile to generate your AI score.</p>
                 <button onClick={onCompleteProfile} className="text-xs font-bold text-cyan-400 hover:underline">Complete Profile</button>
               </div>
             )}
@@ -1245,14 +1589,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 return (
                   <div key={achievement.id} className={`p-3.5 sm:p-4 rounded-2xl border transition-all w-full min-w-0 ${isCompleted ? 'bg-amber-500/5 border-amber-500/20 shadow-inner' : 'bg-white/5 border-white/5 opacity-50'}`}>
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`p-2 rounded-lg shrink-0 ${isCompleted ? 'bg-amber-500/20 text-amber-500' : 'bg-gray-800 text-gray-500'}`}>
+                      <div className={`p-2 rounded-lg shrink-0 ${isCompleted ? 'bg-amber-500/20 text-amber-500' : 'bg-gray-800 text-gray-400'}`}>
                         {achievement.icon === 'trophy' ? <Trophy size={18} /> : 
                          achievement.icon === 'upload' ? <Upload size={18} /> :
                          achievement.icon === 'file-text' ? <FileText size={18} /> : <Star size={18} />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="text-sm font-bold truncate">{achievement.title}</h4>
-                        <p className="text-[10px] text-gray-500 truncate">{achievement.description}</p>
+                        <p className="text-xs text-gray-400 truncate">{achievement.description}</p>
                       </div>
                       {isCompleted && <CheckCircle size={14} className="text-amber-500 shrink-0 ml-auto" />}
                     </div>

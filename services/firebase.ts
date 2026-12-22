@@ -3,6 +3,7 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, initializeFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { showToast } from '../components/FeedbackProvider';
 
 // In browser environments inside iframes, using window.location.host as authDomain
 // combined with the /__/auth server proxy eliminates cross-origin iframe storage blocks
@@ -22,13 +23,26 @@ const app = getApps().length > 0 ? getApp() : initializeApp(clientConfig);
 
 const auth = getAuth(app);
 
-// In browser / iframe environments, forcing long polling prevents the
-// 10-second duplex WebChannel streaming timeout and offline fallback warnings
+// Force long-polling only inside embedded iframes (where duplex WebChannel streams can time out).
+// In top-level browsers and installed PWAs, let Firestore use fast default streaming with auto-detect fallback.
+const isEmbeddedIframe = (() => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+})();
+
 const db = (() => {
   try {
-    return initializeFirestore(app, {
-      experimentalForceLongPolling: true,
-    }, firebaseConfig.firestoreDatabaseId);
+    return initializeFirestore(
+      app,
+      isEmbeddedIframe
+        ? { experimentalForceLongPolling: true }
+        : { experimentalAutoDetectLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
   } catch {
     return getFirestore(app, firebaseConfig.firestoreDatabaseId);
   }
@@ -92,8 +106,55 @@ export interface FirestoreErrorInfo {
   }
 }
 
-export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  if (isFirebaseServiceUnavailable(error)) {
+let lastFirestoreErrorToastAt = 0;
+let lastFirestoreErrorMessage = '';
+
+function defaultFirestoreUserMessage(operationType: OperationType, unavailable: boolean): string {
+  if (unavailable) {
+    switch (operationType) {
+      case OperationType.CREATE:
+      case OperationType.UPDATE:
+      case OperationType.WRITE:
+        return "You're offline or the database is temporarily unreachable. Your changes could not be saved — check your connection and try again.";
+      case OperationType.DELETE:
+        return "You're offline or the database is temporarily unreachable. That item could not be deleted — please try again.";
+      default:
+        return "You're offline or the database is temporarily unreachable. Some live data may be out of date.";
+    }
+  }
+  switch (operationType) {
+    case OperationType.CREATE:
+    case OperationType.UPDATE:
+    case OperationType.WRITE:
+      return 'We could not save your changes. Please check your connection and try again.';
+    case OperationType.DELETE:
+      return 'We could not delete that item. Please try again.';
+    default:
+      return 'We had trouble loading your data. Please refresh or try again.';
+  }
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+  userContext?: string
+) {
+  const unavailable = isFirebaseServiceUnavailable(error);
+  const baseMessage = userContext
+    ? `${userContext} ${unavailable ? 'Check your internet connection and try again.' : 'Please try again.'}`
+    : defaultFirestoreUserMessage(operationType, unavailable);
+
+  const now = Date.now();
+  const isDuplicateBurst =
+    baseMessage === lastFirestoreErrorMessage && now - lastFirestoreErrorToastAt < 4000;
+  if (!isDuplicateBurst) {
+    lastFirestoreErrorToastAt = now;
+    lastFirestoreErrorMessage = baseMessage;
+    showToast(baseMessage, unavailable ? 'warning' : 'error');
+  }
+
+  if (unavailable) {
     console.warn(`[Firestore Local-First Fallback] (${operationType} ${path || ''}):`, error instanceof Error ? error.message : String(error));
     return;
   }
@@ -114,7 +175,7 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
     },
     operationType,
     path
-  }
+  };
   console.warn('Firestore Operation Warning: ', JSON.stringify(errInfo));
 }
 

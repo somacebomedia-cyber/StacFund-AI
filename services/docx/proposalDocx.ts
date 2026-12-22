@@ -209,7 +209,7 @@ function buildPlainTextProposalDocx(doc: ProposalDocument): Document {
     (s.paragraphs || []).forEach((p) => children.push(bodyParagraph(p)));
     (s.bullets || []).forEach((b) => children.push(bulletParagraph(b)));
     (s.stats || []).forEach((st) =>
-      children.push(bulletParagraph(`${st.label}: ${st.value}${st.note ? ` (${st.note})` : ''}`))
+      children.push(bulletParagraph(`${st.label}: ${st.value}`))
     );
     if (s.table?.columns?.length && s.table.rows?.length) {
       if (s.table.caption) children.push(bodyParagraph(s.table.caption));

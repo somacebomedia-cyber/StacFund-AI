@@ -1,6 +1,6 @@
 // components/PricingModal.tsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Check,
@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { User } from '../types';
 import { usePaystackPayment } from 'react-paystack';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../services/firebase';
 import { showToast } from './FeedbackProvider';
 import {
@@ -25,6 +25,7 @@ import {
   PRICING_PLANS,
   USERS_COLLECTION,
 } from '../utils/pricing';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface PricingModalProps {
   user: User | null;
@@ -151,7 +152,7 @@ const renderComparisonCell = (value: string | boolean, accent: 'slate' | 'purple
     return <Check size={16} className={`mx-auto ${iconColor}`} aria-label="Included" />;
   }
   if (value === false) {
-    return <Minus size={15} className="mx-auto text-slate-600" aria-label="Not included" />;
+    return <Minus size={15} className="mx-auto text-slate-400" aria-label="Not included" />;
   }
   const textColor =
     accent === 'amber'
@@ -165,51 +166,17 @@ const renderComparisonCell = (value: string | boolean, accent: 'slate' | 'purple
 const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, onRequireAuth }) => {
   const [selectedPlan, setSelectedPlan] = useState<PaidPlan | null>(null);
   const [billing, setBilling] = useState<BillingCycle>('yearly');
-  const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const currentPlan = normalizePlan(user?.subscriptionPlan);
   const currentCycle: BillingCycle = user?.billingCycle === 'yearly' ? 'yearly' : 'monthly';
 
-  useEffect(() => {
-    const fetchSpots = async () => {
-      try {
-        const statsSnap = await getDoc(doc(db, 'metadata', 'stats'));
-        if (statsSnap.exists()) {
-          const data = statsSnap.data() as { paidUsersCount?: number; totalUsers?: number };
-          const taken = typeof data.paidUsersCount === 'number'
-            ? data.paidUsersCount
-            : typeof data.totalUsers === 'number'
-              ? Math.min(data.totalUsers, 999)
-              : 0;
-          setSpotsLeft(Math.max(10, 1000 - taken));
-        } else {
-          setSpotsLeft(1000);
-        }
-      } catch {
-        setSpotsLeft(1000);
-      }
-    };
-    void fetchSpots();
-  }, []);
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isProcessing) {
-        onClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isProcessing, onClose]);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: isProcessing,
+  });
 
   const publicKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '';
   const initializePayment = usePaystackPayment({ publicKey });
@@ -350,15 +317,17 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="pricing-modal-title"
+      tabIndex={-1}
       onClick={(event) => {
         if (event.target === event.currentTarget && !isProcessing) {
           onClose();
         }
       }}
-      className="fixed inset-0 z-[200] flex items-stretch sm:items-center justify-center p-0 sm:p-5 bg-black/90 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[200] flex items-stretch sm:items-center justify-center p-0 sm:p-5 bg-black/90 backdrop-blur-md animate-in fade-in duration-200 focus:outline-none"
     >
       <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-6xl bg-[#050510] rounded-none sm:rounded-3xl border-0 sm:border sm:border-white/10 shadow-2xl overflow-hidden flex flex-col">
         <button
@@ -377,10 +346,10 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
           <div className="text-center pt-14 sm:pt-8 pb-6 px-5 sm:px-14 border-b border-white/10 bg-gradient-to-b from-purple-950/35 to-transparent">
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400 tabular-nums mb-2.5 leading-relaxed">
               Early Adopter Pricing
-              <span className="text-slate-600 mx-2">·</span>
-              {spotsLeft !== null ? `${spotsLeft.toLocaleString('en-ZA')} spots left` : 'Checking availability'}
-              <span className="text-slate-600 mx-2">·</span>
-              Billed in ZAR via Paystack
+              <span className="text-slate-400 mx-2">·</span>
+              Introductory ZAR Launch Rates
+              <span className="text-slate-400 mx-2">·</span>
+              Billed securely via Paystack
             </p>
             <h2
               id="pricing-modal-title"
@@ -457,7 +426,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                 <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300">
                   <Rocket size={20} />
                 </div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Free Forever
                 </span>
               </div>
@@ -468,15 +437,15 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
               <div className="mb-6 pb-5 border-b border-white/10">
                 <div className="flex items-baseline gap-1.5 tabular-nums">
                   <span className="text-4xl font-black text-white">R0</span>
-                  <span className="text-xs font-semibold text-slate-500">/ forever</span>
+                  <span className="text-xs font-semibold text-slate-400">/ forever</span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1.5">No card required</p>
+                <p className="text-xs text-slate-400 mt-1.5">No card required</p>
               </div>
 
               <ul className="space-y-3 mb-7 flex-1">
                 {CADET_FEATURES.map((feat) => (
                   <li key={feat} className="flex items-start gap-2.5 text-sm text-slate-300 leading-snug">
-                    <Check size={16} className="text-slate-500 shrink-0 mt-0.5" />
+                    <Check size={16} className="text-slate-400 shrink-0 mt-0.5" />
                     <span>{feat}</span>
                   </li>
                 ))}
@@ -508,7 +477,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                 <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
                   <Zap size={20} />
                 </div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300">
+                <span className="text-xs font-bold uppercase tracking-wider text-purple-300">
                   Most Popular
                 </span>
               </div>
@@ -524,7 +493,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                   <span className="text-xs font-semibold text-slate-400">
                     /{billing === 'monthly' ? 'mo' : 'yr'}
                   </span>
-                  <span className="text-xs text-slate-500 line-through ml-auto">
+                  <span className="text-xs text-slate-400 line-through ml-auto">
                     {formatRand(billing === 'monthly' ? proPlan.monthlyRetailZar : proPlan.yearlyRetailZar)}
                   </span>
                 </div>
@@ -585,7 +554,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                 <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
                   <Crown size={20} />
                 </div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
                   Full Visual Suite
                 </span>
               </div>
@@ -601,7 +570,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
                   <span className="text-xs font-semibold text-slate-400">
                     /{billing === 'monthly' ? 'mo' : 'yr'}
                   </span>
-                  <span className="text-xs text-slate-500 line-through ml-auto">
+                  <span className="text-xs text-slate-400 line-through ml-auto">
                     {formatRand(billing === 'monthly' ? businessPlan.monthlyRetailZar : businessPlan.yearlyRetailZar)}
                   </span>
                 </div>
@@ -662,7 +631,7 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
-                  <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                  <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
                     <th className="py-3.5 px-4 font-bold">Capability</th>
                     <th className="py-3.5 px-4 font-bold text-center w-36">Cadet</th>
                     <th className="py-3.5 px-4 font-bold text-center text-purple-300 w-48">Orbital</th>

@@ -14,6 +14,7 @@ import {
   ChevronRight,
   ArrowUpRight
 } from 'lucide-react';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface QuickActionItem {
   id: string;
@@ -40,6 +41,11 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
   onTriggerTool,
   onAskAI,
 }) => {
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen,
+    onClose,
+  });
+
   if (!isOpen) return null;
 
   const quickActions: QuickActionItem[] = [
@@ -146,7 +152,14 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
       />
 
       {/* Slide-up sheet */}
-      <div className="relative w-full bg-[#0a0a1a] border-t border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col shadow-[0_-12px_40px_rgba(0,0,0,0.8)] z-10 animate-in slide-in-from-bottom duration-300">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-quick-action-title"
+        tabIndex={-1}
+        className="relative w-full bg-[#0a0a1a] border-t border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col shadow-[0_-12px_40px_rgba(0,0,0,0.8)] z-10 animate-in slide-in-from-bottom duration-300 focus:outline-none"
+      >
         {/* Grab Handle */}
         <div className="pt-3 pb-1 flex justify-center">
           <div className="w-12 h-1.5 bg-white/20 rounded-full" />
@@ -159,14 +172,15 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
               <Sparkles size={16} />
             </div>
             <div>
-              <h3 className="text-base font-black text-white tracking-tight">Create & Quick Actions</h3>
-              <p className="text-[11px] text-gray-400">Launch workflows with one tap</p>
+              <h3 id="mobile-quick-action-title" className="text-base font-black text-white tracking-tight">Create & Quick Actions</h3>
+              <p className="text-xs text-gray-400">Launch workflows with one tap</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close action sheet"
-            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             <X size={20} />
           </button>
@@ -191,7 +205,7 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
                       {item.title}
                     </span>
                     {item.badge && (
-                      <span className="text-[9px] font-black uppercase tracking-wider text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded-md border border-purple-500/30 shrink-0">
+                      <span className="text-xs font-black uppercase tracking-wider text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded-md border border-purple-500/30 shrink-0">
                         {item.badge}
                       </span>
                     )}
@@ -200,7 +214,7 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
                     {item.description}
                   </p>
                 </div>
-                <ChevronRight size={18} className="text-gray-500 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+                <ChevronRight size={18} className="text-gray-400 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
               </button>
             );
           })}

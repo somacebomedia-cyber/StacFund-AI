@@ -42,7 +42,7 @@ function serializePlanBlock(block: PlanBlock): string {
     }
     case 'stats':
       return (block.stats || [])
-        .map((st) => `${st.label}: ${st.value}${st.note ? ` (${st.note})` : ''}`)
+        .map((st) => `${st.label}: ${st.value}`)
         .join('\n');
     case 'table': {
       if (!block.table?.columns?.length) return '';
@@ -72,14 +72,18 @@ function serializePlanBlock(block: PlanBlock): string {
       return lines.join('\n');
     }
     case 'chart': {
-      if (!block.chart?.series?.length) return '';
+      if (!block.chart?.points?.length) return '';
       const lines: string[] = [];
       if (block.chart.title) lines.push(block.chart.title);
-      const cols = ['Period', ...block.chart.series.map((s) => s.name)];
-      const rows = (block.chart.labels || []).map((lbl, idx) => [
-        lbl,
-        ...block.chart!.series.map((s) => String(s.values[idx] ?? '')),
-      ]);
+      const hasSecond = Boolean(block.chart.points2?.length);
+      const cols = hasSecond
+        ? ['Period', block.chart.seriesLabel || 'Value', block.chart.seriesLabel2 || 'Comparison']
+        : ['Period', block.chart.seriesLabel || 'Value'];
+      const rows = block.chart.points.map((pt, idx) =>
+        hasSecond
+          ? [pt.label, String(pt.value), String(block.chart!.points2?.[idx]?.value ?? '')]
+          : [pt.label, String(pt.value)]
+      );
       lines.push(formatTextTable(cols, rows));
       return lines.join('\n');
     }
@@ -177,7 +181,7 @@ export function proposalToPlainText(doc: ProposalDocument): string {
     if (section.stats?.length) {
       out.push(
         section.stats
-          .map((st) => `${st.label}: ${st.value}${st.note ? ` (${st.note})` : ''}`)
+          .map((st) => `${st.label}: ${st.value}`)
           .join('\n')
       );
     }

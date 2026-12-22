@@ -17,7 +17,6 @@
  * Templates must leave those boxes alone (see FormTemplate.neverFilled).
  */
 
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import type { PDFFont, PDFPage } from 'pdf-lib';
 import { conditionHolds, stripTrailingCents } from './formModel';
 import type { AnswerMap, FormTemplate, ValueFormat } from './formModel';
@@ -121,8 +120,6 @@ export function wrapLines(font: PDFFont, text: string, size: number, width: numb
   return lines;
 }
 
-const INK = rgb(0, 0, 0);
-
 /** SVG path for a rounded rectangle whose top-left corner is the origin. */
 export function roundedRectPath(w: number, h: number, r: number): string {
   return `M ${r} 0 H ${w - r} A ${r} ${r} 0 0 1 ${w} ${r} V ${h - r} A ${r} ${r} 0 0 1 ${w - r} ${h} H ${r} A ${r} ${r} 0 0 1 0 ${h - r} V ${r} A ${r} ${r} 0 0 1 ${r} 0 Z`;
@@ -145,6 +142,9 @@ export async function fillFormPdf(
   formBytes: ArrayBuffer | Uint8Array,
   answers: AnswerMap
 ): Promise<FillResult> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const ink = rgb(0, 0, 0);
+
   // A password-protected or damaged PDF gets a plain-language error, not pdf-lib's.
   let pdf;
   try {
@@ -172,7 +172,7 @@ export async function fillFormPdf(
       if (!value) continue;
       const fitted = fitOneLine(font, value.replace(/\s+/g, ' '), op.maxWidth, op.size ?? 9.5, op.minSize ?? 6.5);
       if (fitted.cut) cutKeys.push(op.key);
-      page.drawText(fitted.text, { x: op.x, y: yFromTop(page, op.baseline), size: fitted.size, font, color: INK });
+      page.drawText(fitted.text, { x: op.x, y: yFromTop(page, op.baseline), size: fitted.size, font, color: ink });
     } else if (op.kind === 'wrap') {
       const value = sanitizeForFont(font, (data[op.key] ?? '').trim());
       if (!value) continue;
@@ -191,14 +191,14 @@ export async function fillFormPdf(
         lines[maxLines - 1] = `${lines[maxLines - 1].replace(/\s+\S*$/, '')}...`;
       }
       lines.forEach((line, i) => {
-        page.drawText(line, { x: op.x, y: yFromTop(page, op.top + size + i * lineHeight), size, font, color: INK });
+        page.drawText(line, { x: op.x, y: yFromTop(page, op.top + size + i * lineHeight), size, font, color: ink });
       });
     } else if (op.kind === 'tick') {
       if (!conditionHolds(op.when, data) || (data[op.key] ?? '') !== op.equals) continue;
       const { x0, top, x1, bottom } = op.rect;
       const pad = 1.4;
-      page.drawLine({ start: { x: x0 + pad, y: yFromTop(page, top + pad) }, end: { x: x1 - pad, y: yFromTop(page, bottom - pad) }, thickness: 1.3, color: INK });
-      page.drawLine({ start: { x: x0 + pad, y: yFromTop(page, bottom - pad) }, end: { x: x1 - pad, y: yFromTop(page, top + pad) }, thickness: 1.3, color: INK });
+      page.drawLine({ start: { x: x0 + pad, y: yFromTop(page, top + pad) }, end: { x: x1 - pad, y: yFromTop(page, bottom - pad) }, thickness: 1.3, color: ink });
+      page.drawLine({ start: { x: x0 + pad, y: yFromTop(page, bottom - pad) }, end: { x: x1 - pad, y: yFromTop(page, top + pad) }, thickness: 1.3, color: ink });
     } else if (op.kind === 'circle') {
       if ((data[op.key] ?? '') !== op.equals) continue;
       // A rounded outline around the printed label (it never crosses the text or the cell border).
@@ -210,7 +210,7 @@ export async function fillFormPdf(
       page.drawSvgPath(roundedRectPath(w, h, Math.min(7, h / 2)), {
         x: x0 - padX,
         y: yFromTop(page, top - padY),
-        borderColor: INK,
+        borderColor: ink,
         borderWidth: 1.2,
       });
     }

@@ -299,11 +299,11 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 z-10 border-b border-white/5 pb-5 w-full min-w-0">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wider uppercase bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Live South Africa Capital Grid
             </span>
-            <span className="text-xs text-gray-500">·</span>
+            <span className="text-xs text-gray-400">·</span>
             <span className="text-xs font-mono text-gray-400">RSA RADAR HUD</span>
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2 truncate">
@@ -321,7 +321,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               <Radio size={16} />
             </div>
             <div>
-              <p className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider text-gray-400">Active Capital</p>
+              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-gray-400">Active Capital</p>
               <p className="text-xs sm:text-sm font-black text-white font-mono tabular-nums">{filteredDots.length} Funds</p>
             </div>
           </div>
@@ -331,7 +331,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               <DollarSign size={16} />
             </div>
             <div>
-              <p className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider text-gray-400">Available Pool</p>
+              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-gray-400">Available Pool</p>
               <p className="text-xs sm:text-sm font-black text-emerald-400 font-mono tabular-nums">{totalCapitalPool}</p>
             </div>
           </div>
@@ -341,7 +341,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               <Compass size={16} />
             </div>
             <div>
-              <p className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider text-gray-400">Coverage</p>
+              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-gray-400">Coverage</p>
               <p className="text-xs sm:text-sm font-black text-cyan-300 font-mono">9/9 Provinces</p>
             </div>
           </div>
@@ -437,7 +437,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
       <div className="flex items-center gap-1.5 mb-4 z-10 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-white/10 w-full min-w-0 max-w-full">
         <button
           onClick={() => setSelectedProvinceId(null)}
-          className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all whitespace-nowrap uppercase tracking-wider shrink-0 ${
+          className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap uppercase tracking-wider shrink-0 ${
             selectedProvinceId === null
               ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
               : 'bg-white/5 text-gray-400 hover:text-white border border-transparent'
@@ -454,14 +454,14 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               onClick={() => setSelectedProvinceId(isSelected ? null : prov.id)}
               onMouseEnter={() => setHoveredProvinceId(prov.id)}
               onMouseLeave={() => setHoveredProvinceId(null)}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
                 isSelected
                   ? 'bg-purple-600 text-white shadow-[0_0_12px_rgba(168,85,247,0.5)]'
                   : 'bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 border border-white/5'
               }`}
             >
               <span>{prov.name}</span>
-              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-black/40 text-gray-400">
+              <span className="text-xs font-mono px-1 py-0.2 rounded bg-black/40 text-gray-400">
                 {stat?.count || 0}
               </span>
             </button>
@@ -481,14 +481,14 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] rounded-full border border-cyan-500/5 pointer-events-none" />
           
           {/* Crosshairs & Geographic Coordinates */}
-          <div className="absolute top-4 left-4 text-[9px] font-mono text-gray-500/70 tracking-widest">
+          <div className="absolute top-4 left-4 text-xs font-mono text-gray-500/70 tracking-widest">
             LAT -22°S → -35°S · LON 16°E → 33°E
           </div>
-          <div className="absolute bottom-4 left-4 text-[9px] font-mono text-gray-500/70 tracking-widest flex items-center gap-1.5">
+          <div className="absolute bottom-4 left-4 text-xs font-mono text-gray-500/70 tracking-widest flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400/80" />
             SOUTH ATLANTIC BASIN
           </div>
-          <div className="absolute bottom-4 right-4 text-[9px] font-mono text-gray-500/70 tracking-widest flex items-center gap-1.5">
+          <div className="absolute bottom-4 right-4 text-xs font-mono text-gray-500/70 tracking-widest flex items-center gap-1.5">
             AGULHAS CURRENT · INDIAN OCEAN
             <span className="w-1.5 h-1.5 rounded-full bg-purple-400/80" />
           </div>
@@ -588,7 +588,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               x="530"
               y="385"
               textAnchor="middle"
-              className="fill-gray-500/70 text-[8px] font-mono tracking-widest font-semibold"
+              className="fill-gray-500/70 text-xs font-mono tracking-widest font-semibold"
             >
               LESOTHO
             </text>
@@ -637,9 +637,9 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                       x={prov.labelX}
                       y={prov.labelY}
                       textAnchor="middle"
-                      className={`text-[9px] font-mono font-bold tracking-wider pointer-events-none transition-all duration-300 ${
+                      className={`text-xs font-mono font-bold tracking-wider pointer-events-none transition-all duration-300 ${
                         isSelected 
-                          ? 'fill-white text-[10px]' 
+                          ? 'fill-white text-xs' 
                           : isHovered 
                           ? 'fill-cyan-300' 
                           : 'fill-gray-400/70'
@@ -760,7 +760,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               <text
                 x="12"
                 y="18"
-                className="fill-white font-bold text-[10px]"
+                className="fill-white font-bold text-xs"
                 lengthAdjust="spacingAndGlyphs"
               >
                 {hoveredDot.opportunity.programme_name.length > 25
@@ -768,13 +768,13 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                   : hoveredDot.opportunity.programme_name}
               </text>
               {/* Issuer */}
-              <text x="12" y="32" className="fill-gray-400 text-[8px] font-medium">
+              <text x="12" y="32" className="fill-gray-400 text-xs font-medium">
                 {hoveredDot.opportunity.issuer_name.length > 32
                   ? hoveredDot.opportunity.issuer_name.slice(0, 32) + '...'
                   : hoveredDot.opportunity.issuer_name}
               </text>
               {/* Location Badge */}
-              <text x="12" y="47" className="fill-cyan-300 text-[8px] font-mono font-semibold">
+              <text x="12" y="47" className="fill-cyan-300 text-xs font-mono font-semibold">
                 📍 {hoveredDot.province} · {hoveredDot.cityName}
               </text>
               {/* Funding Type & Max Value */}
@@ -790,14 +790,14 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 x="44"
                 y="67"
                 textAnchor="middle"
-                className="fill-white font-black text-[8px] uppercase tracking-wider"
+                className="fill-white font-black text-xs uppercase tracking-wider"
               >
                 {hoveredDot.fundingType}
               </text>
               <text
                 x="88"
                 y="67"
-                className="fill-emerald-400 font-bold text-[9px] font-mono"
+                className="fill-emerald-400 font-bold text-xs font-mono"
               >
                 {hoveredDot.opportunity.amount_max 
                   ? `Up to ${formatZAR(hoveredDot.opportunity.amount_max)}` 
@@ -811,7 +811,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
         {activeProvince && (
           <div className="absolute top-4 right-4 z-20 bg-[#0d1424]/90 backdrop-blur-md border border-white/10 rounded-2xl p-3 shadow-xl max-w-[210px] animate-in fade-in duration-200">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-gray-400">
+              <span className="text-xs font-mono uppercase tracking-wider text-gray-400">
                 Province Focus
               </span>
               <span 
@@ -847,7 +847,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                   <DollarSign size={16} />
                 </div>
                 <div>
-                  <span className="text-[9px] font-mono uppercase tracking-widest text-cyan-400 font-bold">
+                  <span className="text-xs font-mono uppercase tracking-widest text-cyan-400 font-bold">
                     {selectedDot.province} · {selectedDot.cityName}
                   </span>
                   <h4 className="text-sm font-black text-white leading-tight">
@@ -869,11 +869,11 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
 
             <div className="grid grid-cols-2 gap-2 mb-3 text-xs bg-white/5 p-2.5 rounded-xl border border-white/5">
               <div>
-                <span className="text-[10px] text-gray-400 uppercase font-mono block">Funding Type</span>
+                <span className="text-xs text-gray-400 uppercase font-mono block">Funding Type</span>
                 <span className="font-bold text-white uppercase">{selectedDot.fundingType}</span>
               </div>
               <div>
-                <span className="text-[10px] text-gray-400 uppercase font-mono block">Max Allocation</span>
+                <span className="text-xs text-gray-400 uppercase font-mono block">Max Allocation</span>
                 <span className="font-bold text-emerald-400 font-mono">
                   {selectedDot.opportunity.amount_max 
                     ? formatZAR(selectedDot.opportunity.amount_max) 
@@ -887,7 +887,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 {selectedDot.opportunity.sector_tags.slice(0, 2).map((tag) => (
                   <span
                     key={tag}
-                    className="text-[10px] bg-white/5 border border-white/10 px-2 py-0.5 rounded-md text-gray-300 truncate"
+                    className="text-xs bg-white/5 border border-white/10 px-2 py-0.5 rounded-md text-gray-300 truncate"
                   >
                     {tag}
                   </span>
@@ -920,7 +920,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
       <div className="mt-4 pt-3 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs z-10 w-full min-w-0">
         {/* Color Legend */}
         <div className="flex items-center gap-3 sm:gap-4 flex-wrap text-gray-400 min-w-0">
-          <span className="text-[10px] uppercase font-mono tracking-wider text-gray-500 font-bold shrink-0">Legend:</span>
+          <span className="text-xs uppercase font-mono tracking-wider text-gray-400 font-bold shrink-0">Legend:</span>
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]" />
             <span className="text-gray-300 font-medium">Grants (Non-repayable)</span>
@@ -939,20 +939,20 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
           <button
             onClick={() => setShowProvinces(!showProvinces)}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium transition-all ${
+            className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
               showProvinces
                 ? 'bg-white/10 text-white'
-                : 'bg-white/5 text-gray-500 hover:text-gray-300'
+                : 'bg-white/5 text-gray-400 hover:text-gray-300'
             }`}
           >
             Provinces: {showProvinces ? 'ON' : 'OFF'}
           </button>
           <button
             onClick={() => setShowCities(!showCities)}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium transition-all ${
+            className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
               showCities
                 ? 'bg-white/10 text-white'
-                : 'bg-white/5 text-gray-500 hover:text-gray-300'
+                : 'bg-white/5 text-gray-400 hover:text-gray-300'
             }`}
           >
             Hubs: {showCities ? 'ON' : 'OFF'}
@@ -965,7 +965,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 setSelectedSector('All Sectors');
                 setSearchQuery('');
               }}
-              className="text-[11px] text-purple-400 hover:text-purple-300 font-semibold underline underline-offset-2 ml-1"
+              className="text-xs text-purple-400 hover:text-purple-300 font-semibold underline underline-offset-2 ml-1"
             >
               Reset Filters
             </button>

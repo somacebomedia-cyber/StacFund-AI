@@ -15,6 +15,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { User } from '../types';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface MobileMoreSheetProps {
   isOpen: boolean;
@@ -37,6 +38,11 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
   user,
   unreadCount = 0,
 }) => {
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen,
+    onClose,
+  });
+
   if (!isOpen) return null;
 
   const handleItemClick = (page: string) => {
@@ -54,7 +60,14 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
       />
 
       {/* Slide-up sheet */}
-      <div className="relative w-full bg-[#0a0a1a] border-t border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col shadow-[0_-12px_40px_rgba(0,0,0,0.8)] z-10 animate-in slide-in-from-bottom duration-300">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-more-sheet-title"
+        tabIndex={-1}
+        className="relative w-full bg-[#0a0a1a] border-t border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col shadow-[0_-12px_40px_rgba(0,0,0,0.8)] z-10 animate-in slide-in-from-bottom duration-300 focus:outline-none"
+      >
         {/* Grab Handle */}
         <div className="pt-3 pb-1 flex justify-center">
           <div className="w-12 h-1.5 bg-white/20 rounded-full" />
@@ -73,14 +86,15 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-black text-white truncate">{user?.businessName || 'My Business'}</h3>
-              <p className="text-[11px] text-gray-400 truncate">{user?.email || 'Logged In'}</p>
+              <h3 id="mobile-more-sheet-title" className="text-sm font-black text-white truncate">{user?.businessName || 'My Business'}</h3>
+              <p className="text-xs text-gray-400 truncate">{user?.email || 'Logged In'}</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             <X size={20} />
           </button>
@@ -100,7 +114,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     {user?.subscriptionPlan === 'business' ? 'Constellation' : user?.subscriptionPlan === 'pro' ? 'Orbital' : 'Cadet (Free)'}
                   </span>
                 </div>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-xs text-gray-400">
                   {user?.subscriptionPlan === 'free' ? 'Unlock unlimited grants & digitizer' : 'Active membership'}
                 </p>
               </div>
@@ -118,7 +132,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
 
           {/* Primary Hub Sections */}
           <div>
-            <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2 mb-2">
+            <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-2">
               Mission Control & Tools
             </div>
             <div className="space-y-1.5">
@@ -137,7 +151,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     <p className="text-xs text-gray-400">Track submitted & draft funding applications</p>
                   </div>
                 </div>
-                <ChevronRight size={18} className="text-gray-500 group-hover:text-white transition-colors" />
+                <ChevronRight size={18} className="text-gray-400 group-hover:text-white transition-colors" />
               </button>
 
               <button
@@ -155,7 +169,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     <p className="text-xs text-gray-400">FICA, CIPC, BEE, financial statements & tax clearance</p>
                   </div>
                 </div>
-                <ChevronRight size={18} className="text-gray-500 group-hover:text-white transition-colors" />
+                <ChevronRight size={18} className="text-gray-400 group-hover:text-white transition-colors" />
               </button>
 
               <button
@@ -173,14 +187,14 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     <p className="text-xs text-gray-400">Pitch designer, form digitizer, logo generator & proposal studio</p>
                   </div>
                 </div>
-                <ChevronRight size={18} className="text-gray-500 group-hover:text-white transition-colors" />
+                <ChevronRight size={18} className="text-gray-400 group-hover:text-white transition-colors" />
               </button>
             </div>
           </div>
 
           {/* Account & Notifications */}
           <div>
-            <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2 mb-2">
+            <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-2">
               Account & Settings
             </div>
             <div className="space-y-1.5">
@@ -199,7 +213,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     <p className="text-xs text-gray-400">Company info, sector, turnover & subscription</p>
                   </div>
                 </div>
-                <ChevronRight size={18} className="text-gray-500 group-hover:text-white transition-colors" />
+                <ChevronRight size={18} className="text-gray-400 group-hover:text-white transition-colors" />
               </button>
 
               <button
@@ -225,7 +239,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     </p>
                   </div>
                 </div>
-                <ChevronRight size={18} className="text-gray-500 group-hover:text-white transition-colors" />
+                <ChevronRight size={18} className="text-gray-400 group-hover:text-white transition-colors" />
               </button>
             </div>
           </div>

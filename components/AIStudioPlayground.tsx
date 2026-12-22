@@ -12,7 +12,7 @@ export default function AIStudioPlayground({ onGenerate, isLoading }: { onGenera
       <div className="absolute top-0 left-1/4 w-[300px] h-[300px] md:w-[500px] md:h-[500px] bg-purple-600/10 rounded-full blur-[100px] md:blur-[120px] pointer-events-none"></div>
       <div className="max-w-4xl mx-auto relative z-10 py-8 md:py-0">
         <div className="text-center mb-8 md:mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 md:px-4 md:py-1.5 bg-white/5 border border-white/10 rounded-full text-[10px] md:text-xs font-bold text-purple-300 uppercase tracking-widest mb-4 md:mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 md:px-4 md:py-1.5 bg-white/5 border border-white/10 rounded-full text-xs md:text-xs font-bold text-purple-300 uppercase tracking-widest mb-4 md:mb-6">
             <Sparkles size={12} /> AI Document Studio
           </div>
           <h1 className="text-3xl md:text-6xl font-black text-white mb-2 md:mb-4 tracking-tight px-4">What shall we build today?</h1>

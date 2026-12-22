@@ -389,11 +389,11 @@ Return a strict, valid JSON object matching this schema:
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/5 relative z-10">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-500/10 border border-purple-500/30 text-purple-300">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-purple-500/10 border border-purple-500/30 text-purple-300">
               <Sparkles size={11} className="text-purple-400" />
               Gemini 3.8 Market Intelligence
             </span>
-            <span className="text-[11px] font-mono text-gray-500 flex items-center gap-1">
+            <span className="text-xs font-mono text-gray-400 flex items-center gap-1">
               <Compass size={12} className="text-cyan-400" />
               South Africa Capital Radar
             </span>
@@ -430,7 +430,7 @@ Return a strict, valid JSON object matching this schema:
                 </option>
               ))}
             </select>
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 text-[10px]">
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 text-xs">
               ▼
             </div>
           </div>
@@ -451,7 +451,7 @@ Return a strict, valid JSON object matching this schema:
       {error && (
         <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs flex items-center gap-2.5 relative z-10 animate-in fade-in">
           <AlertCircle size={15} className="shrink-0 text-amber-400" />
-          <span className="flex-1 text-[11px] leading-relaxed">{error}</span>
+          <span className="flex-1 text-xs leading-relaxed">{error}</span>
         </div>
       )}
 
@@ -474,8 +474,8 @@ Return a strict, valid JSON object matching this schema:
             {/* Appetite Gauge */}
             <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-white/10 transition-colors">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Capital Appetite</span>
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${sentimentStyle.bg}`}>
+                <span className="text-xs uppercase font-bold tracking-wider text-gray-400">Capital Appetite</span>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${sentimentStyle.bg}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${sentimentStyle.dot} animate-pulse`} />
                   {sentimentStyle.label}
                 </span>
@@ -497,21 +497,21 @@ Return a strict, valid JSON object matching this schema:
             {/* Typical Grant Range */}
             <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-white/10 transition-colors">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Grant / Debt Tranche</span>
+                <span className="text-xs uppercase font-bold tracking-wider text-gray-400">Grant / Debt Tranche</span>
                 <DollarSign size={14} className="text-emerald-400" />
               </div>
               <div>
                 <p className="text-xl sm:text-2xl font-black text-emerald-400 font-mono">
                   {insightData.typicalGrantRange}
                 </p>
-                <p className="text-[10px] text-gray-400 mt-1 truncate">Average ticket size for {insightData.industry}</p>
+                <p className="text-xs text-gray-400 mt-1 truncate">Average ticket size for {insightData.industry}</p>
               </div>
             </div>
 
             {/* Regulatory Tailwind */}
             <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-white/10 transition-colors sm:col-span-1">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Policy / Tax Advantage</span>
+                <span className="text-xs uppercase font-bold tracking-wider text-gray-400">Policy / Tax Advantage</span>
                 <ShieldCheck size={14} className="text-cyan-400" />
               </div>
               <p className="text-xs text-gray-300 font-medium line-clamp-3 leading-relaxed">
@@ -539,11 +539,11 @@ Return a strict, valid JSON object matching this schema:
             {/* Priority Focus Badges */}
             {insightData.priorityFocusAreas && insightData.priorityFocusAreas.length > 0 && (
               <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-1.5 flex-wrap">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider mr-1">Hot Sub-Sectors:</span>
+                <span className="text-xs uppercase font-bold text-gray-400 tracking-wider mr-1">Hot Sub-Sectors:</span>
                 {insightData.priorityFocusAreas.map((focus, i) => (
                   <span
                     key={i}
-                    className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-semibold text-gray-300"
+                    className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-xs font-semibold text-gray-300"
                   >
                     {focus}
                   </span>
@@ -632,16 +632,16 @@ Return a strict, valid JSON object matching this schema:
                   >
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-cyan-400 font-mono">
+                        <span className="text-xs uppercase font-bold tracking-wider text-cyan-400 font-mono">
                           {funder.type}
                         </span>
-                        <Building2 size={12} className="text-gray-500 group-hover/item:text-cyan-400 transition-colors" />
+                        <Building2 size={12} className="text-gray-400 group-hover/item:text-cyan-400 transition-colors" />
                       </div>
                       <h5 className="font-bold text-xs sm:text-sm text-white mb-1.5 leading-snug">
                         {funder.name}
                       </h5>
                     </div>
-                    <p className="text-[11px] text-gray-400 leading-relaxed border-t border-white/5 pt-2 mt-2">
+                    <p className="text-xs text-gray-400 leading-relaxed border-t border-white/5 pt-2 mt-2">
                       {funder.focus}
                     </p>
                   </div>
@@ -679,7 +679,7 @@ Return a strict, valid JSON object matching this schema:
 
           {/* Footer Call to Action & Source Tag */}
           <div className="pt-3 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <span className="text-[10px] font-mono text-gray-500">
+            <span className="text-xs font-mono text-gray-400">
               Source: {insightData.lastFetched}
             </span>
 

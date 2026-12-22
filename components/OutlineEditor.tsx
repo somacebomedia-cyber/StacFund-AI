@@ -31,6 +31,7 @@ import {
 } from '../utils/outlineStrategies';
 import { regenerateSlide, handleGeminiError } from '../utils/outlineGenerator';
 import { showConfirm, showToast } from './FeedbackProvider';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface OutlineEditorProps {
   /** Draft outline from the AI (or seeded from a strategy). */
@@ -182,15 +183,28 @@ const OutlineEditor: React.FC<OutlineEditorProps> = ({
   );
 
   const canGenerate = slides.length >= 3 && slides.length <= 20;
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose: onBack,
+  });
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col bg-[#050510] animate-in fade-in duration-300">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="outline-editor-title"
+      tabIndex={-1}
+      className="fixed inset-0 z-[200] flex flex-col bg-[#050510] animate-in fade-in duration-300 focus:outline-none"
+    >
       {/* ─── Top Bar ─────────────────────────────────────────────────────── */}
       <div className="flex-shrink-0 border-b border-white/10 bg-[#0a0a1a] px-6 py-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
+            type="button"
             onClick={onBack}
-            className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all flex-shrink-0"
+            aria-label="Back to document selection"
+            className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             title="Back to document selection"
           >
             <ChevronUp size={18} className="rotate-90" />
@@ -198,12 +212,12 @@ const OutlineEditor: React.FC<OutlineEditorProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <ListChecks size={18} className="text-cyan-400 flex-shrink-0" />
-              <h2 className="text-lg font-black text-white truncate">Outline Editor</h2>
+              <h2 id="outline-editor-title" className="text-lg font-black text-white truncate">Outline Editor</h2>
               <span className="text-xs font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 rounded-full flex-shrink-0">
                 {slides.length} slides
               </span>
             </div>
-            <p className="text-xs text-gray-500 truncate">
+            <p className="text-xs text-gray-400 truncate">
               Source: <span className="text-gray-400">{documentName}</span>
               {selectedStrategy && <> · Strategy: <span className="text-cyan-400">{selectedStrategy.name}</span></>}
             </p>
@@ -246,16 +260,16 @@ const OutlineEditor: React.FC<OutlineEditorProps> = ({
               >
                 <div className="flex items-center justify-between mb-1">
                   <h4 className="text-sm font-black text-white">{s.name}</h4>
-                  <span className="text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded">{s.slides.length} slides</span>
+                  <span className="text-xs font-bold text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded">{s.slides.length} slides</span>
                 </div>
                 <p className="text-xs text-gray-400 mb-2 leading-snug">{s.description}</p>
-                <p className="text-[10px] text-gray-500 leading-tight">
+                <p className="text-xs text-gray-400 leading-tight">
                   <span className="font-bold text-gray-400">Best for:</span> {s.bestFor}
                 </p>
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-gray-500 mt-3">
+          <p className="text-xs text-gray-400 mt-3">
             <AlertTriangle size={11} className="inline mr-1" />
             Switching strategy will re-seed the outline. Your current edits will be lost.
           </p>
@@ -273,10 +287,9 @@ const OutlineEditor: React.FC<OutlineEditorProps> = ({
                 <div className="flex-1 min-w-0">
                   <h3 className="text-sm font-black text-white mb-1">{selectedStrategy.name}</h3>
                   <p className="text-xs text-gray-400 mb-2">{selectedStrategy.description}</p>
-                  <div className="flex flex-wrap gap-2 text-[10px] font-bold">
-                    <span className="text-gray-400 bg-white/5 px-2 py-1 rounded">Audience: <span className="text-white">{selectedStrategy.audience}</span></span>
-                    <span className="text-gray-400 bg-white/5 px-2 py-1 rounded">Tone: <span className="text-white">{selectedStrategy.tone}</span></span>
-                    <span className="text-gray-400 bg-white/5 px-2 py-1 rounded">Arc: <span className="text-white">{selectedStrategy.emotionArc}</span></span>
+                  <div className="flex flex-wrap gap-2 text-xs font-bold">
+                    <span className="text-gray-400 bg-white/5 px-2 py-1 rounded">Best for: <span className="text-white">{selectedStrategy.bestFor}</span></span>
+                    <span className="text-gray-400 bg-white/5 px-2 py-1 rounded">Template Slides: <span className="text-white">{selectedStrategy.slides.length}</span></span>
                   </div>
                 </div>
               </div>
@@ -305,7 +318,7 @@ const OutlineEditor: React.FC<OutlineEditorProps> = ({
           {/* Add slide button */}
           <button
             onClick={addSlide}
-            className="w-full p-4 rounded-2xl border-2 border-dashed border-white/15 hover:border-cyan-500/50 text-gray-500 hover:text-cyan-400 font-bold transition-all flex items-center justify-center gap-2"
+            className="w-full p-4 rounded-2xl border-2 border-dashed border-white/15 hover:border-cyan-500/50 text-gray-400 hover:text-cyan-400 font-bold transition-all flex items-center justify-center gap-2"
           >
             <Plus size={18} />
             Add Slide
@@ -323,7 +336,7 @@ const OutlineEditor: React.FC<OutlineEditorProps> = ({
 
       {/* ─── Bottom action bar ───────────────────────────────────────────── */}
       <div className="flex-shrink-0 border-t border-white/10 bg-[#0a0a1a] px-6 py-3 flex items-center justify-between">
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-400">
           Edit any slide title, bullets, layout, or copy formula. Click <RefreshCw size={11} className="inline mx-1" /> to AI-rewrite a single slide.
         </p>
         <div className="flex items-center gap-3">
@@ -383,7 +396,7 @@ const SlideCard: React.FC<SlideCardProps> = ({
           <button
             onClick={onMoveUp}
             disabled={index === 0}
-            className="p-1 rounded text-gray-500 hover:text-white hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed transition-all"
+            className="p-1 rounded text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed transition-all"
           >
             <ChevronUp size={14} />
           </button>
@@ -391,7 +404,7 @@ const SlideCard: React.FC<SlideCardProps> = ({
           <button
             onClick={onMoveDown}
             disabled={index === total - 1}
-            className="p-1 rounded text-gray-500 hover:text-white hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed transition-all"
+            className="p-1 rounded text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed transition-all"
           >
             <ChevronDown size={14} />
           </button>
@@ -403,20 +416,20 @@ const SlideCard: React.FC<SlideCardProps> = ({
           className="flex-1 min-w-0 text-left"
         >
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">{slide.role}</span>
-            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${EMOTION_COLORS[slide.emotion]}`}>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-400">{slide.role}</span>
+            <span className={`text-xs font-bold px-1.5 py-0.5 rounded border ${EMOTION_COLORS[slide.emotion]}`}>
               {slide.emotion}
             </span>
-            <span className="text-[10px] font-bold text-gray-500 bg-white/5 px-1.5 py-0.5 rounded">
+            <span className="text-xs font-bold text-gray-400 bg-white/5 px-1.5 py-0.5 rounded">
               {LAYOUTS[slide.layout].name}
             </span>
           </div>
           <h3 className="text-base font-bold text-white truncate">
-            {slide.title || <span className="text-gray-500 italic">Untitled slide</span>}
+            {slide.title || <span className="text-gray-400 italic">Untitled slide</span>}
           </h3>
-          {!isExpanded && slide.bullets.length > 0 && (
-            <p className="text-xs text-gray-500 truncate mt-0.5">
-              {slide.bullets.join(' · ')}
+          {!isExpanded && (slide.points || []).length > 0 && (
+            <p className="text-xs text-gray-400 truncate mt-0.5">
+              {(slide.points || []).join(' · ')}
             </p>
           )}
         </button>
@@ -424,22 +437,28 @@ const SlideCard: React.FC<SlideCardProps> = ({
         {/* Action buttons */}
         <div className="flex items-center gap-1 flex-shrink-0">
           <button
+            type="button"
             onClick={onRegenerate}
             disabled={isRegenerating}
+            aria-label={`Regenerate slide ${slide.title || 'slide'}`}
             className="p-2 rounded-lg text-gray-400 hover:text-cyan-400 hover:bg-cyan-500/10 disabled:opacity-50 transition-all"
             title="AI regenerate this slide"
           >
             {isRegenerating ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           </button>
           <button
+            type="button"
             onClick={onDuplicate}
+            aria-label={`Duplicate slide ${slide.title || 'slide'}`}
             className="p-2 rounded-lg text-gray-400 hover:text-violet-400 hover:bg-violet-500/10 transition-all"
             title="Duplicate slide"
           >
             <Plus size={14} className="rotate-45" />
           </button>
           <button
+            type="button"
             onClick={onRemove}
+            aria-label={`Remove slide ${slide.title || 'slide'}`}
             className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
             title="Remove slide"
           >
@@ -453,7 +472,7 @@ const SlideCard: React.FC<SlideCardProps> = ({
         <div className="px-4 pb-4 pt-2 border-t border-white/5 space-y-3 animate-in slide-in-from-top duration-200">
           {/* Title */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">Slide Title</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Slide Title</label>
             <input
               type="text"
               value={slide.title}
@@ -465,12 +484,12 @@ const SlideCard: React.FC<SlideCardProps> = ({
 
           {/* Bullets */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">
-              Bullet Points <span className="text-gray-600 normal-case font-normal">(one per line — what this slide will cover)</span>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">
+              Bullet Points <span className="text-gray-400 normal-case font-normal">(one per line — what this slide will cover)</span>
             </label>
             <textarea
-              value={slide.bullets.join('\n')}
-              onChange={e => onChange({ bullets: e.target.value.split('\n').filter(b => b.length > 0) })}
+              value={(slide.points || []).join('\n')}
+              onChange={e => onChange({ points: e.target.value.split('\n').filter(b => b.length > 0) })}
               rows={3}
               className="w-full bg-white/5 border border-white/10 focus:border-cyan-500/50 rounded-lg px-3 py-2 text-gray-200 text-sm outline-none transition-colors resize-y font-mono"
               placeholder={'Bullet one\nBullet two\nBullet three'}
@@ -480,7 +499,7 @@ const SlideCard: React.FC<SlideCardProps> = ({
           {/* Dropdowns: Layout / Formula / Emotion / Role */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">Layout</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Layout</label>
               <select
                 value={slide.layout}
                 onChange={e => onChange({ layout: e.target.value as SlideLayout })}
@@ -492,7 +511,7 @@ const SlideCard: React.FC<SlideCardProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">Copy Formula</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Copy Formula</label>
               <select
                 value={slide.copyFormula}
                 onChange={e => onChange({ copyFormula: e.target.value as CopyFormula })}
@@ -504,7 +523,7 @@ const SlideCard: React.FC<SlideCardProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">Emotion Goal</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Emotion Goal</label>
               <select
                 value={slide.emotion}
                 onChange={e => onChange({ emotion: e.target.value as Emotion })}
@@ -516,7 +535,7 @@ const SlideCard: React.FC<SlideCardProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">Role</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Role</label>
               <select
                 value={slide.role}
                 onChange={e => onChange({ role: e.target.value as SlideRole })}
@@ -530,14 +549,14 @@ const SlideCard: React.FC<SlideCardProps> = ({
           </div>
 
           {/* Selected formula hint */}
-          <p className="text-[10px] text-gray-500 italic">
+          <p className="text-xs text-gray-400 italic">
             <span className="font-bold text-gray-400">{COPY_FORMULAS[slide.copyFormula].name}:</span> {COPY_FORMULAS[slide.copyFormula].template}
           </p>
 
           {/* Visual prompt */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">
-              Visual Prompt <span className="text-gray-600 normal-case font-normal">(image/chart description for AI generation)</span>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">
+              Visual Prompt <span className="text-gray-400 normal-case font-normal">(image/chart description for AI generation)</span>
             </label>
             <input
               type="text"
@@ -550,8 +569,8 @@ const SlideCard: React.FC<SlideCardProps> = ({
 
           {/* Guidance */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">
-              Guidance <span className="text-gray-600 normal-case font-normal">(hint for AI when generating full content)</span>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">
+              Guidance <span className="text-gray-400 normal-case font-normal">(hint for AI when generating full content)</span>
             </label>
             <textarea
               value={slide.guidance}

@@ -24,6 +24,7 @@ import GlassFolder, {
   type FolderMenuItem,
   hashString,
 } from './ui/glass-folder-cards';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface InstitutionBadgeProps {
   opportunity: FundingOpportunityDb;
@@ -495,17 +496,15 @@ const FundingCard: React.FC<FundingCardProps> = ({
     };
   }, []);
 
-  useEffect(() => {
-    if (!showRoadmapModal && !showShareModal) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowRoadmapModal(false);
-        setShowShareModal(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [showRoadmapModal, showShareModal]);
+  const roadmapDialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: showRoadmapModal,
+    onClose: () => setShowRoadmapModal(false),
+  });
+
+  const shareDialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: showShareModal,
+    onClose: () => setShowShareModal(false),
+  });
 
   const handleCopyLink = useCallback(async () => {
     const link = `${window.location.origin}/?oppId=${opportunity.opportunity_id}`;
@@ -614,7 +613,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
       {
         name: primaryActionLabel,
         meta: isClosed ? 'CLOSED' : 'LAUNCH →',
-        art: folderArt,
+        art: folderArt === 'none' ? undefined : folderArt,
         disabled: isClosed,
       },
     ];
@@ -763,7 +762,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
           <>
             <InstitutionBadge opportunity={opportunity} />
             <span
-              className={`font-mono text-[10px] font-bold uppercase tracking-[0.09em] truncate ${getTypeAccentClass(opportunity.funding_type)}`}
+              className={`font-mono text-xs font-bold uppercase tracking-[0.09em] truncate ${getTypeAccentClass(opportunity.funding_type)}`}
             >
               {opportunity.funding_type}
             </span>
@@ -819,7 +818,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 ) : (
                   <span className={`font-semibold ${urgency.colorClass}`}>{urgency.shortLabel}</span>
                 )}
-                <span aria-hidden="true" className="text-slate-500">
+                <span aria-hidden="true" className="text-slate-400">
                   ·
                 </span>
                 <span className="truncate text-slate-400">
@@ -841,15 +840,17 @@ const FundingCard: React.FC<FundingCardProps> = ({
               onClick={() => setShowRoadmapModal(false)}
             />
             <div
+              ref={roadmapDialogRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-label={`${opportunity.programme_name} preparation roadmap`}
-              className="relative w-full sm:max-w-xl bg-[#0a0b1a] border border-white/12 rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[86vh] flex flex-col"
+              className="relative w-full sm:max-w-xl bg-[#0a0b1a] border border-white/12 rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[86vh] flex flex-col focus:outline-none"
             >
               <div className="w-10 h-1 bg-white/15 rounded-full mx-auto mb-4 sm:hidden" aria-hidden="true" />
               <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] uppercase tracking-widest text-violet-300 font-semibold">
+                  <p className="font-mono text-xs uppercase tracking-widest text-violet-300 font-semibold">
                     Preparation Roadmap · {opportunity.funding_type}
                   </p>
                   <h3 className="text-lg sm:text-xl font-black text-white mt-1 leading-snug">
@@ -878,7 +879,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
                         : 'bg-rose-500/10 border-rose-500/30 text-rose-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-black uppercase tracking-wider text-[11px] mb-2">
+                    <div className="flex items-center gap-2 font-black uppercase tracking-wider text-xs mb-2">
                       {eligibilityReport.eligible ? (
                         eligibilityReport.hasUnknowns ? (
                           <>
@@ -928,7 +929,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
 
                 {opportunity.preparation_checklist && opportunity.preparation_checklist.length > 0 && (
                   <div className="p-4 bg-white/[0.03] rounded-2xl border border-white/10">
-                    <h4 className="text-[11px] font-black uppercase tracking-[0.16em] text-violet-300 mb-3 flex items-center gap-2">
+                    <h4 className="text-xs font-black uppercase tracking-[0.16em] text-violet-300 mb-3 flex items-center gap-2">
                       <CheckCircle2 size={14} /> Preparation Checklist
                     </h4>
                     <ul className="space-y-2.5">
@@ -944,7 +945,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
 
                 {opportunity.common_rejection_reasons && opportunity.common_rejection_reasons.length > 0 && (
                   <div className="p-4 bg-rose-500/[0.06] rounded-2xl border border-rose-500/15">
-                    <h4 className="text-[11px] font-black uppercase tracking-[0.16em] text-rose-400 mb-3 flex items-center gap-2">
+                    <h4 className="text-xs font-black uppercase tracking-[0.16em] text-rose-400 mb-3 flex items-center gap-2">
                       <AlertTriangle size={14} /> Why Applications Fail
                     </h4>
                     <ul className="space-y-2.5">
@@ -959,7 +960,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 )}
 
                 <div>
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 mb-4 flex items-center gap-2">
+                  <h4 className="text-xs font-black uppercase tracking-[0.16em] text-slate-400 mb-4 flex items-center gap-2">
                     <Info size={14} className="text-violet-400" /> Standard Process
                   </h4>
                   <div className="relative space-y-5 ml-2">
@@ -1001,7 +1002,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
                   }}
                   className={`flex-1 min-h-[48px] font-black px-5 rounded-xl flex items-center justify-center gap-2 transition-all ${
                     isClosed
-                      ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                      ? 'bg-slate-800 text-slate-400 cursor-not-allowed'
                       : 'sf-dither-btn sf-dither-primary text-white active:scale-[0.98]'
                   }`}
                 >
@@ -1034,10 +1035,12 @@ const FundingCard: React.FC<FundingCardProps> = ({
               onClick={() => setShowShareModal(false)}
             />
             <div
+              ref={shareDialogRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-label="Share funding opportunity"
-              className="relative bg-[#0a0b1a] border border-white/12 rounded-3xl p-7 w-full max-w-sm shadow-2xl"
+              className="relative bg-[#0a0b1a] border border-white/12 rounded-3xl p-7 w-full max-w-sm shadow-2xl focus:outline-none"
             >
               <button
                 type="button"

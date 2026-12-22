@@ -224,15 +224,19 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
                   autoFocus
                 />
                 <button 
+                  type="button"
                   onClick={handleSaveGoal}
                   disabled={isSavingGoal}
+                  aria-label="Save funding goal"
                   className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
                   title="Save Goal"
                 >
                   <Check size={13} />
                 </button>
                 <button 
+                  type="button"
                   onClick={() => setIsEditingGoal(false)}
+                  aria-label="Cancel editing funding goal"
                   className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
                   title="Cancel"
                 >
@@ -258,41 +262,41 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
         {/* Big KPI Numbers Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 relative z-10">
           <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Target Goal</span>
+            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Target Goal</span>
             <p className="text-sm sm:text-base font-black font-mono text-white truncate">
               {formatZAR(targetGoal)}
             </p>
-            <span className="text-[10px] text-gray-500 block truncate">
+            <span className="text-xs text-gray-400 block truncate">
               {customGoal ? 'Custom set' : needsTotal > 0 ? 'From funding needs' : 'Benchmark'}
             </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Pipeline Value</span>
+            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Pipeline Value</span>
             <p className="text-sm sm:text-base font-black font-mono text-purple-400 truncate">
               {formatZAR(pipelineMetrics.activeAppliedTotal)}
             </p>
-            <span className="text-[10px] text-purple-400/80 font-bold block truncate">
+            <span className="text-xs text-purple-400/80 font-bold block truncate">
               {pipelineMetrics.progressPercent}% of target
             </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Secured / Won</span>
+            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Secured / Won</span>
             <p className="text-sm sm:text-base font-black font-mono text-emerald-400 truncate">
               {formatZAR(pipelineMetrics.approvedTotal)}
             </p>
-            <span className="text-[10px] text-emerald-400/80 font-bold block truncate">
+            <span className="text-xs text-emerald-400/80 font-bold block truncate">
               {pipelineMetrics.approvedPercent}% funded
             </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Remaining Deficit</span>
+            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Remaining Deficit</span>
             <p className="text-sm sm:text-base font-black font-mono text-amber-400 truncate">
               {formatZAR(pipelineMetrics.remainingDeficit)}
             </p>
-            <span className="text-[10px] text-amber-400/80 font-bold block truncate">
+            <span className="text-xs text-amber-400/80 font-bold block truncate">
               To raise
             </span>
           </div>
@@ -339,7 +343,7 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
           </div>
 
           {/* Custom Visual Legend */}
-          <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-white/5 text-[11px] font-bold">
+          <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-white/5 text-xs font-bold">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 shrink-0" />
               <span className="text-gray-300">Secured</span>
@@ -369,22 +373,22 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
             <span className="font-bold text-gray-400 flex items-center gap-1.5">
               <PieChart size={13} className="text-emerald-400" /> Pipeline by Instrument
             </span>
-            <span className="text-[11px] text-gray-500 font-mono">
+            <span className="text-xs text-gray-400 font-mono">
               {applications.length} applications total
             </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
             <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-              <span className="text-[9px] uppercase font-black text-emerald-400 block tracking-wider">Grants</span>
+              <span className="text-xs uppercase font-black text-emerald-400 block tracking-wider">Grants</span>
               <span className="text-xs font-mono font-bold text-white">{formatZAR(instrumentBreakdown.grants)}</span>
             </div>
             <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
-              <span className="text-[9px] uppercase font-black text-blue-400 block tracking-wider">Loans</span>
+              <span className="text-xs uppercase font-black text-blue-400 block tracking-wider">Loans</span>
               <span className="text-xs font-mono font-bold text-white">{formatZAR(instrumentBreakdown.loans)}</span>
             </div>
             <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
-              <span className="text-[9px] uppercase font-black text-purple-400 block tracking-wider">Equity</span>
+              <span className="text-xs uppercase font-black text-purple-400 block tracking-wider">Equity</span>
               <span className="text-xs font-mono font-bold text-white">{formatZAR(instrumentBreakdown.equity)}</span>
             </div>
           </div>
@@ -393,7 +397,7 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
 
       {/* Footer Navigation CTA */}
       <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-xs relative z-10">
-        <span className="text-gray-500">
+        <span className="text-gray-400">
           {pipelineMetrics.progressPercent < 100 
             ? `${formatZAR(pipelineMetrics.remainingDeficit)} needed to reach full target` 
             : 'Goal achieved in active pipeline!'}

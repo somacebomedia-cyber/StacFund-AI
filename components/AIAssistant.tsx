@@ -212,12 +212,23 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
     }
   }, [messages, user]);
 
-  // Support external trigger
+  // Support external trigger & Escape key close
   useEffect(() => {
     const handleOpenAssistant = () => setIsOpen(true);
     window.addEventListener('open_ai_assistant', handleOpenAssistant);
     return () => window.removeEventListener('open_ai_assistant', handleOpenAssistant);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   const scrollToBottom = () => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -403,7 +414,28 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
         ];
       }
 
-      const response = await sessionChat.sendMessage({ message: messagePayload });
+      const AI_TIMEOUT_MS = 35_000;
+      const withDeadline = <T,>(promise: Promise<T>, label: string): Promise<T> =>
+        new Promise<T>((resolve, reject) => {
+          const timer = window.setTimeout(() => {
+            reject(new Error(`AI_REQUEST_TIMEOUT:${label}`));
+          }, AI_TIMEOUT_MS);
+          promise.then(
+            (val) => {
+              window.clearTimeout(timer);
+              resolve(val);
+            },
+            (err) => {
+              window.clearTimeout(timer);
+              reject(err);
+            }
+          );
+        });
+
+      const response = await withDeadline(
+        sessionChat.sendMessage({ message: messagePayload }),
+        'initial_reply'
+      );
       
       // Handle Function Calls
       if (response.functionCalls && response.functionCalls.length > 0) {
@@ -578,7 +610,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
         }
 
         // Send tool results back to get final conversational response
-        const finalResponse = await sessionChat.sendMessage({ message: functionResponses as any });
+        const finalResponse = await withDeadline(
+          sessionChat.sendMessage({ message: functionResponses as any }),
+          'tool_followup'
+        );
         
         setMessages(prev => [...prev, { role: 'model', text: finalResponse.text || "Done!" }]);
       } else {
@@ -586,9 +621,19 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
       }
 
     } catch (error) {
-      
-      handleGeminiError(error);
-      setMessages(prev => [...prev, { role: 'model', text: "I'm sorry, I'm having trouble connecting right now. Please try again in a moment." }]);
+      const isTimeout = error instanceof Error && error.message.startsWith('AI_REQUEST_TIMEOUT');
+      if (isTimeout) {
+        setMessages(prev => [
+          ...prev,
+          {
+            role: 'model',
+            text: 'That request took too long to respond. Please check your connection and try sending your message again.',
+          },
+        ]);
+      } else {
+        handleGeminiError(error);
+        setMessages(prev => [...prev, { role: 'model', text: "I'm sorry, I'm having trouble connecting right now. Please try again in a moment." }]);
+      }
     } finally {
       setIsTyping(false);
       setIsActing(false);
@@ -600,6 +645,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
       <AnimatePresence>
         {isOpen && (
           <motion.div 
+            role="dialog"
+            aria-label="StacFund AI Assistant"
             initial={{ opacity: 0, scale: 0.9, y: 20, rotateX: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20, rotateX: 10 }}
@@ -626,27 +673,45 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                 </div>
                 <div>
                   <h3 className="font-black text-base tracking-tight flex items-center gap-2">
-                    StacFund AI <span className="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest border border-purple-500/30 font-mono">Agent v2.4</span>
+                    StacFund AI <span className="text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest border border-purple-500/30 font-mono">Agent v2.4</span>
                   </h3>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.15em]">
+                    <span className="text-xs text-gray-400 font-bold uppercase tracking-[0.15em]">
                       {isActing ? 'Synchronizing Data...' : isListening ? 'Processing Voice...' : 'Ready for Commands'}
                     </span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-1 relative z-10">
-                <button onClick={clearChat} title="Reset Protocol" className="p-2.5 hover:bg-white/10 rounded-xl text-gray-500 hover:text-white transition-all">
+                <button
+                  type="button"
+                  onClick={clearChat}
+                  title="Reset conversation"
+                  aria-label="Reset conversation"
+                  className="p-2.5 hover:bg-white/10 rounded-xl text-gray-400 hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                >
                   <RotateCcw size={18} />
                 </button>
-                <button onClick={() => setIsOpen(false)} className="p-2.5 hover:bg-white/10 rounded-xl text-gray-400 hover:text-white transition-all">
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  title="Minimize assistant"
+                  aria-label="Minimize StacFund AI assistant"
+                  className="p-2.5 hover:bg-white/10 rounded-xl text-gray-400 hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                >
                   <Minimize2 size={20} />
                 </button>
               </div>
             </div>
 
             {/* Chat Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-gradient-to-b from-transparent to-black/20">
+            <div
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions text"
+              aria-label="StacFund AI conversation"
+              className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-gradient-to-b from-transparent to-black/20"
+            >
               {messages.map((msg, i) => (
                 <motion.div 
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -674,8 +739,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                           ) : (
                             <FileText size={14} className="text-rose-400 shrink-0" />
                           )}
-                          <span className="font-bold truncate text-[11px] max-w-[160px]">{msg.attachment.name}</span>
-                          <span className="text-[10px] text-gray-400 font-mono ml-auto">
+                          <span className="font-bold truncate text-xs max-w-[160px]">{msg.attachment.name}</span>
+                          <span className="text-xs text-gray-400 font-mono ml-auto">
                             {(msg.attachment.size / 1024).toFixed(0)} KB
                           </span>
                         </div>
@@ -691,14 +756,18 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                 </motion.div>
               ))}
               {(isTyping || isActing) && (
-                <div className="flex justify-start">
+                <div className="flex justify-start" role="status" aria-live="polite">
                   <div className="bg-white/[0.03] border border-white/10 p-4 rounded-3xl rounded-tl-none flex items-center gap-3 backdrop-blur-md">
-                    <div className="flex gap-1">
+                    <div className="flex gap-1" aria-hidden="true">
                       <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity }} className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                       <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity, delay: 0.2 }} className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
                       <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity, delay: 0.4 }} className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                     </div>
-                    {isActing && <span className="text-[10px] font-black uppercase text-cyan-400 tracking-[0.2em] animate-pulse">Neural Task In-Progress</span>}
+                    {isActing ? (
+                      <span className="text-xs font-black uppercase text-cyan-400 tracking-[0.2em] animate-pulse">Neural Task In-Progress</span>
+                    ) : (
+                      <span className="sr-only">StacFund AI is typing a reply</span>
+                    )}
                   </div>
                 </div>
               )}
@@ -720,13 +789,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                     )}
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-white truncate max-w-[200px]">{attachment.name}</p>
-                      <p className="text-[10px] text-gray-400 font-mono">{(attachment.size / 1024).toFixed(0)} KB • Ready for AI review</p>
+                      <p className="text-xs text-gray-400 font-mono">{(attachment.size / 1024).toFixed(0)} KB • Ready for AI review</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setAttachment(null)}
-                    className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                    aria-label="Remove attachment"
+                    className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     title="Remove attachment"
                   >
                     <X size={15} />
@@ -748,7 +818,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                   whileTap={{ scale: 0.92 }}
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-xl shrink-0 ${
+                  aria-label="Attach image or PDF document"
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                     attachment 
                       ? 'bg-purple-600 text-white shadow-purple-600/30' 
                       : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
@@ -760,8 +831,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                 <motion.button 
                   whileHover={{ scale: 1.08 }}
                   whileTap={{ scale: 0.92 }}
+                  type="button"
                   onClick={toggleListening}
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-xl shrink-0 ${
+                  aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+                  aria-pressed={isListening}
+                  title={isListening ? 'Stop voice input' : 'Voice input'}
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                     isListening 
                       ? 'bg-red-500 text-white animate-pulse' 
                       : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
@@ -772,18 +847,21 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                 <form onSubmit={handleSendMessage} className="relative flex-1 group min-w-0">
                   <input 
                     type="text"
+                    aria-label="Message StacFund AI"
                     placeholder={attachment ? `Ask AI about ${attachment.name}...` : isActing ? "Performing task..." : isListening ? "Listening..." : "How can I assist your business today?"}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all placeholder:text-gray-600"
+                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all placeholder:text-gray-400"
                   />
                   <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center">
                     <motion.button 
                       whileHover={{ scale: 1.1, x: 2 }}
                       whileTap={{ scale: 0.9 }}
                       type="submit"
+                      aria-label="Send message"
+                      title="Send message"
                       disabled={(!input.trim() && !attachment) || isTyping || isActing}
-                      className="p-2 bg-gradient-to-tr from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-30 disabled:grayscale text-white rounded-xl transition-all shadow-lg"
+                      className="p-2 bg-gradient-to-tr from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-30 disabled:grayscale text-white rounded-xl transition-all shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
                     >
                       <Send size={16} />
                     </motion.button>
@@ -796,6 +874,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
       </AnimatePresence>
 
       <motion.button 
+        type="button"
+        aria-label={isOpen ? 'Close StacFund AI Assistant' : 'Open StacFund AI Assistant'}
+        aria-expanded={isOpen}
         initial={{ scale: 0, opacity: 0 }}
         animate={{ 
           scale: 1, 
@@ -809,7 +890,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
         whileHover={{ scale: 1.08, rotate: 3, y: -4 }}
         whileTap={{ scale: 0.94 }}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-16 h-16 rounded-[24px] flex items-center justify-center transition-all duration-500 pointer-events-auto relative overflow-visible ${
+        className={`w-16 h-16 rounded-[24px] flex items-center justify-center transition-all duration-500 pointer-events-auto relative overflow-visible focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050510] ${
           isOpen 
             ? 'bg-white text-black border border-white/40' 
             : 'bg-gradient-to-b from-purple-400 via-indigo-500 to-indigo-800 text-white'

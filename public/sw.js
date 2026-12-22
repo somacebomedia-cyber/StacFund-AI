@@ -1,31 +1,104 @@
-const CACHE_NAME = 'stacfund-v33-network-first';
+const CACHE_NAME =
+  new URL(self.location.href).searchParams.get('v') || 'stacfund-v34-network-first';
+const FONT_CACHE_NAME = `${CACHE_NAME}-fonts`;
+const OFFLINE_URL = '/offline.html';
+const MAX_CACHE_ENTRIES = 50;
+const MAX_CACHE_BYTES = 5 * 1024 * 1024; // 5 MB cap per cached response
+
+const PRECACHE_URLS = [OFFLINE_URL, '/icon-192.png'];
+
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length <= maxEntries) return;
+    const excess = keys.length - maxEntries;
+    for (let i = 0; i < excess; i += 1) {
+      if (keys[i].url.endsWith(OFFLINE_URL)) continue;
+      await cache.delete(keys[i]);
+    }
+  } catch {
+    // Ignore cache trim errors
+  }
+}
+
+function isCacheableSize(response) {
+  const contentLength = response.headers.get('content-length');
+  if (!contentLength) return true;
+  const bytes = Number(contentLength);
+  return Number.isNaN(bytes) || bytes <= MAX_CACHE_BYTES;
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME));
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .catch(() => {})
+  );
 });
 
 self.addEventListener('activate', (event) => {
+  const activeCaches = new Set([CACHE_NAME, FONT_CACHE_NAME]);
   event.waitUntil(
-    caches.keys().then((cacheNames) =>
-      Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
-          }
-        })
+    caches
+      .keys()
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames.map((cache) => {
+            if (!activeCaches.has(cache)) {
+              return caches.delete(cache);
+            }
+            return Promise.resolve();
+          })
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
   try {
-    const url = new URL(event.request.url);
+    const request = event.request;
+    if (request.method !== 'GET') return;
+
+    const url = new URL(request.url);
+
+    // Stale-while-revalidate caching for Google Fonts stylesheets and font binaries
     if (
-      event.request.method !== 'GET' ||
+      url.origin === 'https://fonts.googleapis.com' ||
+      url.origin === 'https://fonts.gstatic.com'
+    ) {
+      event.respondWith(
+        caches.open(FONT_CACHE_NAME).then(async (cache) => {
+          const cached = await cache.match(request);
+          const networkPromise = fetch(request)
+            .then((response) => {
+              if (response && (response.status === 200 || response.type === 'opaque')) {
+                cache.put(request, response.clone()).catch(() => {});
+              }
+              return response;
+            })
+            .catch(() => null);
+
+          if (cached) {
+            event.waitUntil(networkPromise);
+            return cached;
+          }
+          const networkResponse = await networkPromise;
+          return networkResponse || Response.error();
+        })
+      );
+      return;
+    }
+
+    // Same-origin only for app resources; skip API/auth/dev endpoints
+    if (
       url.origin !== self.location.origin ||
       url.pathname.startsWith('/api/') ||
+      url.pathname.startsWith('/v1/') ||
+      url.pathname.startsWith('/v1beta/') ||
       url.pathname.startsWith('/__/') ||
       url.pathname.startsWith('/@') ||
       url.pathname.startsWith('/node_modules/') ||
@@ -35,21 +108,50 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // Network-First with cache fallback so stale HTML/JS never blocks preview updates
+    // Navigation requests: Network-First -> cached request -> cached app shell -> /offline.html
+    if (request.mode === 'navigate') {
+      event.respondWith(
+        fetch(request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic' && isCacheableSize(response)) {
+              const clone = response.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(request, clone))
+                .then(() => trimCache(CACHE_NAME, MAX_CACHE_ENTRIES))
+                .catch(() => {});
+            }
+            return response;
+          })
+          .catch(async () => {
+            const cachedPage = await caches.match(request);
+            if (cachedPage) return cachedPage;
+            const cachedRoot = await caches.match('/');
+            if (cachedRoot) return cachedRoot;
+            const offlinePage = await caches.match(OFFLINE_URL);
+            return offlinePage || new Response('Offline', { status: 503, statusText: 'Offline' });
+          })
+      );
+      return;
+    }
+
+    // Same-origin static assets: Network-First with bounded cache fallback
     event.respondWith(
-      fetch(event.request)
+      fetch(request)
         .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
+          if (response && response.status === 200 && response.type === 'basic' && isCacheableSize(response)) {
             const responseClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseClone);
-            }).catch(() => {});
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(request, responseClone))
+              .then(() => trimCache(CACHE_NAME, MAX_CACHE_ENTRIES))
+              .catch(() => {});
           }
           return response;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(request))
     );
-  } catch (e) {
+  } catch {
     // Fallback to default browser fetch
   }
 });

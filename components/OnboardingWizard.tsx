@@ -19,7 +19,8 @@ import { doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/fires
 import { db } from '../services/firebase';
 import { saveDocumentContent } from '../services/documentStorage';
 import { showToast } from './FeedbackProvider';
-import astronautBackground from '../src/assets/images/astronaut_background_png_1779097044670.png';
+import { triggerCelebration } from '../utils/celebrate';
+import astronautBackground from '../src/assets/images/astronaut_background.webp';
 import {
   ENTITY_TYPE_OPTIONS,
   COMMERCIAL_INDUSTRIES,
@@ -243,6 +244,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
         { merge: true }
       );
 
+      void triggerCelebration('onboarding');
       onComplete(trimmedName);
     } catch (e) {
       console.error('[OnboardingWizard] Failed to save onboarding data:', e);
@@ -285,10 +287,10 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
         {step > 0 && step < TOTAL_STEPS && (
           <div className="px-8 pt-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-purple-400">
+              <span className="text-xs font-black uppercase tracking-widest text-purple-400">
                 Step {step} of {TOTAL_STEPS - 1}
               </span>
-              <span className="text-[10px] font-bold text-gray-500">
+              <span className="text-xs font-bold text-gray-400">
                 {step === 1 ? 'Organisation Basics' : step === 2 ? 'Compliance Pulse' : 'First Win'}
               </span>
             </div>
@@ -344,7 +346,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                       className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 text-center"
                     >
                       <item.icon size={24} className={`mx-auto mb-2 ${item.color}`} />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">{item.label}</span>
+                      <span className="text-xs font-black uppercase tracking-wider text-gray-400">{item.label}</span>
                     </motion.div>
                   ))}
                 </div>
@@ -375,23 +377,24 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
 
                 <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-2 custom-scrollbar">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
+                    <label htmlFor="onboarding-entity-type" className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
                       Organisation / Entity Type
                     </label>
                     <select
+                      id="onboarding-entity-type"
                       value={businessInfo.entityType}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, entityType: e.target.value })}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm"
                     >
                       <optgroup label="Businesses & SMMEs">
-                        {ENTITY_TYPE_OPTIONS.filter((opt) => !opt.isNonProfit).map((opt) => (
+                        {ENTITY_TYPE_OPTIONS.filter((opt) => opt.category !== 'nonprofit').map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
                       </optgroup>
                       <optgroup label="NGOs, NPOs & Community Organisations">
-                        {ENTITY_TYPE_OPTIONS.filter((opt) => opt.isNonProfit).map((opt) => (
+                        {ENTITY_TYPE_OPTIONS.filter((opt) => opt.category === 'nonprofit').map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
@@ -401,26 +404,28 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
+                    <label htmlFor="onboarding-business-name" className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
                       {isNonProfit ? 'Organisation Name' : 'Business Name'}
                     </label>
                     <input
+                      id="onboarding-business-name"
                       type="text"
                       value={businessInfo.name}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, name: e.target.value })}
                       placeholder={isNonProfit ? 'e.g., Ubuntu Youth Development NPO' : 'e.g., NeoTech Industries'}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
+                    <label htmlFor="onboarding-industry" className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">
                       {isNonProfit ? 'Impact Sector / Focus Area' : 'Industry'}
                     </label>
                     <select
+                      id="onboarding-industry"
                       value={businessInfo.industry}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, industry: e.target.value })}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm"
                     >
                       <option value="">{isNonProfit ? 'Select impact sector…' : 'Select industry…'}</option>
                       {isNonProfit ? (
@@ -462,24 +467,25 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 block">
+                    <span id="onboarding-stage-label" className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 block">
                       {isNonProfit ? 'Organisation Stage' : 'Business Stage'}
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    </span>
+                    <div role="group" aria-labelledby="onboarding-stage-label" className="grid grid-cols-2 gap-2">
                       {STAGES.map((s) => (
                         <button
                           type="button"
                           key={s.id}
+                          aria-pressed={businessInfo.stage === s.id}
                           onClick={() => setBusinessInfo({ ...businessInfo, stage: s.id })}
-                          className={`p-3 rounded-xl border text-left transition-all ${
+                          className={`p-3 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                             businessInfo.stage === s.id
                               ? 'bg-purple-600/20 border-purple-500/50'
                               : 'bg-white/[0.02] border-white/10 hover:border-white/20'
                           }`}
                         >
-                          <s.icon size={18} className={businessInfo.stage === s.id ? 'text-purple-400' : 'text-gray-500'} />
+                          <s.icon size={18} className={businessInfo.stage === s.id ? 'text-purple-400' : 'text-gray-400'} />
                           <div className="text-xs font-bold mt-1.5">{s.label}</div>
-                          <div className="text-[10px] text-gray-400 mt-0.5">{s.desc}</div>
+                          <div className="text-xs text-gray-400 mt-0.5">{s.desc}</div>
                         </button>
                       ))}
                     </div>
@@ -487,13 +493,14 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
+                      <label htmlFor="onboarding-employees" className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
                         <Users size={10} /> {isNonProfit ? 'Staff & Volunteers' : 'Team Size'}
                       </label>
                       <select
+                        id="onboarding-employees"
                         value={businessInfo.employees}
                         onChange={(e) => setBusinessInfo({ ...businessInfo, employees: e.target.value })}
-                        className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-3 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
+                        className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm"
                       >
                         <option value="">Select…</option>
                         {EMPLOYEE_BANDS.map((b) => (
@@ -504,13 +511,14 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
+                      <label htmlFor="onboarding-revenue" className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
                         <Banknote size={10} /> {isNonProfit ? 'Annual Operating Budget' : 'Revenue'}
                       </label>
                       <select
+                        id="onboarding-revenue"
                         value={businessInfo.revenue}
                         onChange={(e) => setBusinessInfo({ ...businessInfo, revenue: e.target.value })}
-                        className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-3 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
+                        className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm"
                       >
                         <option value="">Select…</option>
                         {REVENUE_BANDS.map((b) => (
@@ -523,13 +531,14 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block flex items-center gap-1">
+                    <label htmlFor="onboarding-province" className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
                       <MapPin size={10} /> Province
                     </label>
                     <select
+                      id="onboarding-province"
                       value={businessInfo.province}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, province: e.target.value })}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-purple-500/50 transition-all text-sm"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm"
                     >
                       <option value="">Select province…</option>
                       {PROVINCES.map((p) => (
@@ -581,9 +590,11 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                   {activeComplianceItems.map((item) => (
                     <label
                       key={item.key}
+                      htmlFor={`onboarding-compliance-${item.key}`}
                       className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition-all cursor-pointer"
                     >
                       <input
+                        id={`onboarding-compliance-${item.key}`}
                         type="checkbox"
                         checked={compliance[item.key]}
                         onChange={() => toggleCompliance(item.key)}
@@ -596,7 +607,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
 
                 <div className="bg-gradient-to-r from-purple-900/30 to-indigo-900/30 border border-purple-500/20 rounded-xl p-4 flex items-center justify-between mb-6">
                   <div>
-                    <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Estimated Readiness</div>
+                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Estimated Readiness</div>
                     <div className="text-xl font-black text-white tabular-nums">{readinessPct}%</div>
                   </div>
                   <div className="h-12 w-12 rounded-full border-4 border-white/5 relative flex items-center justify-center">
@@ -649,10 +660,15 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                 </p>
 
                 <div className="border-2 border-dashed border-white/10 rounded-2xl p-8 text-center bg-white/[0.01] hover:bg-white/[0.03] transition-colors relative">
+                  <label htmlFor="onboarding-file-upload" className="sr-only">
+                    Upload compliance document (PDF, JPG, or PNG, max 5MB)
+                  </label>
                   <input
+                    id="onboarding-file-upload"
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png"
                     onChange={handleFileChange}
+                    aria-describedby={uploadError ? 'onboarding-upload-error' : undefined}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
                   {!uploadedFile ? (
@@ -662,7 +678,11 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
                       </div>
                       <h3 className="text-lg font-bold mb-1">Tap to upload document</h3>
                       <p className="text-xs text-gray-400">PDF, JPG, or PNG (Max 5MB)</p>
-                      {uploadError && <p className="text-red-400 text-sm mt-2">{uploadError}</p>}
+                      {uploadError && (
+                        <p id="onboarding-upload-error" role="alert" aria-live="assertive" className="text-red-400 text-sm mt-2">
+                          {uploadError}
+                        </p>
+                      )}
                     </>
                   ) : (
                     <>

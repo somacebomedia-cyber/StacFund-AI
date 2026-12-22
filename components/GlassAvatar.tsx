@@ -134,7 +134,7 @@ const GlassAvatar: React.FC<GlassAvatarProps> = ({ initialLogoUrl, onUpdate, bus
         ) : (
           <div className="flex items-center gap-1.5">
             <Camera size={12} />
-            <span className="text-[9px] font-bold uppercase tracking-widest">Update</span>
+            <span className="text-xs font-bold uppercase tracking-widest">Update</span>
           </div>
         )}
       </div>

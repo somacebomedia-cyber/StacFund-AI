@@ -1,13 +1,25 @@
 // components/FeedbackProvider.tsx
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, AlertTriangle, Info, X, HelpCircle } from 'lucide-react';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 export type ToastTone = 'success' | 'error' | 'warning' | 'info';
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastOptions {
+  durationMs?: number;
+  action?: ToastAction;
+}
 
 interface ToastItem {
   id: number;
   message: string;
   tone: ToastTone;
+  action?: ToastAction;
 }
 
 interface ConfirmState {
@@ -30,7 +42,7 @@ interface PromptState {
   resolve: (value: string | null) => void;
 }
 
-type ToastListener = (message: string, tone: ToastTone) => void;
+type ToastListener = (message: string, tone: ToastTone, options?: ToastOptions) => void;
 type ConfirmListener = (req: ConfirmState) => void;
 type PromptListener = (req: PromptState) => void;
 
@@ -38,12 +50,24 @@ let toastListener: ToastListener | null = null;
 let confirmListener: ConfirmListener | null = null;
 let promptListener: PromptListener | null = null;
 
+const TONE_DURATION_MS: Record<ToastTone, number> = {
+  success: 3800,
+  info: 4500,
+  warning: 6000,
+  error: 7500,
+};
+
 /**
  * Show a non-blocking dark-glass toast notification anywhere in the app.
+ * Duration scales automatically by tone (longer for warnings/errors or toasts with an action).
  */
-export function showToast(message: string, tone: ToastTone = 'info'): void {
+export function showToast(
+  message: string,
+  tone: ToastTone = 'info',
+  options?: ToastOptions
+): void {
   if (toastListener) {
-    toastListener(message, tone);
+    toastListener(message, tone, options);
   } else {
     console.info(`[StacFund ${tone}]`, message);
   }
@@ -110,14 +134,36 @@ export const FeedbackHost: React.FC = () => {
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [promptState, setPromptState] = useState<PromptState | null>(null);
   const [promptValue, setPromptValue] = useState('');
+  const timersRef = useRef<Map<number, number>>(new Map());
 
-  const addToast = useCallback((message: string, tone: ToastTone) => {
-    const id = Date.now() + Math.floor(Math.random() * 1000);
-    setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 4500);
+  const dismissToast = useCallback((id: number) => {
+    const timer = timersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
+
+  const addToast = useCallback(
+    (message: string, tone: ToastTone, options?: ToastOptions) => {
+      const id = Date.now() + Math.floor(Math.random() * 1000);
+      const baseDuration = options?.durationMs ?? TONE_DURATION_MS[tone];
+      const duration = options?.action ? Math.max(baseDuration, 6500) : baseDuration;
+
+      setToasts((prev) => {
+        const next = [...prev.slice(-3), { id, message, tone, action: options?.action }];
+        return next;
+      });
+
+      const timer = window.setTimeout(() => {
+        timersRef.current.delete(id);
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, duration);
+      timersRef.current.set(id, timer);
+    },
+    []
+  );
 
   useEffect(() => {
     toastListener = addToast;
@@ -126,27 +172,42 @@ export const FeedbackHost: React.FC = () => {
       setPromptValue(req.defaultValue);
       setPromptState(req);
     };
+    const timers = timersRef.current;
     return () => {
       toastListener = null;
       confirmListener = null;
       promptListener = null;
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
     };
   }, [addToast]);
 
-  const handleConfirmClose = (accepted: boolean) => {
-    if (!confirmState) return;
-    const { resolve } = confirmState;
-    setConfirmState(null);
-    resolve(accepted);
-  };
+  const handleConfirmClose = useCallback((accepted: boolean) => {
+    setConfirmState((current) => {
+      if (!current) return null;
+      current.resolve(accepted);
+      return null;
+    });
+  }, []);
 
-  const handlePromptClose = (value: string | null) => {
-    if (!promptState) return;
-    const { resolve } = promptState;
-    setPromptState(null);
+  const handlePromptClose = useCallback((value: string | null) => {
+    setPromptState((current) => {
+      if (!current) return null;
+      current.resolve(value);
+      return null;
+    });
     setPromptValue('');
-    resolve(value);
-  };
+  }, []);
+
+  const confirmDialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: Boolean(confirmState),
+    onClose: () => handleConfirmClose(false),
+  });
+
+  const promptDialogRef = useDialogAccessibility<HTMLFormElement>({
+    isOpen: Boolean(promptState),
+    onClose: () => handlePromptClose(null),
+  });
 
   return (
     <>
@@ -182,16 +243,31 @@ export const FeedbackHost: React.FC = () => {
           return (
             <div
               key={t.id}
-              role="status"
+              role={t.tone === 'error' ? 'alert' : 'status'}
               className={`pointer-events-auto backdrop-blur-xl border px-4 py-3.5 rounded-2xl shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 ${styles}`}
             >
-              <Icon size={18} className={`${iconColor} shrink-0 mt-0.5`} />
-              <p className="text-xs sm:text-sm font-medium leading-snug flex-1">{t.message}</p>
+              <Icon size={18} className={`${iconColor} shrink-0 mt-0.5`} aria-hidden="true" />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs sm:text-sm font-medium leading-snug">{t.message}</p>
+                {t.action && (
+                  <button
+                    type="button"
+                    data-dither="off"
+                    onClick={() => {
+                      t.action?.onClick();
+                      dismissToast(t.id);
+                    }}
+                    className="mt-2 inline-flex items-center px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    {t.action.label}
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
+                onClick={() => dismissToast(t.id)}
                 aria-label="Dismiss notification"
-                className="text-white/50 hover:text-white transition-colors shrink-0"
+                className="text-white/60 hover:text-white transition-colors shrink-0 p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <X size={15} />
               </button>
@@ -207,7 +283,13 @@ export const FeedbackHost: React.FC = () => {
           onClick={() => handleConfirmClose(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-[#0b0b1c] border border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200"
+            ref={confirmDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="stacfund-confirm-title"
+            aria-describedby="stacfund-confirm-desc"
+            tabIndex={-1}
+            className="w-full max-w-md rounded-3xl bg-[#0b0b1c] border border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3 mb-4">
@@ -221,22 +303,22 @@ export const FeedbackHost: React.FC = () => {
                 {confirmState.destructive ? <AlertTriangle size={20} /> : <HelpCircle size={20} />}
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-black text-white">{confirmState.title}</h3>
-                <p className="text-sm text-gray-300 mt-1 leading-relaxed">{confirmState.message}</p>
+                <h3 id="stacfund-confirm-title" className="text-base font-black text-white">{confirmState.title}</h3>
+                <p id="stacfund-confirm-desc" className="text-sm text-gray-300 mt-1 leading-relaxed">{confirmState.message}</p>
               </div>
             </div>
             <div className="flex items-center justify-end gap-3 mt-6">
               <button
                 type="button"
                 onClick={() => handleConfirmClose(false)}
-                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors"
+                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
               >
                 {confirmState.cancelLabel}
               </button>
               <button
                 type="button"
                 onClick={() => handleConfirmClose(true)}
-                className={`px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-colors ${
+                className={`px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                   confirmState.destructive
                     ? 'bg-red-600 hover:bg-red-500 text-white'
                     : 'bg-purple-600 hover:bg-purple-500 text-white'
@@ -256,36 +338,43 @@ export const FeedbackHost: React.FC = () => {
           onClick={() => handlePromptClose(null)}
         >
           <form
-            className="w-full max-w-md rounded-3xl bg-[#0b0b1c] border border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200"
+            ref={promptDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stacfund-prompt-title"
+            aria-describedby={promptState.message ? 'stacfund-prompt-desc' : undefined}
+            tabIndex={-1}
+            className="w-full max-w-md rounded-3xl bg-[#0b0b1c] border border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               handlePromptClose(promptValue.trim() ? promptValue.trim() : null);
             }}
           >
-            <h3 className="text-base font-black text-white mb-1">{promptState.title}</h3>
+            <h3 id="stacfund-prompt-title" className="text-base font-black text-white mb-1">{promptState.title}</h3>
             {promptState.message && (
-              <p className="text-xs text-gray-400 mb-4 leading-relaxed">{promptState.message}</p>
+              <p id="stacfund-prompt-desc" className="text-xs text-gray-400 mb-4 leading-relaxed">{promptState.message}</p>
             )}
             <input
               type={promptState.inputType || 'text'}
+              aria-label={promptState.title}
               value={promptValue}
               onChange={(e) => setPromptValue(e.target.value)}
               placeholder={promptState.placeholder}
               autoFocus
-              className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
+              className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
             />
             <div className="flex items-center justify-end gap-3 mt-5">
               <button
                 type="button"
                 onClick={() => handlePromptClose(null)}
-                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors"
+                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
               >
                 {promptState.cancelLabel}
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs uppercase tracking-wider transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
               >
                 {promptState.confirmLabel}
               </button>

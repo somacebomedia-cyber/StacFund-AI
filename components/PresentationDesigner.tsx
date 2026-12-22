@@ -17,6 +17,8 @@ import { exportSlidesToPptx } from '../utils/exportPptx';
 import { canUsePitchDeck } from '../utils/pricing';
 import { listSavedPlans, getPlanDoc, listSavedProposals, getProposalDoc, type SavedDocSummary } from '../services/studioDocs';
 import { showPrompt, showToast } from './FeedbackProvider';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+import { ensureDocumentFontsLoaded } from '../utils/loadDocumentFonts';
 
 interface PresentationDesignerProps {
   user: User | null;
@@ -36,7 +38,7 @@ interface Slide {
   // AI-generated images. Required for legal compliance with stock photo licenses.
   imageAttribution?: ImageAttribution;
   // Which source produced this slide's image. Used to show a badge in the editor.
-  imageSource?: 'ai' | 'pexels' | 'pixabay';
+  imageSource?: 'ai' | 'stock' | 'pexels' | 'pixabay';
 }
 
 // ─── PITCH DECK THEME SYSTEM ─────────────────────────────────────────
@@ -162,14 +164,14 @@ const SlideRenderer = ({ slide, theme, index, total }: { slide: Slide, theme: ty
             {/* Attribution for stock photos (Pexels/Pixabay license requirement).
                 Hidden for AI-generated images (no attribution needed). */}
             {slide.imageAttribution && (
-              <span className="text-[10px] text-white/80 font-normal normal-case tracking-normal truncate max-w-[40%]">
+              <span className="text-xs text-white/80 font-normal normal-case tracking-normal truncate max-w-[40%]">
                 Photo: {slide.imageAttribution.photographer} / {slide.imageAttribution.source}
               </span>
             )}
             {/* Source badge — small label showing where the image came from.
                 Helps the user understand which mode produced the current slide. */}
             {slide.imageSource && slide.imageSource !== 'ai' && !slide.imageAttribution && (
-              <span className="text-[10px] text-white/80 font-normal normal-case tracking-normal">
+              <span className="text-xs text-white/80 font-normal normal-case tracking-normal">
                 [{slide.imageSource}]
               </span>
             )}
@@ -204,6 +206,15 @@ const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClo
   const videoAbortRef = useRef<AbortController | null>(null);
 
   const hasAccess = canUsePitchDeck(user?.subscriptionPlan);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: !!pdfExportProgress || !!videoProgress,
+  });
+
+  useEffect(() => {
+    void ensureDocumentFontsLoaded();
+  }, []);
 
   const handleBrandSync = async () => {
     const url = await showPrompt({
@@ -336,11 +347,12 @@ const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClo
       }
       const planText = loaded.plan.chapters
         .map((ch) => {
-          const body = ch.blocks
+          const blocks = (ch.subsections || []).flatMap((sub) => sub.blocks || []);
+          const body = blocks
             .map((b) => {
-              if (b.type === 'paragraph') return b.text;
-              if (b.type === 'bullets') return b.items.join('; ');
-              if (b.type === 'callout') return `${b.title}: ${b.body}`;
+              if (b.type === 'paragraph' && b.text) return b.text;
+              if (b.type === 'bullets' && b.items) return b.items.join('; ');
+              if (b.type === 'callout' && b.text) return `${b.title ? `${b.title}: ` : ''}${b.text}`;
               return '';
             })
             .filter(Boolean)
@@ -352,10 +364,11 @@ const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClo
 
       await startOutlineGeneration({
         id: summary.id,
+        userId: user.id,
         name: summary.title,
         category: 'Business Plan',
         uploadDate: new Date(summary.updatedAt).toLocaleDateString('en-ZA'),
-        size: `${summary.pagesEst} pages`,
+        size: planText.length,
         type: 'text/plain',
         content: planText,
       });
@@ -384,10 +397,11 @@ const PresentationDesigner: React.FC<PresentationDesignerProps> = ({ user, onClo
 
       await startOutlineGeneration({
         id: summary.id,
+        userId: user.id,
         name: summary.title,
         category: 'Proposal',
         uploadDate: new Date(summary.updatedAt).toLocaleDateString('en-ZA'),
-        size: `${summary.pagesEst} pages`,
+        size: proposalText.length,
         type: 'text/plain',
         content: proposalText,
       });
@@ -743,18 +757,26 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
   if (!hasAccess) {
     return (
       <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-        <div className="relative w-full max-w-lg bg-[#050510] rounded-3xl border border-amber-500/30 p-8 text-center shadow-2xl space-y-5">
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pitch-deck-upgrade-title"
+          tabIndex={-1}
+          className="relative w-full max-w-lg bg-[#050510] rounded-3xl border border-amber-500/30 p-8 text-center shadow-2xl space-y-5 focus:outline-none"
+        >
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="absolute top-5 right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"
+            aria-label="Close Pitch Deck upgrade prompt"
+            className="absolute top-5 right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <X size={20} />
           </button>
           <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
             <Lock size={28} />
           </div>
-          <h2 className="text-2xl font-black text-white">Constellation Feature</h2>
+          <h2 id="pitch-deck-upgrade-title" className="text-2xl font-black text-white">Constellation Feature</h2>
           <p className="text-sm text-gray-400 leading-relaxed">
             The AI Pitch Deck Designer with editable slides and PowerPoint (.pptx), PDF, and Video exports is available on the Constellation plan.
           </p>
@@ -827,11 +849,20 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
       )}
 
       {/* UI Container */}
-      <div className="relative w-full max-w-7xl h-[90vh] bg-[#050510] rounded-[2rem] border border-white/10 shadow-2xl overflow-hidden flex no-print">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="AI Pitch Deck Designer"
+        tabIndex={-1}
+        className="relative w-full max-w-7xl h-[90vh] bg-[#050510] rounded-[2rem] border border-white/10 shadow-2xl overflow-hidden flex no-print focus:outline-none"
+      >
         
         <button 
+          type="button"
           onClick={onClose}
-          className="absolute top-6 right-6 z-50 p-2 rounded-full bg-black/50 hover:bg-white/20 text-white transition-all"
+          aria-label="Close AI Pitch Deck Designer"
+          className="absolute top-6 right-6 z-50 p-2 rounded-full bg-black/50 hover:bg-white/20 text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           <X size={24} />
         </button>
@@ -853,10 +884,11 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                   onClick={() =>
                     void startOutlineGeneration({
                       id: 'business-profile',
+                      userId: user?.id || '',
                       name: `${user?.businessName || 'My Business'} Profile`,
                       category: 'Business Profile',
                       uploadDate: new Date().toLocaleDateString('en-ZA'),
-                      size: 'Live Profile',
+                      size: profileBrief.length,
                       type: 'text/plain',
                       content: profileBrief,
                     })
@@ -927,7 +959,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                     <h4 className="font-bold text-white group-hover:text-cyan-400 transition-colors truncate">
                       {docItem.name}
                     </h4>
-                    <p className="text-xs text-gray-500">Vault Document · Outline-first</p>
+                    <p className="text-xs text-gray-400">Vault Document · Outline-first</p>
                   </div>
                 </button>
               ))}
@@ -939,7 +971,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
                   <Sparkles size={15} className="text-amber-400" /> Or start from a quick pitch brief
                 </h4>
-                <span className="text-[10px] uppercase tracking-wider font-bold text-gray-500">No document required</span>
+                <span className="text-xs uppercase tracking-wider font-bold text-gray-400">No document required</span>
               </div>
               <textarea
                 value={customBrief}
@@ -954,15 +986,16 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                 onClick={() =>
                   void startOutlineGeneration({
                     id: `brief-${Date.now()}`,
+                    userId: user?.id || '',
                     name: `${user?.businessName || 'Business'} Pitch Brief`,
                     category: 'Pitch Brief',
                     uploadDate: new Date().toLocaleDateString('en-ZA'),
-                    size: 'Custom Brief',
+                    size: customBrief.trim().length,
                     type: 'text/plain',
                     content: customBrief.trim(),
                   })
                 }
-                className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:bg-white/5 disabled:text-gray-500 text-black font-black text-xs inline-flex items-center gap-2 transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:bg-white/5 disabled:text-gray-400 text-black font-black text-xs inline-flex items-center gap-2 transition-colors"
               >
                 <Sparkles size={14} /> Draft Pitch Deck Outline
               </button>
@@ -974,7 +1007,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
           <div className="flex-1 flex flex-col items-center justify-center p-10">
             <Loader2 size={64} className="text-cyan-400 animate-spin mb-8" />
             <h3 className="text-2xl font-black animate-pulse">{loadingMessage}</h3>
-            <p className="text-gray-500 mt-2">Building slides from your outline and generating visuals...</p>
+            <p className="text-gray-400 mt-2">Building slides from your outline and generating visuals...</p>
           </div>
         )}
 
@@ -982,7 +1015,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
           <div className="flex-1 flex flex-col items-center justify-center p-10">
             <Loader2 size={64} className="text-cyan-400 animate-spin mb-8" />
             <h3 className="text-2xl font-black animate-pulse">{outlineLoadingMessage}</h3>
-            <p className="text-gray-500 mt-2">Drafting your pitch deck outline...</p>
+            <p className="text-gray-400 mt-2">Drafting your pitch deck outline...</p>
           </div>
         )}
 
@@ -1015,7 +1048,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                       >
                         <div className="w-4 h-4 rounded-full" style={{ background: t.swatch[2], boxShadow: `0 0 6px ${t.swatch[2]}` }} />
                       </div>
-                      <span className="text-[10px] font-bold text-white/80 truncate w-full text-left">{t.name}</span>
+                      <span className="text-xs font-bold text-white/80 truncate w-full text-left">{t.name}</span>
                     </button>
                   ))}
                 </div>
@@ -1055,10 +1088,10 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                     </button>
                   ))}
                 </div>
-                <p className="text-[10px] text-gray-500 leading-tight">
+                <p className="text-xs text-gray-400 leading-tight">
                   {getImageSourceModeDescription(imageSourceMode)}
                 </p>
-                <p className="text-[10px] text-gray-600 mt-1.5 leading-tight">
+                <p className="text-xs text-gray-400 mt-1.5 leading-tight">
                   Applies to new image generation. Existing slides keep their images.
                 </p>
               </div>
@@ -1078,7 +1111,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                           : 'bg-white/5 border-transparent text-gray-400 hover:bg-white/10'
                       }`}
                     >
-                      <p className="text-[10px] font-bold uppercase tracking-wider mb-1 opacity-70">Slide {idx + 1} • {slide.type}</p>
+                      <p className="text-xs font-bold uppercase tracking-wider mb-1 opacity-70">Slide {idx + 1} • {slide.type}</p>
                       <p className="text-sm font-medium truncate">{slide.title}</p>
                       {slide.isGeneratingImage && (
                         <div className="absolute top-2 right-2">
@@ -1115,7 +1148,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                         style={{ width: `${(pdfExportProgress.current / pdfExportProgress.total) * 100}%` }}
                       />
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-1.5 text-center">
+                    <p className="text-xs text-gray-400 mt-1.5 text-center">
                       Rendering slide {pdfExportProgress.current} of {pdfExportProgress.total}...
                     </p>
                   </div>
@@ -1158,12 +1191,12 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                         style={{ width: `${(videoProgress.current / videoProgress.total) * 100}%` }}
                       />
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-1.5 text-center">
+                    <p className="text-xs text-gray-400 mt-1.5 text-center">
                       Recording slide {videoProgress.current} of {videoProgress.total}...
                     </p>
                   </div>
                 )}
-                <p className="text-[10px] text-gray-500 text-center mt-3">
+                <p className="text-xs text-gray-400 text-center mt-3">
                   PDF: includes all AI-generated graphics. Video: WebM (Chrome/Firefox) or MP4 (Safari), 3s per slide.
                 </p>
               </div>
@@ -1192,7 +1225,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                  {slides[currentSlideIndex] ? (
                    <SlideRenderer slide={slides[currentSlideIndex]} theme={theme} index={currentSlideIndex} total={slides.length} />
                  ) : (
-                   <div className="flex flex-col items-center justify-center h-full text-gray-500">
+                   <div className="flex flex-col items-center justify-center h-full text-gray-400">
                      <Loader2 size={32} className="animate-spin text-cyan-400" />
                    </div>
                  )}
@@ -1225,11 +1258,11 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
           review/edit/reorder the draft outline before full generation. */}
       {step === 'outline' && outlineSourceDoc && (
         <OutlineEditor
-          initialOutline={outlineSlides}
-          currentStrategyId={outlineStrategyId || ''}
-          docName={outlineSourceDoc.name}
+          initialSlides={outlineSlides}
+          initialStrategyId={outlineStrategyId || ''}
+          documentName={outlineSourceDoc.name}
           businessName={user?.businessName || ''}
-          docContent={outlineSourceDoc.content || ''}
+          documentContent={outlineSourceDoc.content || ''}
           onGenerate={(editedSlides) => generateFullPresentation(editedSlides)}
           onBack={() => setStep('select')}
           onStrategyChange={handleStrategyChange}

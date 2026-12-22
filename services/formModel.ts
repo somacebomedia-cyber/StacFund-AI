@@ -216,7 +216,7 @@ export function toInt(v: string | undefined): number {
 }
 
 /** key -> plain-language label for every question and table cell in a template. */
-export function labelMap(template: FormTemplate): Record<string, string> {
+export function labelMap(template: FormTemplate | PortalFormTemplate): Record<string, string> {
   const map: Record<string, string> = {};
   for (const section of template.sections) {
     for (const question of section.questions) map[question.key] = question.label;

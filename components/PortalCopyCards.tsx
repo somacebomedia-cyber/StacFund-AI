@@ -128,14 +128,14 @@ const PortalCopyCards: React.FC<PortalCopyCardsProps> = ({
                     }`}
                   />
                   <span className="truncate">{section.title}</span>
-                  <span className="text-slate-500 font-normal tabular-nums shrink-0">
+                  <span className="text-slate-400 font-normal tabular-nums shrink-0">
                     · {sectionCopied}/{section.fields.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void copySection(section)}
-                  className="shrink-0 whitespace-nowrap rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-white/20 hover:bg-white/[0.05] hover:text-white transition-colors"
+                  className="shrink-0 whitespace-nowrap rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-white/20 hover:bg-white/[0.05] hover:text-white transition-colors"
                 >
                   Copy section
                 </button>
@@ -158,7 +158,7 @@ const PortalCopyCards: React.FC<PortalCopyCardsProps> = ({
                             {field.portalHint && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-mono text-[11px] text-cyan-300/90">
+                                <span className="font-mono text-xs text-cyan-300/90">
                                   {field.portalHint}
                                 </span>
                               </>

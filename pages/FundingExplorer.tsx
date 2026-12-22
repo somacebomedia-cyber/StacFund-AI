@@ -9,6 +9,8 @@ import ApplicationWorkflow from '../components/ApplicationWorkflow';
 import { getMatchMeOpportunities, getApplyReadyOpportunities } from '../services/matchingEngine';
 import { evaluateEligibility } from '../services/eligibilityEngine';
 import { useSpeechRecognition } from '../utils/useSpeechRecognition';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+import { showToast as emitToast } from '../components/FeedbackProvider';
 
 interface FundingExplorerProps {
   user: User | null;
@@ -39,10 +41,12 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
   const [searchQueryInput, setSearchQueryInput] = useState(initialSearchQuery);
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [savedOpportunityIds, setSavedOpportunityIds] = useState<string[]>([]);
-  const [showToast, setShowToast] = useState<{show: boolean, message: string, type: 'success' | 'info' | 'error'}>({ show: false, message: '', type: 'success' });
   const [selectedOpp, setSelectedOpp] = useState<FundingOpportunityDb | null>(null);
   const [workflowOpp, setWorkflowOpp] = useState<FundingOpportunityDb | null>(null);
-  const toastTimer = useRef<NodeJS.Timeout | null>(null);
+  const detailDialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: Boolean(selectedOpp),
+    onClose: () => setSelectedOpp(null),
+  });
   
   const [opportunities, setOpportunities] = useState<FundingOpportunityDb[]>(
     () => getCachedOpportunities() ?? getBuiltinOpportunities()
@@ -57,11 +61,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
   }, [initialSearchQuery]);
 
   const triggerToast = useCallback((message: string, type: 'success' | 'info' | 'error' = 'info') => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setShowToast({ show: true, message, type });
-    toastTimer.current = setTimeout(() => {
-      setShowToast({ show: false, message: '', type: 'info' });
-    }, 4000);
+    emitToast(message, type);
   }, []);
 
   const {
@@ -95,12 +95,6 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
     }, 200);
     return () => clearTimeout(timer);
   }, [searchQueryInput]);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, []);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -169,18 +163,33 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
       onLogin();
       return;
     }
-    const alreadySaved = savedOpportunityIds.includes(opportunityId);
+    const previousIds = savedOpportunityIds;
+    const alreadySaved = previousIds.includes(opportunityId);
     const updated = alreadySaved
-      ? savedOpportunityIds.filter((id) => id !== opportunityId)
-      : [...savedOpportunityIds, opportunityId];
+      ? previousIds.filter((id) => id !== opportunityId)
+      : [...previousIds, opportunityId];
 
     setSavedOpportunityIds(updated);
     try {
       await setDoc(doc(db, 'users', user.id), { savedOpportunities: updated }, { merge: true });
-      triggerToast(alreadySaved ? 'Removed from saved opportunities.' : 'Saved to your funding shortlist!', 'success');
+      if (alreadySaved) {
+        emitToast('Removed from saved opportunities.', 'info', {
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              setSavedOpportunityIds(previousIds);
+              void setDoc(doc(db, 'users', user.id), { savedOpportunities: previousIds }, { merge: true }).catch(() => {
+                emitToast('Could not restore saved opportunity.', 'error');
+              });
+            },
+          },
+        });
+      } else {
+        emitToast('Saved to your funding shortlist!', 'success');
+      }
     } catch (err) {
       console.error('Failed to save opportunity:', err);
-      setSavedOpportunityIds(savedOpportunityIds);
+      setSavedOpportunityIds(previousIds);
       triggerToast('Could not update saved shortlist. Please try again.', 'error');
     }
   }, [user, savedOpportunityIds, onLogin, triggerToast]);
@@ -205,12 +214,12 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
           if (!opp && fallbackOpportunity) {
             opp = {
               opportunity_id: resumeOpportunityId,
-              programme_name: fallbackOpportunity.title || 'Unknown Opportunity',
-              issuer_name: fallbackOpportunity.provider || 'Unknown Provider',
+              programme_name: fallbackOpportunity.programme_name || 'Unknown Opportunity',
+              issuer_name: fallbackOpportunity.issuer_name || 'Unknown Provider',
               issuer_type: 'PRIVATE',
               official_status: false,
               status: 'OPEN',
-              funding_type: fallbackOpportunity.type || FundingType.GRANT,
+              funding_type: fallbackOpportunity.funding_type || FundingType.GRANT,
               target_stage: 'Any',
               legal_form_required: [],
               sector_tags: [],
@@ -254,7 +263,12 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
   }, [activeOpportunityId, resumeOpportunityId, fallbackOpportunity]);
 
   // Compute what to display based on mode
-  const displayOpportunities = useMemo(() => {
+  const displayOpportunities = useMemo((): Array<{
+    item: FundingOpportunityDb;
+    score?: number;
+    hardRules?: ReturnType<typeof evaluateEligibility>;
+    reason?: string;
+  }> => {
      const q = searchQuery.trim().toLowerCase();
      const filtered = opportunities.filter(item => {
         if (!q) return true;
@@ -302,6 +316,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
 
   const handleStartApplication = React.useCallback(async (opportunityId: string) => {
     if (!user) {
+      emitToast('Sign in or create a free account to start and track your funding application.', 'info');
       onLogin();
       return;
     }
@@ -316,7 +331,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
     try {
       querySnapshot = await getDocs(q);
     } catch (error) {
-       handleFirestoreError(error, OperationType.GET, `users/${user.id}/applications`);
+       handleFirestoreError(error, OperationType.GET, `users/${user.id}/applications`, "We couldn't check your existing applications.");
        return;
     }
     if (!querySnapshot.empty) {
@@ -348,7 +363,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
       });
       setWorkflowOpp(opportunity);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${user.id}/applications`);
+      handleFirestoreError(error, OperationType.CREATE, `users/${user.id}/applications`, "We couldn't start your application draft.");
     }
   }, [user, opportunities, onLogin]);
 
@@ -364,26 +379,6 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative">
-      {showToast.show && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top duration-300 pointer-events-none">
-          <div className={`px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 font-bold border backdrop-blur-xl ${
-            showToast.type === 'error'
-              ? 'bg-rose-500/90 text-white border-rose-400/80 shadow-rose-500/20'
-              : showToast.type === 'info'
-              ? 'bg-cyan-600/90 text-white border-cyan-400/80 shadow-cyan-500/20'
-              : 'bg-emerald-500/90 text-white border-emerald-400/80 shadow-emerald-500/20'
-          }`}>
-            {showToast.type === 'error' ? (
-              <AlertCircle size={20} className="shrink-0" />
-            ) : showToast.type === 'info' ? (
-              <Info size={20} className="shrink-0" />
-            ) : (
-              <CheckCircle2 size={20} className="shrink-0" />
-            )}
-            <span>{showToast.message}</span>
-          </div>
-        </div>
-      )}
 
       {/* Mode Switcher */}
       <div className="mb-12 glass-panel p-2 rounded-3xl inline-flex flex-wrap gap-2 items-center mx-auto shadow-2xl backdrop-blur-md border border-white/5 relative z-20">
@@ -404,7 +399,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
          <button onClick={() => { if(!user) onLogin(); else setMode('SAVED'); }} className={`px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-wider flex items-center gap-2 transition-all ${mode === 'SAVED' ? 'bg-rose-500 text-white shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>
            <Heart size={18} fill={mode === 'SAVED' ? 'currentColor' : 'none'} /> Saved
            {user && savedOpportunityIds.length > 0 && (
-             <span className="text-[11px] bg-black/30 px-2 py-0.5 rounded-full">{savedOpportunityIds.length}</span>
+             <span className="text-xs bg-black/30 px-2 py-0.5 rounded-full">{savedOpportunityIds.length}</span>
            )}
            {!user && <Lock size={12} className="ml-1" />}
          </button>
@@ -474,14 +469,14 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
       {/* Search and Filters */}
       <div className="md:sticky md:top-24 z-30 glass-panel p-3 rounded-2xl flex flex-col md:flex-row gap-3 md:gap-4 items-center justify-between shadow-xl shadow-black/30 backdrop-blur-md mb-8 border border-white/10">
         <div className="relative w-full md:w-[28rem] group">
-          <Search className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-200 ${isListening ? 'text-rose-400' : 'text-gray-500 group-focus-within:text-cyan-400'}`} size={18} />
+          <Search className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-200 ${isListening ? 'text-rose-400' : 'text-gray-400 group-focus-within:text-cyan-400'}`} size={18} />
           
           <input 
             type="text" 
             placeholder={isListening ? "Listening... Speak your grant query..." : "Search grants, CSI funds, NPOs, loans, or click mic..."} 
             value={searchQueryInput}
             onChange={(e) => setSearchQueryInput(e.target.value)}
-            className={`w-full bg-black/40 border rounded-xl py-3 pl-11 pr-24 text-white placeholder:text-gray-500 focus:outline-none transition-all duration-200 font-medium text-sm ${
+            className={`w-full bg-black/40 border rounded-xl py-3 pl-11 pr-24 text-white placeholder:text-gray-400 focus:outline-none transition-all duration-200 font-medium text-sm ${
               isListening 
                 ? 'border-rose-500/70 ring-2 ring-rose-500/30 shadow-lg shadow-rose-500/10' 
                 : 'border-white/10 focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/20'
@@ -506,6 +501,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
               id="funding-voice-search-mic-btn"
               onClick={toggleListening}
               aria-label={isListening ? "Stop listening" : "Search grants by speaking"}
+              aria-pressed={isListening}
               title={
                 !isSupported 
                   ? "Voice search is not supported in this browser" 
@@ -518,7 +514,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                   ? 'bg-rose-500/25 text-rose-300 border border-rose-500/60 shadow-lg shadow-rose-500/30 scale-105' 
                   : isSupported
                   ? 'text-gray-400 hover:text-cyan-400 hover:bg-white/10 active:scale-95'
-                  : 'text-gray-600 cursor-not-allowed opacity-50'
+                  : 'text-gray-400 cursor-not-allowed opacity-50'
               }`}
             >
               {isListening ? (
@@ -564,6 +560,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                   <button 
                     type="button"
                     onClick={handleClearSearch} 
+                    aria-label="Clear search filter"
                     className="ml-1 text-gray-400 hover:text-white" 
                     title="Clear filter"
                   >
@@ -571,7 +568,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                   </button>
                 </span>
               ) : (
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-gray-500">
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-gray-400">
                   <Mic size={13} className="text-gray-400" />
                   Try: <button type="button" onClick={() => { setSearchQueryInput('NPO'); setSearchQuery('NPO'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">&quot;NPO&quot;</button>, <button type="button" onClick={() => { setSearchQueryInput('Technology'); setSearchQuery('Technology'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">&quot;Technology&quot;</button> or <button type="button" onClick={() => { setSearchQueryInput('Agriculture'); setSearchQuery('Agriculture'); }} className="text-gray-400 hover:text-cyan-400 underline transition-colors">&quot;Agriculture&quot;</button>
                 </span>
@@ -607,7 +604,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                 />
               ))}
               {displayOpportunities.filter(o => o.item.status === 'UPCOMING').length === 0 && (
-                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No upcoming opportunities scheduled right now.</p>
+                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-400 italic p-4 bg-white/5 rounded-2xl border border-white/5">No upcoming opportunities scheduled right now.</p>
               )}
             </div>
           </div>
@@ -631,13 +628,13 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                 />
               ))}
               {displayOpportunities.filter(o => o.item.status === 'OPEN').length === 0 && (
-                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No open opportunities at this moment.</p>
+                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-400 italic p-4 bg-white/5 rounded-2xl border border-white/5">No open opportunities at this moment.</p>
               )}
             </div>
           </div>
           {/* CLOSED */}
           <div>
-            <h3 className="text-xl sm:text-2xl font-black mb-5 text-gray-500 flex items-center gap-2"><Lock /> Past Opportunities</h3>
+            <h3 className="text-xl sm:text-2xl font-black mb-5 text-gray-400 flex items-center gap-2"><Lock /> Past Opportunities</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 items-start justify-items-center opacity-75">
               {displayOpportunities.filter(o => o.item.status === 'CLOSED').map((res, i) => (
                 <FundingCard 
@@ -655,7 +652,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
                 />
               ))}
               {displayOpportunities.filter(o => o.item.status === 'CLOSED').length === 0 && (
-                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-500 italic p-4 bg-white/5 rounded-2xl border border-white/5">No past opportunities visible.</p>
+                <p className="sm:col-span-2 lg:col-span-3 w-full text-gray-400 italic p-4 bg-white/5 rounded-2xl border border-white/5">No past opportunities visible.</p>
               )}
             </div>
           </div>
@@ -678,10 +675,37 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
               index={i}
             />
           ))
+        ) : mode === 'SAVED' ? (
+          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl flex flex-col items-center gap-3">
+             <Heart size={36} className="text-rose-400/70" />
+             <h4 className="text-xl font-bold text-white">
+               {searchQuery ? 'No saved opportunities match your search' : 'No saved opportunities yet'}
+             </h4>
+             <p className="text-gray-400 max-w-md text-sm">
+               {searchQuery
+                 ? `None of your shortlisted opportunities match "${searchQuery}". Try clearing your filter.`
+                 : 'Tap the heart icon on any funding card to shortlist opportunities you want to track and apply for later.'}
+             </p>
+             <button
+               type="button"
+               onClick={() => (searchQuery ? handleClearSearch() : setMode('DISCOVER'))}
+               className="mt-2 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-wider transition-colors"
+             >
+               {searchQuery ? 'Clear Search' : 'Explore Funding Directory'}
+             </button>
+          </div>
+        ) : mode === 'APPLY_READY' && !userProfile ? (
+          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl flex flex-col items-center gap-3">
+             <ShieldCheck size={36} className="text-emerald-400/70" />
+             <h4 className="text-xl font-bold text-white">Complete your profile for Apply Ready matches</h4>
+             <p className="text-gray-400 max-w-md text-sm">
+               Add your entity type, registration, and sector in your organisation profile so we can highlight opportunities you are ready to submit today.
+             </p>
+          </div>
         ) : (
-          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl opacity-70">
+          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl opacity-80">
              <h4 className="text-xl font-bold mb-2">No results found</h4>
-             <p className="text-gray-500">We couldn't find matches for this query or profile setup.</p>
+             <p className="text-gray-400">We couldn&apos;t find matches for this query or profile setup.</p>
           </div>
         )}
       </div>
@@ -691,28 +715,37 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
       {selectedOpp && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setSelectedOpp(null)}></div>
-          <div className="relative w-full max-w-2xl bg-[#0a0a1a] border border-white/10 rounded-3xl p-8 shadow-2xl animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+          <div
+            ref={detailDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="opp-detail-modal-title"
+            tabIndex={-1}
+            className="relative w-full max-w-2xl bg-[#0a0a1a] border border-white/10 rounded-3xl p-8 shadow-2xl animate-in zoom-in-95 max-h-[90vh] overflow-y-auto focus:outline-none"
+          >
             <button 
+              type="button"
               onClick={() => setSelectedOpp(null)}
-              className="absolute top-6 right-6 p-2 rounded-full hover:bg-white/5 text-gray-500"
+              aria-label="Close opportunity details"
+              className="absolute top-6 right-6 p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
               <X size={24} />
             </button>
 
             <div className="relative z-10 mb-8 pt-4">
-               <h2 className="text-3xl font-black mb-2">{selectedOpp.programme_name}</h2>
+               <h2 id="opp-detail-modal-title" className="text-3xl font-black mb-2">{selectedOpp.programme_name}</h2>
                <p className="text-gray-400 text-lg">{selectedOpp.issuer_name}</p>
             </div>
 
             <div className="space-y-6">
                <div className="bg-white/5 p-6 rounded-2xl">
-                 <h4 className="text-sm font-bold text-gray-500 mb-2 uppercase">Eligibility</h4>
+                 <h4 className="text-sm font-bold text-gray-400 mb-2 uppercase">Eligibility</h4>
                  <p className="text-gray-300">{selectedOpp.eligibility_summary}</p>
                </div>
                
                {selectedOpp.amount_min != null && selectedOpp.amount_max != null && (
                  <div className="bg-white/5 p-6 rounded-2xl">
-                   <h4 className="text-sm font-bold text-gray-500 mb-2 uppercase">Amount</h4>
+                   <h4 className="text-sm font-bold text-gray-400 mb-2 uppercase">Amount</h4>
                    <p className="text-2xl font-black text-white">R{selectedOpp.amount_min.toLocaleString()} - R{selectedOpp.amount_max.toLocaleString()}</p>
                  </div>
                )}
@@ -745,9 +778,7 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
           onComplete={() => {
              setWorkflowOpp(null);
              onClearResumeOpportunity();
-             setShowToast({show: true, message: "Application submitted!", type: "success"});
-             if (toastTimer.current) clearTimeout(toastTimer.current);
-             toastTimer.current = setTimeout(() => setShowToast({show: false, message: '', type: 'success'}), 4000);
+             triggerToast("Application submitted!", "success");
              onGoToDashboard();
           }}
         />

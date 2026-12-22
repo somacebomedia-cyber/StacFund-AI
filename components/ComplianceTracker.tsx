@@ -5,7 +5,8 @@ import { FileCheck, Activity, Check, Clock } from 'lucide-react';
 interface ComplianceItem {
   id: string;
   name: string;
-  dueDate: string;
+  dueDate?: string;
+  statusLabel?: string;
   isComplete: boolean;
   notes?: string;
 }
@@ -28,7 +29,7 @@ const ComplianceTracker: React.FC<ComplianceTrackerProps> = ({ items }) => {
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="text-lg sm:text-xl font-black truncate">Compliance Tracker</h3>
-          <p className="text-xs text-gray-400 font-medium truncate">Keep your foundational docs up to date</p>
+          <p className="text-xs text-gray-400 font-medium truncate">Matched against your Vault &amp; profile</p>
         </div>
       </div>
 
@@ -80,15 +81,21 @@ const ComplianceTracker: React.FC<ComplianceTrackerProps> = ({ items }) => {
                 {item.name}
               </h4>
               <div className="flex items-center gap-1.5 sm:gap-2 mt-1">
-                <Clock className="text-gray-500 shrink-0" size={12} />
-                <span className={`text-[10px] uppercase tracking-wider font-bold truncate ${
+                <Clock className="text-gray-400 shrink-0" size={12} />
+                <span className={`text-xs uppercase tracking-wider font-bold truncate ${
                   item.isComplete ? 'text-emerald-400/80' : 'text-amber-400/80'
                 }`}>
-                  {item.isComplete ? 'Valid Until' : 'Action Required By'}: {item.dueDate}
+                  {item.statusLabel
+                    ? item.statusLabel
+                    : item.dueDate
+                      ? `${item.isComplete ? 'Valid Until' : 'Action Required By'}: ${item.dueDate}`
+                      : item.isComplete
+                        ? 'Uploaded in Vault'
+                        : 'Missing — Upload to Vault'}
                 </span>
               </div>
               {item.notes && !item.isComplete && (
-                <p className="text-[10px] text-gray-500 mt-2 line-clamp-2">{item.notes}</p>
+                <p className="text-xs text-gray-400 mt-2 line-clamp-2">{item.notes}</p>
               )}
             </div>
           </motion.div>

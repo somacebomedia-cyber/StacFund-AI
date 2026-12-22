@@ -1,5 +1,4 @@
 // utils/exportPptx.ts
-import PptxGenJS from 'pptxgenjs';
 
 export interface PptxSlideInput {
   id?: string;
@@ -37,6 +36,7 @@ export async function exportSlidesToPptx(
     throw new Error('No slides available to export.');
   }
 
+  const { default: PptxGenJS } = await import('pptxgenjs');
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
   pptx.author = businessName || 'StacFund';

@@ -8,6 +8,7 @@ import { db, handleFirestoreError, OperationType } from '../services/firebase';
 import { saveDocumentContent } from '../services/documentStorage';
 import { User } from '../types';
 import { showToast } from './FeedbackProvider';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface AdvertGeneratorProps {
   user: User | null;
@@ -22,6 +23,11 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
   const [savedToVault, setSavedToVault] = useState(false);
   const [generatedVisualUrl, setGeneratedVisualUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: isGenerating || isSaving,
+  });
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
@@ -92,8 +98,7 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
       setSavedToVault(true);
       showToast('Ad visual saved to your Documents Vault.', 'success');
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `users/${user.id}/documents`);
-      showToast('Could not save visual to your Documents Vault.', 'error');
+      handleFirestoreError(err, OperationType.CREATE, `users/${user.id}/documents`, 'saving your ad visual');
     } finally {
       setIsSaving(false);
     }
@@ -101,9 +106,16 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
 
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
-      <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose}></div>
+      <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose} aria-hidden="true"></div>
 
-      <div className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="advert-gen-title"
+        tabIndex={-1}
+        className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl focus:outline-none"
+      >
         {/* Header */}
         <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5">
           <div className="flex items-center gap-3">
@@ -111,14 +123,15 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
               <Megaphone size={20} />
             </div>
             <div>
-              <h2 className="text-xl font-black text-white">AI Marketing &amp; Ad Visual Studio</h2>
+              <h2 id="advert-gen-title" className="text-xl font-black text-white">AI Marketing &amp; Ad Visual Studio</h2>
               <p className="text-sm text-gray-400">Generate 16:9 campaign posters &amp; promotional visuals</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close ad visual studio"
-            className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+            className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
           >
             <X size={24} />
           </button>
@@ -129,14 +142,15 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
           {/* Controls */}
           <div className="flex-1 space-y-6">
             <div>
-              <label className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">
+              <label htmlFor="advert-campaign-brief" className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">
                 Campaign Brief
               </label>
               <textarea
+                id="advert-campaign-brief"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="e.g. Solar backup power kit installed on a modern Johannesburg home at sunset, warm architectural lighting..."
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-purple-500/50 focus:ring-1 focus:ring-purple-500/50 transition-all h-32 resize-none"
+                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/50 transition-all h-32 resize-none"
               />
             </div>
 
@@ -144,7 +158,7 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
               type="button"
               onClick={() => void handleGenerate()}
               disabled={isGenerating || !prompt.trim()}
-              className="w-full py-4 bg-purple-600 hover:bg-purple-500 disabled:bg-white/5 disabled:text-gray-500 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 disabled:shadow-none"
+              className="w-full py-4 bg-purple-600 hover:bg-purple-500 disabled:bg-white/5 disabled:text-gray-400 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 disabled:shadow-none"
             >
               {isGenerating ? (
                 <>
@@ -158,7 +172,7 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
             </button>
 
             {error && (
-              <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-sm rounded-xl text-center">
+              <div role="alert" aria-live="assertive" className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-sm rounded-xl text-center">
                 {error}
               </div>
             )}
@@ -175,7 +189,7 @@ const AdvertGenerator: React.FC<AdvertGeneratorProps> = ({ user, onClose, initia
               ) : generatedVisualUrl ? (
                 <img src={generatedVisualUrl} alt="Generated Ad Visual" className="w-full h-full object-cover" />
               ) : (
-                <div className="flex flex-col items-center text-gray-600">
+                <div className="flex flex-col items-center text-gray-400">
                   <Megaphone size={44} className="mb-3 opacity-50" />
                   <p className="text-sm font-bold">Your Ad Visual Will Appear Here</p>
                 </div>

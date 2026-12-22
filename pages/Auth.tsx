@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Mail, Lock, Building2, ArrowRight, Loader2, CheckCircle2,
-  Inbox, AlertTriangle, ShieldCheck, X, KeyRound,
+  Inbox, AlertTriangle, ShieldCheck, X, KeyRound, Eye, EyeOff,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
@@ -21,7 +21,8 @@ import {
 } from '../services/firebase';
 import { User } from '../types';
 import { showToast } from '../components/FeedbackProvider';
-import astronautBackground from '../src/assets/images/astronaut_background_png_1779097044670.png';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+import astronautBackground from '../src/assets/images/astronaut_background.webp';
 
 interface AuthProps {
   initialMode?: 'login' | 'signup';
@@ -42,12 +43,17 @@ const StacFundLogo = ({ size = 40 }: { size?: number }) => (
 const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBack }) => {
   const [authState, setAuthState] = useState<AuthState>(initialMode);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [pendingUserEmail, setPendingUserEmail] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
   const [resendCooldown, setResendCooldown] = useState(60);
+  const legalDialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: Boolean(legalModal),
+    onClose: () => setLegalModal(null),
+  });
 
   const [formData, setFormData] = useState({
     email: '',
@@ -194,7 +200,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         });
       } catch (fsErr) {
         if (!isFirebaseServiceUnavailable(fsErr)) {
-          handleFirestoreError(fsErr, OperationType.CREATE, `users/${userCredential.user.uid}`);
+          handleFirestoreError(fsErr, OperationType.CREATE, `users/${userCredential.user.uid}`, "We signed you in, but couldn't finish saving your workspace profile.");
         }
       }
 
@@ -305,7 +311,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         });
       } catch (fsErr) {
         if (!isFirebaseServiceUnavailable(fsErr)) {
-          handleFirestoreError(fsErr, OperationType.CREATE, `users/${userCredential.user.uid}`);
+          handleFirestoreError(fsErr, OperationType.CREATE, `users/${userCredential.user.uid}`, "Your account was created, but we couldn't save your initial workspace details.");
         }
       }
 
@@ -428,7 +434,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
           </p>
 
           {error && (
-            <div className="mb-4 p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs rounded-xl text-left flex items-start gap-2.5">
+            <div role="alert" aria-live="assertive" className="mb-4 p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs rounded-xl text-left flex items-start gap-2.5">
               <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-400" />
               <span>{error}</span>
             </div>
@@ -469,7 +475,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
                 setError(null);
                 setAuthState('login');
               }}
-              className="w-full text-gray-500 hover:text-gray-300 text-xs font-semibold py-1.5 transition-colors"
+              className="w-full text-gray-400 hover:text-gray-300 text-xs font-semibold py-1.5 transition-colors"
             >
               Use a different email
             </button>
@@ -526,17 +532,19 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
     >
       <div className="w-full max-w-md relative z-10 flex flex-col items-center">
         {/* Header Logo */}
-        <motion.div
+        <motion.button
+          type="button"
+          aria-label="Return to StacFund home"
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="flex items-center gap-3 mb-8 cursor-pointer group"
+          className="flex items-center gap-3 mb-8 cursor-pointer group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           onClick={onBack}
         >
           <StacFundLogo size={38} />
           <div>
             <h1 className="text-2xl font-black tracking-tighter text-white">StacFund</h1>
           </div>
-        </motion.div>
+        </motion.button>
 
         <motion.div
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
@@ -562,14 +570,23 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
           </div>
 
           {error && (
-            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/25 text-red-300 text-xs font-semibold rounded-xl flex items-start gap-3">
+            <div
+              id="auth-error-alert"
+              role="alert"
+              aria-live="assertive"
+              className="mb-6 p-4 bg-red-500/10 border border-red-500/25 text-red-300 text-xs font-semibold rounded-xl flex items-start gap-3"
+            >
               <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-400" />
               <span>{error}</span>
             </div>
           )}
 
           {infoMessage && (
-            <div className="mb-6 p-4 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200 text-xs font-semibold rounded-xl flex items-start gap-3">
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-6 p-4 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200 text-xs font-semibold rounded-xl flex items-start gap-3"
+            >
               <CheckCircle2 size={16} className="shrink-0 mt-0.5 text-emerald-400" />
               <span>{infoMessage}</span>
             </div>
@@ -578,20 +595,23 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
           {authState === 'forgot_password' ? (
             <form onSubmit={handlePasswordReset} className="space-y-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                <label htmlFor="auth-reset-email" className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1 block">
                   Account Email Address
                 </label>
                 <div className="relative group">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-400 transition-colors" size={18} />
                   <input
+                    id="auth-reset-email"
                     required
                     type="email"
                     name="email"
                     autoComplete="email"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? 'auth-error-alert' : undefined}
                     placeholder="name@company.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm shadow-inner"
                   />
                 </div>
               </div>
@@ -627,49 +647,53 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
             <form onSubmit={authState === 'login' ? handleLogin : handleSignup} className="space-y-4">
               {authState === 'signup' && (
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                  <label htmlFor="businessName" className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1 block">
                     Business Name
                   </label>
                   <div className="relative group">
-                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-400 transition-colors" size={18} />
                     <input
                       required
                       type="text"
                       name="businessName"
                       id="businessName"
                       autoComplete="org"
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? 'auth-error-alert' : undefined}
                       placeholder="e.g., Lerato Logistics (Pty) Ltd"
                       value={formData.businessName}
                       onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm shadow-inner"
                     />
                   </div>
                 </div>
               )}
 
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                <label htmlFor="email" className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1 block">
                   Email Address
                 </label>
                 <div className="relative group">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-400 transition-colors" size={18} />
                   <input
                     required
                     type="email"
                     name="email"
                     id="email"
                     autoComplete="email"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? 'auth-error-alert' : undefined}
                     placeholder="name@company.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm shadow-inner"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+                  <label htmlFor="password" className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">
                     Password
                   </label>
                   {authState === 'login' && (
@@ -680,26 +704,100 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
                         setError(null);
                         setInfoMessage(null);
                       }}
-                      className="text-[11px] font-bold text-purple-400 hover:text-purple-300 transition-colors"
+                      className="text-xs font-bold text-purple-400 hover:text-purple-300 transition-colors"
                     >
                       Forgot password?
                     </button>
                   )}
                 </div>
                 <div className="relative group">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors" size={18} />
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-400 transition-colors" size={18} />
                   <input
                     required
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     name="password"
                     id="password"
                     autoComplete={authState === 'signup' ? 'new-password' : 'current-password'}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={
+                      [
+                        error ? 'auth-error-alert' : null,
+                        authState === 'signup' ? 'auth-password-hint' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' ') || undefined
+                    }
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 transition-all text-sm shadow-inner"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl py-3.5 pl-12 pr-12 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all text-sm shadow-inner"
                   />
+                  <button
+                    type="button"
+                    data-dither="off"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
                 </div>
+                {authState === 'signup' && (() => {
+                  const pwd = formData.password;
+                  const hasLen = pwd.length >= 8;
+                  const hasUpper = /[A-Z]/.test(pwd);
+                  const hasNumber = /\d/.test(pwd);
+                  const hasSymbol = /[^A-Za-z0-9]/.test(pwd);
+                  const score = [hasLen, hasUpper, hasNumber, hasSymbol].filter(Boolean).length;
+                  const label =
+                    pwd.length === 0
+                      ? 'Use at least 8 characters with a mix of letters and numbers'
+                      : !hasLen
+                        ? `Too short (${pwd.length}/8 characters minimum)`
+                        : score <= 2
+                          ? 'Fair password — add an uppercase letter or number to strengthen'
+                          : score === 3
+                            ? 'Good password'
+                            : 'Strong password';
+                  const barColor =
+                    pwd.length === 0
+                      ? 'bg-white/10'
+                      : !hasLen
+                        ? 'bg-rose-500'
+                        : score <= 2
+                          ? 'bg-amber-400'
+                          : score === 3
+                            ? 'bg-indigo-400'
+                            : 'bg-emerald-400';
+                  const textColor =
+                    pwd.length === 0
+                      ? 'text-gray-400'
+                      : !hasLen
+                        ? 'text-rose-300'
+                        : score <= 2
+                          ? 'text-amber-300'
+                          : score === 3
+                            ? 'text-indigo-300'
+                            : 'text-emerald-300';
+                  return (
+                    <div id="auth-password-hint" className="pt-1 space-y-1.5" aria-live="polite">
+                      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                        {[1, 2, 3, 4].map((segment) => (
+                          <div
+                            key={segment}
+                            className={`h-1 rounded-full transition-colors ${
+                              pwd.length > 0 && (hasLen ? score >= segment : segment === 1)
+                                ? barColor
+                                : 'bg-white/10'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className={`text-xs font-medium ${textColor}`}>{label}</p>
+                    </div>
+                  );
+                })()}
               </div>
 
               {authState === 'signup' && (
@@ -756,7 +854,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
 
               <div className="relative flex items-center py-4">
                 <div className="flex-grow border-t border-white/10"></div>
-                <span className="flex-shrink-0 mx-4 text-gray-500 text-[10px] font-bold uppercase tracking-widest">Or</span>
+                <span className="flex-shrink-0 mx-4 text-gray-400 text-xs font-bold uppercase tracking-widest">Or</span>
                 <div className="flex-grow border-t border-white/10"></div>
               </div>
 
@@ -800,7 +898,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         <button
           type="button"
           onClick={onBack}
-          className="mt-8 py-2 px-6 rounded-full font-black text-[10px] uppercase tracking-[0.2em] text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+          className="mt-8 py-2 px-6 rounded-full font-black text-xs uppercase tracking-[0.2em] text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
         >
           Return Home
         </button>
@@ -813,18 +911,23 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
           onClick={() => setLegalModal(null)}
         >
           <div
-            className="w-full max-w-lg max-h-[80vh] flex flex-col rounded-3xl bg-[#0a0a1a] border border-white/15 shadow-2xl overflow-hidden"
+            ref={legalDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-legal-modal-title"
+            tabIndex={-1}
+            className="w-full max-w-lg max-h-[80vh] flex flex-col rounded-3xl bg-[#0a0a1a] border border-white/15 shadow-2xl overflow-hidden focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 border-b border-white/10 flex items-center justify-between">
-              <h3 className="text-lg font-black text-white">
+              <h3 id="auth-legal-modal-title" className="text-lg font-black text-white">
                 {legalModal === 'terms' ? 'StacFund Terms of Service' : 'StacFund Privacy Policy (POPIA)'}
               </h3>
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
                 aria-label="Close legal dialog"
-                className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
               >
                 <X size={18} />
               </button>

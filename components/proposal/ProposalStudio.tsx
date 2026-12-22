@@ -40,6 +40,8 @@ import {
 } from '../../services/studioDocs';
 import type { User, FundingOpportunityDb } from '../../types';
 import { showConfirm } from '../FeedbackProvider';
+import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { ensureDocumentFontsLoaded } from '../../utils/loadDocumentFonts';
 import {
   type ProposalSection,
   type SectionKind,
@@ -145,8 +147,15 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
   const [exportError, setExportError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Auto-fit zoom on mobile viewport so A4 pages fit without overflowing horizontally
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: exporting || outlineBusy || !!fillAllProgress,
+  });
+
+  // Lazily load export-only document fonts & auto-fit zoom on mobile viewport
   useEffect(() => {
+    void ensureDocumentFontsLoaded();
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       const fitZoom = Math.max(0.35, Math.min(0.65, (window.innerWidth - 32) / A4_WIDTH_PX));
       setZoom(+fitZoom.toFixed(2));
@@ -430,7 +439,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
     setExportError(null);
     try {
       const filename = `${(meta.businessName || 'Business').replace(/\s+/g, '_')}_Funding_Proposal.docx`;
-      const accent = accentOverride || template.accent;
+      const accent = accentOverride || template.palette.accent;
       const brand = hasVisualExports
         ? {
             businessName: brandKit?.businessName || meta.businessName,
@@ -547,10 +556,10 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
         const done = n < stepIndex;
         return (
           <React.Fragment key={label}>
-            {i > 0 && <ChevronRight size={14} className="text-slate-600" />}
-            <div className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-white' : done ? 'text-emerald-400' : 'text-slate-500'}`}>
+            {i > 0 && <ChevronRight size={14} className="text-slate-400" />}
+            <div className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-white' : done ? 'text-emerald-400' : 'text-slate-400'}`}>
               <span
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-xs ${
                   active ? 'bg-emerald-500 text-white' : done ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-400'
                 }`}
               >
@@ -566,12 +575,19 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
 
   const fieldLabel = 'block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5';
   const inputCls =
-    'w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition';
+    'w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition';
 
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="fixed inset-0 z-[200] bg-slate-950 flex flex-col animate-in fade-in duration-300">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="proposal-studio-title"
+      tabIndex={-1}
+      className="fixed inset-0 z-[200] bg-slate-950 flex flex-col animate-in fade-in duration-300 focus:outline-none"
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 sm:py-3 border-b border-slate-800 bg-slate-900/90 backdrop-blur z-20 shrink-0">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -579,8 +595,8 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
             <FileText size={16} className="text-emerald-400" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-bold text-white leading-tight truncate">Proposal Studio</div>
-            <div className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">
+            <h2 id="proposal-studio-title" className="text-xs sm:text-sm font-bold text-white leading-tight truncate">Proposal Studio</h2>
+            <div className="text-xs sm:text-xs text-slate-400 hidden sm:block truncate">
               {hasVisualExports ? 'Designed funding proposals, written with AI' : 'Orbital Text-Only Mode · Copy, .txt & Plain Word'}
             </div>
           </div>
@@ -687,19 +703,19 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                     <div key={p.id} className="flex items-center gap-3 rounded-lg bg-slate-800/50 border border-slate-800 px-3 py-2.5">
                       <div className="flex-1 min-w-0">
                         <div className="text-[13px] font-semibold text-slate-200 truncate">{p.title}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-400">
                           ≈ {p.pagesEst} pages · updated {new Date(p.updatedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}
                         </div>
                       </div>
                       <button
                         onClick={() => void openSavedProposal(p.id)}
-                        className="flex-shrink-0 text-[11px] font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-md transition"
+                        className="flex-shrink-0 text-xs font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-md transition"
                       >
                         Open
                       </button>
                       <button
                         onClick={() => void deleteSavedProposal(p.id)}
-                        className="flex-shrink-0 p-1.5 text-slate-600 hover:text-red-400 transition"
+                        className="flex-shrink-0 p-1.5 text-slate-400 hover:text-red-400 transition"
                         title="Delete proposal"
                       >
                         <Trash2 size={13} />
@@ -726,7 +742,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                     </div>
                     <div className="flex items-center justify-between mb-1">
                       <div className="text-white font-bold">{t.name}</div>
-                      <div className="text-[10px] uppercase tracking-wider font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">{t.vibe}</div>
+                      <div className="text-xs uppercase tracking-wider font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">{t.vibe}</div>
                     </div>
                     <div className="text-xs text-slate-400 mb-4 min-h-[32px]">{t.description}</div>
                     <div className="flex items-center justify-between">
@@ -777,19 +793,19 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                         <div key={p.id} className="flex items-center gap-3 rounded-lg bg-slate-800/50 border border-slate-800 px-3 py-2.5">
                           <div className="flex-1 min-w-0">
                             <div className="text-[13px] font-semibold text-slate-200 truncate">{p.title}</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-xs text-slate-400">
                               updated {new Date(p.updatedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}
                             </div>
                           </div>
                           <button
                             onClick={() => void openSavedProposal(p.id)}
-                            className="flex-shrink-0 text-[11px] font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-md transition"
+                            className="flex-shrink-0 text-xs font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-md transition"
                           >
                             Open
                           </button>
                           <button
                             onClick={() => void deleteSavedProposal(p.id)}
-                            className="flex-shrink-0 p-1.5 text-slate-600 hover:text-red-400 transition"
+                            className="flex-shrink-0 p-1.5 text-slate-400 hover:text-red-400 transition"
                             title="Delete proposal"
                           >
                             <Trash2 size={13} />
@@ -842,10 +858,10 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                     })}
                   </select>
                   <div className="flex items-center gap-2 mt-2 min-h-[24px]">
-                    {ctxLoading && <Loader2 size={13} className="animate-spin text-slate-500" />}
+                    {ctxLoading && <Loader2 size={13} className="animate-spin text-slate-400" />}
                     {!ctxLoading && readinessChip}
                     {!ctxLoading && ctx && ctx.missingDocuments.length > 0 && (
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs text-slate-400">
                         {ctx.missingDocuments.length} document{ctx.missingDocuments.length > 1 ? 's' : ''} still to upload — the AI will flag them
                       </span>
                     )}
@@ -862,7 +878,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                   {outlineBusy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                   {outlineBusy ? 'Structuring your proposal…' : 'Generate outline'}
                 </button>
-                <span className="text-xs text-slate-500">Takes a few seconds · you review the structure before anything long is written</span>
+                <span className="text-xs text-slate-400">Takes a few seconds · you review the structure before anything long is written</span>
               </div>
             </div>
 
@@ -882,7 +898,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                         />
                       </div>
                     </div>
-                    <div className="text-center text-[11px] text-slate-500 mt-4">{template.name} · cover updates as you type</div>
+                    <div className="text-center text-xs text-slate-400 mt-4">{template.name} · cover updates as you type</div>
                   </div>
                 </>
               ) : (
@@ -945,27 +961,27 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                       onChange={(e) => patchSection(s.id, { title: e.target.value })}
                     />
                     {s.deterministic && (
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0" title="Built from the funder's real rules — not AI-written">
+                      <span className="text-xs font-bold uppercase tracking-wide text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0" title="Built from the funder's real rules — not AI-written">
                         Auto-checklist
                       </span>
                     )}
                     <button
                       onClick={() => patchSection(s.id, { include: !s.include })}
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${s.include ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${s.include ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}
                       aria-label={s.include ? 'Exclude section' : 'Include section'}
                     >
                       <Check size={14} />
                     </button>
                     <div className="flex flex-col">
-                      <button onClick={() => moveSection(s.id, -1)} disabled={i === 0} className="text-slate-500 hover:text-white disabled:opacity-25" aria-label="Move up"><ChevronUp size={14} /></button>
-                      <button onClick={() => moveSection(s.id, 1)} disabled={i === sections.length - 1} className="text-slate-500 hover:text-white disabled:opacity-25" aria-label="Move down"><ChevronDown size={14} /></button>
+                      <button onClick={() => moveSection(s.id, -1)} disabled={i === 0} className="text-slate-400 hover:text-white disabled:opacity-25" aria-label="Move up"><ChevronUp size={14} /></button>
+                      <button onClick={() => moveSection(s.id, 1)} disabled={i === sections.length - 1} className="text-slate-400 hover:text-white disabled:opacity-25" aria-label="Move down"><ChevronDown size={14} /></button>
                     </div>
-                    <button onClick={() => setSections((prev) => prev.filter((x) => x.id !== s.id))} className="text-slate-500 hover:text-red-400 transition" aria-label="Remove section"><Trash2 size={14} /></button>
+                    <button onClick={() => setSections((prev) => prev.filter((x) => x.id !== s.id))} className="text-slate-400 hover:text-red-400 transition" aria-label="Remove section"><Trash2 size={14} /></button>
                   </div>
                   <div className="pl-9 mt-1.5">
                     <div className="text-xs text-slate-400 leading-relaxed">{s.brief}</div>
                     {s.keyPoints.length > 0 && (
-                      <div className="text-[11px] text-slate-500 mt-1">{s.keyPoints.length} key point{s.keyPoints.length > 1 ? 's' : ''} to cover</div>
+                      <div className="text-xs text-slate-400 mt-1">{s.keyPoints.length} key point{s.keyPoints.length > 1 ? 's' : ''} to cover</div>
                     )}
                   </div>
                 </div>
@@ -1042,7 +1058,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
             {hasVisualExports ? (
               <>
                 <div className="flex items-center gap-2">
-                  <Palette size={14} className="text-slate-500 shrink-0" />
+                  <Palette size={14} className="text-slate-400 shrink-0" />
                   {PROPOSAL_TEMPLATES.map((t) => (
                     <button
                       key={t.id}
@@ -1070,7 +1086,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                   </button>
                   <div className="w-px h-5 bg-slate-700" />
                   <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg" aria-label="Zoom out"><ZoomOut size={15} /></button>
-                  <span className="text-[11px] text-slate-500 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                  <span className="text-xs text-slate-400 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
                   <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg" aria-label="Zoom in"><ZoomIn size={15} /></button>
                 </div>
               </>
@@ -1079,7 +1095,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                 <div className="flex items-center gap-2 text-xs text-slate-300">
                   <Lock size={13} className="text-amber-400 shrink-0" />
                   <span className="font-semibold">Orbital Text-Only Mode</span>
-                  <span className="text-slate-500 hidden sm:inline">· Visual templates &amp; designed PDFs unlock on Constellation</span>
+                  <span className="text-slate-400 hidden sm:inline">· Visual templates &amp; designed PDFs unlock on Constellation</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="hidden lg:block">{readinessChip}</div>
@@ -1128,7 +1144,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                     <div className="text-xs font-bold text-emerald-300 truncate">
                       {pendingOutlineCount} unwritten section{pendingOutlineCount > 1 ? 's' : ''}
                     </div>
-                    <div className="text-[10px] text-slate-400">Ready to write with AI</div>
+                    <div className="text-xs text-slate-400">Ready to write with AI</div>
                   </div>
                   <button
                     onClick={runFillAll}
@@ -1141,7 +1157,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                 </div>
               )}
               {sections.filter((s) => s.include).length === 0 && (
-                <div className="p-6 text-sm text-slate-500 text-center">All sections excluded. Include at least one section to build a proposal.</div>
+                <div className="p-6 text-sm text-slate-400 text-center">All sections excluded. Include at least one section to build a proposal.</div>
               )}
               {sections.map((s) => {
                 const active = activeSectionId === s.id;
@@ -1155,8 +1171,8 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                     >
                       <span className={`w-2 h-2 rounded-full shrink-0 ${busy ? 'bg-amber-400 animate-pulse' : s.deterministic ? 'bg-emerald-500' : pendingFill ? 'bg-slate-500' : 'bg-emerald-500'}`} />
                       <span className="text-sm font-bold text-white truncate flex-1">{s.title}</span>
-                      <span className="text-[10px] uppercase tracking-wide text-slate-500 shrink-0">{SECTION_KIND_LABELS[s.kind]}</span>
-                      <ChevronDown size={14} className={`text-slate-500 transition-transform shrink-0 ${active ? 'rotate-180' : ''}`} />
+                      <span className="text-xs uppercase tracking-wide text-slate-400 shrink-0">{SECTION_KIND_LABELS[s.kind]}</span>
+                      <ChevronDown size={14} className={`text-slate-400 transition-transform shrink-0 ${active ? 'rotate-180' : ''}`} />
                     </button>
 
                     {active && (
@@ -1170,11 +1186,11 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
 
                         {!s.deterministic && (
                           <div className="bg-slate-950/60 rounded-lg p-3 border border-slate-800">
-                            <div className="text-[11px] text-slate-500 leading-relaxed mb-2">
+                            <div className="text-xs text-slate-400 leading-relaxed mb-2">
                               <span className="font-bold text-slate-400">Brief:</span> {s.brief}
                             </div>
                             {s.keyPoints.length > 0 && (
-                              <ul className="text-[11px] text-slate-500 space-y-1">
+                              <ul className="text-xs text-slate-400 space-y-1">
                                 {s.keyPoints.map((kp, i) => (
                                   <li key={i} className="flex gap-1.5"><span className="text-emerald-500">•</span>{kp}</li>
                                 ))}
@@ -1198,7 +1214,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                             />
                             <button
                               onClick={() => patchSection(s.id, { paragraphs: s.paragraphs.filter((_, x) => x !== pi) })}
-                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 transition"
+                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-400 transition"
                               aria-label="Remove paragraph"
                             >
                               <Trash2 size={13} />
@@ -1208,7 +1224,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                         {s.status === 'filled' && (
                           <button
                             onClick={() => patchSection(s.id, { paragraphs: [...s.paragraphs, ''] })}
-                            className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-emerald-400 transition"
+                            className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition"
                           >
                             <Plus size={12} /> Add paragraph
                           </button>
@@ -1227,13 +1243,13 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                                 patchSection(s.id, { bullets: next });
                               }}
                             />
-                            <button onClick={() => patchSection(s.id, { bullets: s.bullets.filter((_, x) => x !== bi) })} className="text-slate-600 hover:text-red-400 shrink-0 transition" aria-label="Remove bullet"><Trash2 size={12} /></button>
+                            <button onClick={() => patchSection(s.id, { bullets: s.bullets.filter((_, x) => x !== bi) })} className="text-slate-400 hover:text-red-400 shrink-0 transition" aria-label="Remove bullet"><Trash2 size={12} /></button>
                           </div>
                         ))}
                         {s.status === 'filled' && (
                           <button
                             onClick={() => patchSection(s.id, { bullets: [...s.bullets, ''] })}
-                            className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-emerald-400 transition"
+                            className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition"
                           >
                             <Plus size={12} /> Add bullet
                           </button>
@@ -1262,7 +1278,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                                     patchSection(s.id, { stats: next });
                                   }}
                                 />
-                                <button onClick={() => patchSection(s.id, { stats: s.stats.filter((_, x) => x !== si) })} className="text-slate-600 hover:text-red-400 shrink-0 transition" aria-label="Remove stat"><Trash2 size={12} /></button>
+                                <button onClick={() => patchSection(s.id, { stats: s.stats.filter((_, x) => x !== si) })} className="text-slate-400 hover:text-red-400 shrink-0 transition" aria-label="Remove stat"><Trash2 size={12} /></button>
                               </div>
                             ))}
                           </div>
@@ -1275,7 +1291,7 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                               {s.table.columns.map((c, ci) => (
                                 <input
                                   key={ci}
-                                  className="flex-1 min-w-0 bg-transparent text-[11px] font-bold uppercase tracking-wide text-slate-400 focus:outline-none"
+                                  className="flex-1 min-w-0 bg-transparent text-xs font-bold uppercase tracking-wide text-slate-400 focus:outline-none"
                                   value={c}
                                   onChange={(e) => {
                                     const columns = [...s.table!.columns];
@@ -1299,12 +1315,12 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                                     }}
                                   />
                                 ))}
-                                <button onClick={() => patchSection(s.id, { table: { ...s.table!, rows: s.table!.rows.filter((_, x) => x !== ri) } })} className="text-slate-600 hover:text-red-400 shrink-0 transition" aria-label="Remove row"><Trash2 size={11} /></button>
+                                <button onClick={() => patchSection(s.id, { table: { ...s.table!, rows: s.table!.rows.filter((_, x) => x !== ri) } })} className="text-slate-400 hover:text-red-400 shrink-0 transition" aria-label="Remove row"><Trash2 size={11} /></button>
                               </div>
                             ))}
                             <button
                               onClick={() => patchSection(s.id, { table: { ...s.table!, rows: [...s.table!.rows, s.table!.columns.map(() => '')] } })}
-                              className="w-full flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-emerald-400 py-1.5 hover:bg-slate-800/50 transition"
+                              className="w-full flex items-center justify-center gap-1 text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1.5 hover:bg-slate-800/50 transition"
                             >
                               <Plus size={11} /> Add row
                             </button>
@@ -1331,10 +1347,10 @@ const ProposalStudio: React.FC<ProposalStudioProps> = ({ user, onClose, prefill,
                               </button>
                             </div>
                             <div className="flex items-center gap-2">
-                              <button onClick={() => moveSection(s.id, -1)} className="text-slate-500 hover:text-white transition" aria-label="Move up"><ChevronUp size={14} /></button>
-                              <button onClick={() => moveSection(s.id, 1)} className="text-slate-500 hover:text-white transition" aria-label="Move down"><ChevronDown size={14} /></button>
-                              <button onClick={() => patchSection(s.id, { include: false })} className="text-slate-500 hover:text-white text-[11px] font-semibold transition">Exclude from document</button>
-                              <button onClick={() => setSections((prev) => prev.filter((x) => x.id !== s.id))} className="ml-auto text-slate-600 hover:text-red-400 transition" aria-label="Delete section"><Trash2 size={14} /></button>
+                              <button onClick={() => moveSection(s.id, -1)} className="text-slate-400 hover:text-white transition" aria-label="Move up"><ChevronUp size={14} /></button>
+                              <button onClick={() => moveSection(s.id, 1)} className="text-slate-400 hover:text-white transition" aria-label="Move down"><ChevronDown size={14} /></button>
+                              <button onClick={() => patchSection(s.id, { include: false })} className="text-slate-400 hover:text-white text-xs font-semibold transition">Exclude from document</button>
+                              <button onClick={() => setSections((prev) => prev.filter((x) => x.id !== s.id))} className="ml-auto text-slate-400 hover:text-red-400 transition" aria-label="Delete section"><Trash2 size={14} /></button>
                             </div>
                           </div>
                         )}

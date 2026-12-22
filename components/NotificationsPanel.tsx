@@ -3,6 +3,7 @@ import { collection, query, orderBy, onSnapshot, doc, updateDoc, writeBatch } fr
 import { db } from '../services/firebase';
 import { User, AppNotification } from '../types';
 import { Bell, CheckCircle2, AlertCircle, Info, BellRing, X } from 'lucide-react';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface NotificationsPanelProps {
   user: User | null;
@@ -13,6 +14,11 @@ interface NotificationsPanelProps {
 const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ user, onClose, onNavigate }) => {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    lockScroll: false,
+  });
 
   useEffect(() => {
     if (!user) {
@@ -74,18 +80,18 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ user, onClose, 
   const getIcon = (type?: string, isRead?: boolean) => {
     switch (type) {
       case 'success':
-        return <CheckCircle2 size={20} className={isRead ? 'text-gray-500' : 'text-emerald-400'} />;
+        return <CheckCircle2 size={20} className={isRead ? 'text-gray-400' : 'text-emerald-400'} />;
       case 'alert':
         return (
           <div className="relative">
-            <AlertCircle size={20} className={isRead ? 'text-gray-500' : 'text-rose-400 animate-pulse'} />
+            <AlertCircle size={20} className={isRead ? 'text-gray-400' : 'text-rose-400 animate-pulse'} />
             {!isRead && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-500 animate-ping" />}
           </div>
         );
       case 'warning':
-        return <AlertCircle size={20} className={isRead ? 'text-gray-500' : 'text-amber-400'} />;
+        return <AlertCircle size={20} className={isRead ? 'text-gray-400' : 'text-amber-400'} />;
       default:
-        return <Info size={20} className={isRead ? 'text-gray-500' : 'text-purple-400'} />;
+        return <Info size={20} className={isRead ? 'text-gray-400' : 'text-purple-400'} />;
     }
   };
 
@@ -105,24 +111,36 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ user, onClose, 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
-    <div className="absolute right-0 top-12 mt-2 w-80 max-h-[70vh] bg-[#0A0A18]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl flex flex-col z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 origin-top-right">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="notifications-panel-title"
+      tabIndex={-1}
+      className="absolute right-0 top-12 mt-2 w-80 max-h-[70vh] bg-[#0A0A18]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl flex flex-col z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 origin-top-right focus:outline-none"
+    >
       <div className="p-4 border-b border-white/5 flex justify-between items-center bg-white/5">
          <div className="flex items-center gap-2">
-            <BellRing size={16} className="text-purple-400" />
-            <h3 className="font-bold text-sm">Notifications</h3>
+            <BellRing size={16} className="text-purple-400" aria-hidden="true" />
+            <h3 id="notifications-panel-title" className="font-bold text-sm">Notifications</h3>
             {unreadCount > 0 && (
-              <span className="bg-purple-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+              <span className="bg-purple-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                 {unreadCount}
               </span>
             )}
          </div>
          <div className="flex items-center gap-2">
            {unreadCount > 0 && (
-             <button onClick={markAllAsRead} className="text-[10px] uppercase font-bold text-gray-400 hover:text-white transition-colors">
+             <button type="button" onClick={markAllAsRead} className="text-xs uppercase font-bold text-gray-400 hover:text-white transition-colors">
                Mark all read
              </button>
            )}
-           <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/10">
+           <button
+             type="button"
+             onClick={onClose}
+             aria-label="Close notifications"
+             className="text-gray-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+           >
              <X size={16} />
            </button>
          </div>
@@ -130,24 +148,32 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ user, onClose, 
       
       <div className="flex-1 overflow-y-auto hide-scrollbar">
         {isLoading ? (
-          <div className="flex justify-center p-8">
+          <div className="flex justify-center p-8" role="status" aria-label="Loading notifications">
              <div className="w-5 h-5 rounded-full border-2 border-purple-500 border-t-transparent animate-spin"></div>
           </div>
         ) : notifications.length === 0 ? (
           <div className="p-8 text-center text-gray-400 flex flex-col items-center gap-3">
              <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-2">
-                <Bell size={24} className="opacity-50" />
+                <Bell size={24} className="opacity-50" aria-hidden="true" />
              </div>
              <p className="text-sm font-medium">You're all caught up!</p>
-             <p className="text-xs text-gray-500">We'll notify you when there's an update on your applications.</p>
+             <p className="text-xs text-gray-400">We'll notify you when there's an update on your applications.</p>
           </div>
         ) : (
           <div className="divide-y divide-white/5">
              {notifications.map(n => (
                <div 
                  key={n.id} 
+                 role="button"
+                 tabIndex={0}
                  onClick={() => handleNotificationClick(n)}
-                 className={`p-4 transition-colors cursor-pointer flex gap-3 hover:bg-white/5 ${!n.isRead ? 'bg-purple-900/10' : ''}`}
+                 onKeyDown={(e) => {
+                   if (e.key === 'Enter' || e.key === ' ') {
+                     e.preventDefault();
+                     handleNotificationClick(n);
+                   }
+                 }}
+                 className={`p-4 transition-colors cursor-pointer flex gap-3 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500 ${!n.isRead ? 'bg-purple-900/10' : ''}`}
                >
                   <div className="shrink-0 mt-0.5">
                      {getIcon(n.type, n.isRead)}
@@ -156,22 +182,24 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ user, onClose, 
                      <h4 className={`text-sm mb-1 ${!n.isRead ? 'font-bold text-white' : 'font-medium text-gray-300'}`}>
                         {n.title}
                      </h4>
-                     <p className={`text-xs mb-2 ${!n.isRead ? 'text-gray-300' : 'text-gray-500'}`}>
+                     <p className={`text-xs mb-2 ${!n.isRead ? 'text-gray-300' : 'text-gray-400'}`}>
                         {n.message}
                      </p>
                      {n.cutoffDate && (
-                       <div className="mb-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                       <div className="mb-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
                          ⏰ Cutoff: {new Date(n.cutoffDate).toLocaleString('en-ZA', { dateStyle: 'short', timeStyle: 'short' })}
                        </div>
                      )}
-                     <p className="text-[10px] text-gray-500 font-medium">
+                     <p className="text-xs text-gray-400 font-medium">
                         {new Date(n.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}
                      </p>
                   </div>
                   {!n.isRead && (
                     <button 
+                      type="button"
                       onClick={(e) => markAsRead(n.id, e)}
-                      className="shrink-0 w-2 h-2 rounded-full bg-purple-500 self-center"
+                      aria-label={`Mark "${n.title}" as read`}
+                      className="shrink-0 w-2 h-2 rounded-full bg-purple-500 self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
                       title="Mark as read"
                     />
                   )}

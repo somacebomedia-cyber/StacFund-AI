@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, X, Loader2, AlertTriangle } from 'lucide-react';
 import { el, ELEMENT_TAXONOMY } from '../utils/elementTypes';
 import { exportElementsToPdf } from '../utils/pdfExporter';
+import { ensureDocumentFontsLoaded } from '../utils/loadDocumentFonts';
 
 interface BusinessPlanDocumentProps {
   data: any;
@@ -15,6 +16,10 @@ const BusinessPlanDocument: React.FC<BusinessPlanDocumentProps> = ({ data, busin
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<{ current: number; total: number } | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void ensureDocumentFontsLoaded();
+  }, []);
 
   const handlePrint = async () => {
     const container = printRef.current;
@@ -239,7 +244,12 @@ const renderText = (text: string | undefined) => {
 
   return (
     <BusinessPlanContext.Provider value={{ businessInfo }}>
-    <div className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-black/95 overflow-y-auto w-full custom-scrollbar">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Business plan document"
+      className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-black/95 overflow-y-auto w-full custom-scrollbar"
+    >
       <style>{`
         @media print {
           @page { margin: 0; size: A4 portrait; }
@@ -277,8 +287,10 @@ const renderText = (text: string | undefined) => {
               </span>
             )}
           </button>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
+            aria-label="Close business plan document"
             className="p-3 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all backdrop-blur-md"
           >
             <X size={24} />

@@ -27,9 +27,9 @@ export interface PlanEditorPanelProps {
   onRewrite: (subId: string, instruction?: string) => void;
 }
 
-const labelCls = 'block text-[10px] font-bold text-slate-400 uppercase tracking-[0.12em] mb-1.5';
+const labelCls = 'block text-xs font-bold text-slate-400 uppercase tracking-[0.12em] mb-1.5';
 const inputCls =
-  'w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition';
+  'w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition';
 const areaCls = `${inputCls} min-h-[72px] resize-y leading-relaxed`;
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
@@ -73,11 +73,11 @@ const BlockEditor: React.FC<{
   return (
     <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
       <div className="flex items-center justify-between mb-2.5">
-        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-400">{typeLabel[b.type] || b.type}</span>
+        <span className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-400">{typeLabel[b.type] || b.type}</span>
         <div className="flex items-center gap-1">
-          <button onClick={() => onMove(-1)} className="p-1 text-slate-500 hover:text-white transition" title="Move up"><ChevronUp size={11} /></button>
-          <button onClick={() => onMove(1)} className="p-1 text-slate-500 hover:text-white transition" title="Move down"><ChevronDown size={11} /></button>
-          <button onClick={onDelete} className="p-1 text-slate-500 hover:text-red-400 transition" title="Delete block"><Trash2 size={11} /></button>
+          <button type="button" onClick={() => onMove(-1)} aria-label="Move block up" className="p-1 text-slate-400 hover:text-white transition" title="Move up"><ChevronUp size={11} /></button>
+          <button type="button" onClick={() => onMove(1)} aria-label="Move block down" className="p-1 text-slate-400 hover:text-white transition" title="Move down"><ChevronDown size={11} /></button>
+          <button type="button" onClick={onDelete} aria-label="Delete block" className="p-1 text-slate-400 hover:text-red-400 transition" title="Delete block"><Trash2 size={11} /></button>
         </div>
       </div>
 
@@ -152,12 +152,12 @@ const BlockEditor: React.FC<{
           <div className="flex gap-2">
             <button
               onClick={() => onPatch({ stats: [...(b.stats || []), { value: '', label: '' }] })}
-              className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300"
+              className="text-xs font-bold text-emerald-400 hover:text-emerald-300"
             >+ chip</button>
             {(b.stats || []).length > 1 && (
               <button
                 onClick={() => onPatch({ stats: (b.stats || []).slice(0, -1) })}
-                className="text-[11px] font-bold text-slate-500 hover:text-slate-300"
+                className="text-xs font-bold text-slate-400 hover:text-slate-300"
               >− chip</button>
             )}
           </div>
@@ -173,7 +173,7 @@ const BlockEditor: React.FC<{
             onChange={(e) => onPatch({ table: { ...(b.table || { columns: [], rows: [] }), ...textToTable(e.target.value) } })}
             placeholder={'Header 1 | Header 2 | Header 3\nCell | Cell | Cell'}
           />
-          <p className="text-[10px] text-slate-500">First line = header row. Separate cells with |</p>
+          <p className="text-xs text-slate-400">First line = header row. Separate cells with |</p>
         </div>
       )}
 
@@ -201,7 +201,7 @@ const BlockEditor: React.FC<{
             onChange={(e) => onPatch({ kv: { ...(b.kv || { rows: [] }), rows: textToRows(e.target.value) } })}
             placeholder={'Key | Value\nKey | Value'}
           />
-          <p className="text-[10px] text-slate-500">One row per line: Key | Value</p>
+          <p className="text-xs text-slate-400">One row per line: Key | Value</p>
         </div>
       )}
 
@@ -234,7 +234,7 @@ const BlockEditor: React.FC<{
             })}
             placeholder={'Year 1 450000\nYear 2 900000'}
           />
-          <p className="text-[10px] text-slate-500">One point per line: Label value</p>
+          <p className="text-xs text-slate-400">One point per line: Label value</p>
         </div>
       )}
     </div>
@@ -287,7 +287,7 @@ const PlanEditorPanel: React.FC<PlanEditorPanelProps> = ({
   }
 
   if (!subsection) {
-    return <div className="text-sm text-slate-500 py-8 text-center">Select a section to edit it.</div>;
+    return <div className="text-sm text-slate-400 py-8 text-center">Select a section to edit it.</div>;
   }
 
   const words = subsectionWordCount(subsection);
@@ -297,8 +297,8 @@ const PlanEditorPanel: React.FC<PlanEditorPanelProps> = ({
     <div className="space-y-4">
       <div>
         <div className="flex items-center justify-between mb-1">
-          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{chapterTitle}</span>
-          <span className={`text-[10px] font-bold ${pct < 60 ? 'text-amber-400' : 'text-emerald-400'}`}>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">{chapterTitle}</span>
+          <span className={`text-xs font-bold ${pct < 60 ? 'text-amber-400' : 'text-emerald-400'}`}>
             {words} / {subsection.targetWords} words
           </span>
         </div>
@@ -313,7 +313,7 @@ const PlanEditorPanel: React.FC<PlanEditorPanelProps> = ({
       {subsection.deterministic ? (
         <div className="rounded-lg border border-slate-700 bg-slate-800/40 p-3 flex items-start gap-2">
           <ShieldCheck size={13} className="text-emerald-400 mt-0.5 flex-shrink-0" />
-          <span className="text-[11px] text-slate-400 leading-relaxed">
+          <span className="text-xs text-slate-400 leading-relaxed">
             This section is generated from your real data (funding-needs register or funder requirements) — the figures are never AI-rewritten.
             Edit the blocks below directly, or update the source data in your profile / Needs tab.
           </span>
@@ -341,7 +341,7 @@ const PlanEditorPanel: React.FC<PlanEditorPanelProps> = ({
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[11px] text-slate-500">
+      <div className="flex items-center gap-2 text-xs text-slate-400">
         <Type size={11} />
         <span>{subsection.blocks.length} block{subsection.blocks.length === 1 ? '' : 's'} — edit, reorder or delete</span>
       </div>
@@ -357,7 +357,7 @@ const PlanEditorPanel: React.FC<PlanEditorPanelProps> = ({
           />
         ))}
         {!subsection.blocks.length && (
-          <div className="text-center text-xs text-slate-500 py-6 border border-dashed border-slate-800 rounded-lg">
+          <div className="text-center text-xs text-slate-400 py-6 border border-dashed border-slate-800 rounded-lg">
             No content yet — use Rewrite to generate it.
           </div>
         )}

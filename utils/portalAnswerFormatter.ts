@@ -22,11 +22,11 @@ export interface CopySection {
   fields: CopyFieldItem[];
 }
 
-function formatQuestionValue(q: PortalQuestion, raw: string): { display: string; hint?: string } {
+function formatQuestionValue(q: PortalQuestion, raw: string, answers: AnswerMap): { display: string; hint?: string } {
   const trimmed = raw.trim();
   if (q.type === 'choice' && q.options) {
     const match = q.options.find((opt) => opt.value === trimmed);
-    const transformed = q.portal?.portalTransform ? String(q.portal.portalTransform(trimmed) ?? '') : '';
+    const transformed = q.portal?.portalTransform ? String(q.portal.portalTransform(trimmed, answers) ?? '') : '';
     const display = match ? match.label : trimmed;
     const hint =
       transformed && transformed.toLowerCase() !== display.toLowerCase() && transformed !== trimmed
@@ -58,7 +58,7 @@ export function buildCopySectionsFromPortalTemplate(
       if (isBlank(raw)) continue;
       if (q.type === 'check' && raw !== 'yes') continue;
 
-      const { display, hint } = formatQuestionValue(q, raw);
+      const { display, hint } = formatQuestionValue(q, raw, answers);
       if (!display) continue;
       fields.push({
         id: `${section.id}:${q.key}`,

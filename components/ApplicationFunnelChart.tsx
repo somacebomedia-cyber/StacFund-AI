@@ -222,9 +222,9 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
             className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-purple-500/10"
           >
-            <span className="text-[9px] uppercase font-black text-purple-400 block tracking-wider mb-0.5">1. In Draft</span>
+            <span className="text-xs uppercase font-black text-purple-400 block tracking-wider mb-0.5">1. In Draft</span>
             <span className="text-base font-mono font-black text-white">{stageStats.drafts}</span>
-            <span className="text-[9px] text-gray-400 block mt-0.5">Preparing Docs</span>
+            <span className="text-xs text-gray-400 block mt-0.5">Preparing Docs</span>
           </motion.div>
 
           <motion.div 
@@ -234,9 +234,9 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
             className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-blue-500/10"
           >
-            <span className="text-[9px] uppercase font-black text-blue-400 block tracking-wider mb-0.5">2. Submitted</span>
+            <span className="text-xs uppercase font-black text-blue-400 block tracking-wider mb-0.5">2. Submitted</span>
             <span className="text-base font-mono font-black text-white">{stageStats.submitted}</span>
-            <span className="text-[9px] text-blue-400/80 font-bold block mt-0.5">{stageStats.submissionRate}% rate</span>
+            <span className="text-xs text-blue-400/80 font-bold block mt-0.5">{stageStats.submissionRate}% rate</span>
           </motion.div>
 
           <motion.div 
@@ -246,9 +246,9 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
             className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-amber-500/10"
           >
-            <span className="text-[9px] uppercase font-black text-amber-400 block tracking-wider mb-0.5">3. In Review</span>
+            <span className="text-xs uppercase font-black text-amber-400 block tracking-wider mb-0.5">3. In Review</span>
             <span className="text-base font-mono font-black text-white">{stageStats.underReview}</span>
-            <span className="text-[9px] text-amber-400/80 font-bold block mt-0.5">Due Diligence</span>
+            <span className="text-xs text-amber-400/80 font-bold block mt-0.5">Due Diligence</span>
           </motion.div>
 
           <motion.div 
@@ -258,9 +258,9 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
             className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-emerald-500/10"
           >
-            <span className="text-[9px] uppercase font-black text-emerald-400 block tracking-wider mb-0.5">4. Awarded</span>
+            <span className="text-xs uppercase font-black text-emerald-400 block tracking-wider mb-0.5">4. Awarded</span>
             <span className="text-base font-mono font-black text-white">{stageStats.approved}</span>
-            <span className="text-[9px] text-emerald-400/80 font-bold block mt-0.5">{stageStats.approvalRate}% success</span>
+            <span className="text-xs text-emerald-400/80 font-bold block mt-0.5">{stageStats.approvalRate}% success</span>
           </motion.div>
         </div>
       </div>
@@ -272,7 +272,7 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
         transition={{ duration: 0.4, delay: 0.55 }}
         className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-xs relative z-10"
       >
-        <span className="text-gray-500">
+        <span className="text-gray-400">
           {stageStats.totalStarted === 0 
             ? 'No applications started yet. Cohort benchmarks shown.' 
             : `${stageStats.approved} approved out of ${stageStats.totalStarted} total submissions`}

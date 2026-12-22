@@ -386,6 +386,10 @@
     box-shadow: 0 0 20px hsl(var(--primary) / 0.15), 0 0 40px hsl(var(--secondary) / 0.1);
   }
 
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   /* ── Space Image Art Direction ──
      Previously duplicated identically 3x (hero/auth/dashboard) — same
      background-color and gradient overlay in each, just different class
@@ -394,7 +398,7 @@
   .bg-space-auth,
   .bg-space-dashboard {
     background-color: hsl(var(--background));
-    background-image: linear-gradient(hsl(var(--background) / 0.75), hsl(var(--background) / 0.75)), url('./src/assets/images/astronaut_background_png_1779097044670.png');
+    background-image: linear-gradient(hsl(var(--background) / 0.75), hsl(var(--background) / 0.75)), url('./src/assets/images/astronaut_background.webp');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

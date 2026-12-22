@@ -61,9 +61,9 @@ export interface PlanSetupPanelProps {
   onUpgrade?: () => void;
 }
 
-const labelCls = 'block text-[10px] font-bold text-slate-400 uppercase tracking-[0.12em] mb-1.5';
+const labelCls = 'block text-xs font-bold text-slate-400 uppercase tracking-[0.12em] mb-1.5';
 const inputCls =
-  'w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition';
+  'w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition';
 
 const OVERRIDES: { id: DepthOverride; label: string }[] = [
   { id: 'auto', label: 'Auto' },
@@ -138,20 +138,20 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
                 <div key={p.id} className="flex items-center gap-3 rounded-lg bg-slate-800/50 border border-slate-800 px-3 py-2.5">
                   <div className="flex-1 min-w-0">
                     <div className="text-[13px] font-semibold text-slate-200 truncate">{p.title}</div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-slate-400">
                       ≈ {p.pagesEst} pages · {p.words.toLocaleString('en-ZA')} words · updated{' '}
                       {new Date(p.updatedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}
                     </div>
                   </div>
                   <button
                     onClick={() => onOpenSavedPlan?.(p.id)}
-                    className="flex-shrink-0 text-[11px] font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-md transition"
+                    className="flex-shrink-0 text-xs font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-md transition"
                   >
                     Open
                   </button>
                   <button
                     onClick={() => onDeleteSavedPlan?.(p.id)}
-                    className="flex-shrink-0 p-1.5 text-slate-600 hover:text-red-400 transition"
+                    className="flex-shrink-0 p-1.5 text-slate-400 hover:text-red-400 transition"
                     title="Delete plan"
                   >
                     <Trash2 size={13} />
@@ -205,9 +205,9 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
               })}
             </select>
             <div className="flex items-center gap-2 mt-2 min-h-[22px]">
-              {ctxLoading && <Loader2 size={13} className="animate-spin text-slate-500" />}
+              {ctxLoading && <Loader2 size={13} className="animate-spin text-slate-400" />}
               {!ctxLoading && readiness && (
-                <span className={`flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full ${
+                <span className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
                   readiness.fail > 0 ? 'bg-red-500/15 text-red-300' : readiness.unknown > 0 ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
                 }`}>
                   {readiness.fail > 0 ? <AlertTriangle size={12} /> : readiness.unknown > 0 ? <HelpCircle size={12} /> : <ShieldCheck size={12} />}
@@ -215,7 +215,7 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
                 </span>
               )}
               {!ctxLoading && ctx && ctx.missingDocuments.length > 0 && (
-                <span className="text-[11px] text-slate-500">{ctx.missingDocuments.length} document{ctx.missingDocuments.length > 1 ? 's' : ''} still to upload — the plan will flag them</span>
+                <span className="text-xs text-slate-400">{ctx.missingDocuments.length} document{ctx.missingDocuments.length > 1 ? 's' : ''} still to upload — the plan will flag them</span>
               )}
             </div>
           </div>
@@ -241,7 +241,7 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
             }`}
           >
             <div className="flex items-center gap-2 mb-1.5">
-              <Wallet size={14} className={fundingNeeds ? 'text-emerald-400' : 'text-slate-500'} />
+              <Wallet size={14} className={fundingNeeds ? 'text-emerald-400' : 'text-slate-400'} />
               <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">Financials — your real figures</span>
             </div>
             {fundingNeeds ? (
@@ -263,7 +263,7 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
                     '. Enter the amount requested above to reconcile the register against it.'
                   )}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
                   The Financial Plan chapter is built from these real figures — the itemised use-of-funds table, totals and reconciliation are generated in code, never AI-estimated.
                   {fundingNeeds.gapRand > 0 && (
                     <span className="text-amber-300"> Shortfall of {formatRandAmount(fundingNeeds.gapRand)} — add the missing items in the Needs tab or motivate the balance as contingency.</span>
@@ -311,7 +311,7 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
             <BookOpen size={15} className="text-emerald-400" />
             <span className="text-sm font-bold text-white">Length & depth</span>
           </div>
-          <p className="text-[11px] text-slate-500 mb-4">Set automatically from the funder and the amount requested.</p>
+          <p className="text-xs text-slate-400 mb-4">Set automatically from the funder and the amount requested.</p>
 
           <div className="flex items-center gap-1 mb-4">
             {OVERRIDES.map((o) => (
@@ -328,7 +328,7 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
           </div>
 
           <div className="text-center py-4 border-y border-slate-800 mb-4">
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 mb-1">Target length</div>
+            <div className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400 mb-1">Target length</div>
             <div className="text-4xl font-black text-white leading-none">
               {depth.targetPages} <span className="text-base font-bold text-slate-400">pages</span>
             </div>
@@ -338,14 +338,14 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
           </div>
 
           <dl className="text-xs space-y-2 mb-4">
-            <div className="flex justify-between"><dt className="text-slate-500">Funder profile</dt><dd className="text-slate-300 font-semibold text-right">{depth.categoryLabel}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">Word budget</dt><dd className="text-slate-300 font-semibold">{depth.targetWords.toLocaleString('en-ZA')} words</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">Generation time</dt><dd className="text-slate-300 font-semibold">≈ {Math.max(6, Math.round(depth.targetWords / 2600))}–{Math.max(10, Math.round(depth.targetWords / 1500))} min</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">Sections written</dt><dd className="text-slate-300 font-semibold">{35 + Math.round(depth.expansionRatio * 24)}–{45 + Math.round(depth.expansionRatio * 20)} AI calls</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-400">Funder profile</dt><dd className="text-slate-300 font-semibold text-right">{depth.categoryLabel}</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-400">Word budget</dt><dd className="text-slate-300 font-semibold">{depth.targetWords.toLocaleString('en-ZA')} words</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-400">Generation time</dt><dd className="text-slate-300 font-semibold">≈ {Math.max(6, Math.round(depth.targetWords / 2600))}–{Math.max(10, Math.round(depth.targetWords / 1500))} min</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-400">Sections written</dt><dd className="text-slate-300 font-semibold">{35 + Math.round(depth.expansionRatio * 24)}–{45 + Math.round(depth.expansionRatio * 20)} AI calls</dd></div>
           </dl>
 
           {quota && (
-            <div className={`rounded-lg p-3 text-[11px] leading-relaxed ${quotaShort ? 'bg-amber-500/10 text-amber-300' : 'bg-slate-800/60 text-slate-400'}`}>
+            <div className={`rounded-lg p-3 text-xs leading-relaxed ${quotaShort ? 'bg-amber-500/10 text-amber-300' : 'bg-slate-800/60 text-slate-400'}`}>
               <div className="flex justify-between mb-1.5">
                 <span>Estimated AI usage</span>
                 <span className="font-bold">{(estTokens / 1000).toFixed(0)}k tokens {quotaPct !== null ? `(${quotaPct}% of monthly)` : ''}</span>
@@ -365,7 +365,7 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
         {allowVisualThemes ? (
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
             <div className="text-sm font-bold text-white mb-1">Look</div>
-            <p className="text-[11px] text-slate-500 mb-4">Professional &amp; sober — serif text, one accent colour, thin rules. No stock imagery, no decorative graphics.</p>
+            <p className="text-xs text-slate-400 mb-4">Professional &amp; sober — serif text, one accent colour, thin rules. No stock imagery, no decorative graphics.</p>
             <div className="grid grid-cols-2 gap-2.5">
               {PLAN_THEMES.map((t) => (
                 <button
@@ -422,7 +422,7 @@ const PlanSetupPanel: React.FC<PlanSetupPanelProps> = ({
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
           {busy ? 'Structuring your plan…' : 'Generate the outline'}
         </button>
-        <p className="text-[11px] text-slate-500 text-center">
+        <p className="text-xs text-slate-400 text-center">
           You review and edit the outline before any long writing starts.
         </p>
       </div>

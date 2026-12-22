@@ -49,7 +49,7 @@ const HEALTH_STYLES: Record<string, { color: string; bg: string; icon: React.Rea
   healthy: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', icon: <CheckCircle2 className="w-4 h-4" />, label: 'Healthy' },
   degraded: { color: 'text-amber-400', bg: 'bg-amber-500/10', icon: <AlertCircle className="w-4 h-4" />, label: 'Degraded' },
   unhealthy: { color: 'text-rose-400', bg: 'bg-rose-500/10', icon: <XCircle className="w-4 h-4" />, label: 'Unhealthy' },
-  disabled: { color: 'text-slate-500', bg: 'bg-slate-500/10', icon: <ShieldAlert className="w-4 h-4" />, label: 'Disabled' },
+  disabled: { color: 'text-slate-400', bg: 'bg-slate-500/10', icon: <ShieldAlert className="w-4 h-4" />, label: 'Disabled' },
 };
 
 function formatNumber(n: number): string {
@@ -136,7 +136,7 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
           </div>
           <div>
             <h3 className="text-sm font-semibold text-white">AI Gateway</h3>
-            <p className="text-[11px] text-slate-400">Multi-provider router &amp; usage</p>
+            <p className="text-xs text-slate-400">Multi-provider router &amp; usage</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -144,15 +144,17 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
             <button
               onClick={handleProbe}
               disabled={probing}
-              className="px-2.5 py-1.5 text-[11px] rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10 disabled:opacity-50 flex items-center gap-1.5"
+              className="px-2.5 py-1.5 text-xs rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10 disabled:opacity-50 flex items-center gap-1.5"
             >
               {probing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
               Probe
             </button>
           )}
           <button
+            type="button"
             onClick={refresh}
             disabled={loading}
+            aria-label="Refresh AI gateway status"
             className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-50"
             title="Refresh"
           >
@@ -193,18 +195,18 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
                     </span>
                     <span className="text-sm font-medium text-white truncate">{p.label}</span>
                     {p.paid && (
-                      <span className="px-1 py-0.5 text-[9px] rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      <span className="px-1 py-0.5 text-xs rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
                         PAID
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                  <div className="text-xs text-slate-400 mt-0.5 truncate">
                     {p.defaultModel}
                   </div>
                 </div>
-                <span className={`text-[10px] font-medium ${style.color}`}>{style.label}</span>
+                <span className={`text-xs font-medium ${style.color}`}>{style.label}</span>
               </div>
-              <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400">
+              <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
                 <span>Fails: {p.consecutiveFailures}</span>
                 <span className="flex items-center gap-1">
                   <Clock className="w-2.5 h-2.5" />
@@ -212,7 +214,7 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
                 </span>
               </div>
               {p.lastError && p.health !== 'healthy' && (
-                <div className="mt-1.5 text-[10px] text-rose-300/80 line-clamp-2">
+                <div className="mt-1.5 text-xs text-rose-300/80 line-clamp-2">
                   {p.lastError}
                 </div>
               )}
@@ -220,7 +222,7 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
           );
         })}
         {providers.length === 0 && !loading && (
-          <div className="col-span-full text-center py-6 text-xs text-slate-500">
+          <div className="col-span-full text-center py-6 text-xs text-slate-400">
             No providers configured. Set GEMINI_API_KEY in .env to enable the primary provider.
           </div>
         )}
@@ -230,14 +232,14 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
       {!compact && usage && (
         <div className="p-3 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-200 flex items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-200 flex items-center gap-1.5">
               <Gauge className="w-3.5 h-3.5 text-indigo-300" />
               Your usage (24h)
             </span>
-            <span className="text-[10px] text-slate-400 capitalize">{usage.plan} plan</span>
+            <span className="text-xs text-slate-400 capitalize">{usage.plan} plan</span>
           </div>
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
+            <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Requests</span>
               <span>{usage.requests} / {formatNumber(usage.requestLimit)}</span>
             </div>
@@ -249,7 +251,7 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
                 transition={{ duration: 0.4 }}
               />
             </div>
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
+            <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Tokens</span>
               <span>{formatNumber(usage.tokensUsed)} / {formatNumber(usage.tokenLimit)}</span>
             </div>
@@ -264,13 +266,13 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
           </div>
           {Object.keys(usage.byProvider).length > 0 && (
             <div className="pt-1.5 border-t border-white/5">
-              <div className="text-[10px] text-slate-500 mb-1">By provider</div>
+              <div className="text-xs text-slate-400 mb-1">By provider</div>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.entries(usage.byProvider) as [string, { requests: number; tokens: number } | undefined][])
                   .map(([id, stats]) => (
                   <span
                     key={id}
-                    className="px-1.5 py-0.5 text-[10px] rounded bg-white/5 text-slate-300 border border-white/10"
+                    className="px-1.5 py-0.5 text-xs rounded bg-white/5 text-slate-300 border border-white/10"
                   >
                     {id}: {stats?.requests || 0} req · {formatNumber(stats?.tokens || 0)} tok
                   </span>
@@ -282,7 +284,7 @@ export const AIGatewayPanel: React.FC<AIGatewayPanelProps> = ({ adminSecret, com
       )}
 
       {/* Footer hint */}
-      <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+      <div className="flex items-center gap-1.5 text-xs text-slate-400">
         <Activity className="w-2.5 h-2.5" />
         <span>
           {paidEnabled

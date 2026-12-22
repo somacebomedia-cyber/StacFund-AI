@@ -180,7 +180,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
         if (err?.message?.includes('offline') || err?.code === 'unavailable') {
           console.warn('Profile data fetch offline, will sync once connected.');
         } else {
-          handleFirestoreError(error, OperationType.GET, `users/${user.id}`);
+          handleFirestoreError(error, OperationType.GET, `users/${user.id}`, "We couldn't load your profile details.");
         }
       }
     };
@@ -401,8 +401,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
 
       showToast('Profile information saved successfully!', 'success');
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${user.id}`);
-      showToast('Could not save profile changes. Please try again.', 'error');
+      handleFirestoreError(error, OperationType.UPDATE, `users/${user.id}`, "We couldn't save your profile changes.");
     } finally {
       setIsSaving(false);
     }
@@ -448,8 +447,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
       }
     } catch (error) {
       console.error(error);
-      handleFirestoreError(error, OperationType.CREATE, `users/${user.id}/documents`);
-      showToast('There was a problem uploading your documents. Please try again.', 'error');
+      handleFirestoreError(error, OperationType.CREATE, `users/${user.id}/documents`, "We couldn't upload your documents.");
     } finally {
       setIsUploading(false);
     }
@@ -471,8 +469,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
       setDocuments((prev) => prev.filter((d) => d.id !== id));
       showToast('Document removed from vault.', 'info');
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `users/${user.id}/documents/${id}`);
-      showToast('Could not remove document. Please try again.', 'error');
+      handleFirestoreError(error, OperationType.DELETE, `users/${user.id}/documents/${id}`, "We couldn't remove that document.");
     }
   };
 
@@ -565,7 +562,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
         </p>
       </div>
 
-      <div className="flex gap-4 mb-8 overflow-x-auto pb-2 custom-scrollbar">
+      <div className="flex gap-4 mb-8 overflow-x-auto pb-2 custom-scrollbar" role="tablist" aria-label="Profile sections">
         {[
           { id: 'business', label: isNonProfit ? 'Organisation Info' : 'Business Info' },
           { id: 'owner', label: isNonProfit ? 'Director / Leader Info' : 'Owner / Director Info' },
@@ -573,12 +570,16 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
           { id: 'subscription', label: 'Subscription' },
         ].map((tab) => (
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            aria-current={activeTab === tab.id ? 'page' : undefined}
             key={tab.id}
             onClick={() => setActiveTab(tab.id as TabType)}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold border transition-all whitespace-nowrap ${
+            className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold border transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
               activeTab === tab.id
                 ? 'bg-purple-600/10 border-purple-500 text-purple-400'
-                : 'bg-white/5 border-white/5 text-gray-500 hover:text-gray-300'
+                : 'bg-white/5 border-white/5 text-gray-400 hover:text-gray-200'
             }`}
           >
             {tab.label}
@@ -596,6 +597,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
               </div>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => {
                     if (viewingDocument.content) {
                       navigator.clipboard.writeText(viewingDocument.content);
@@ -604,11 +606,17 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                     }
                   }}
                   title="Copy to clipboard"
+                  aria-label="Copy document content to clipboard"
                   className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all border border-white/5"
                 >
                   {copied ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
                 </button>
-                <button onClick={() => setViewingDocument(null)} className="p-2.5 rounded-xl hover:bg-white/5 text-gray-500">
+                <button
+                  type="button"
+                  onClick={() => setViewingDocument(null)}
+                  aria-label="Close document preview"
+                  className="p-2.5 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white"
+                >
                   <X size={20} />
                 </button>
               </div>
@@ -642,23 +650,24 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                <label htmlFor="profile-entity-type" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                   Legal Entity / Organisation Type
                 </label>
                 <select
+                  id="profile-entity-type"
                   value={businessInfo.type}
                   onChange={(e) => setBusinessInfo({ ...businessInfo, type: e.target.value })}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
                 >
                   <optgroup label="Businesses & SMMEs" className="bg-gray-900">
-                    {ENTITY_TYPE_OPTIONS.filter((opt) => !opt.isNonProfit).map((opt) => (
+                    {ENTITY_TYPE_OPTIONS.filter((opt) => opt.category !== 'nonprofit').map((opt) => (
                       <option key={opt.value} value={opt.value} className="bg-gray-900">
                         {opt.label}
                       </option>
                     ))}
                   </optgroup>
                   <optgroup label="NGOs, NPOs & Community Organisations" className="bg-gray-900">
-                    {ENTITY_TYPE_OPTIONS.filter((opt) => opt.isNonProfit).map((opt) => (
+                    {ENTITY_TYPE_OPTIONS.filter((opt) => opt.category === 'nonprofit').map((opt) => (
                       <option key={opt.value} value={opt.value} className="bg-gray-900">
                         {opt.label}
                       </option>
@@ -668,12 +677,13 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                <label htmlFor="profile-business-name" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                   {isNonProfit ? 'Organisation Name' : 'Business Name'}
                 </label>
                 <div className="relative">
-                  <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                  <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                   <input
+                    id="profile-business-name"
                     type="text"
                     value={businessInfo.name}
                     onChange={(e) => setBusinessInfo({ ...businessInfo, name: e.target.value })}
@@ -682,12 +692,13 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                <label htmlFor="profile-registration" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                   {isNonProfit ? 'CIPC / NPC Reg. Number (If Applicable)' : 'CIPC Registration Number'}
                 </label>
                 <div className="relative">
-                  <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                  <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                   <input
+                    id="profile-registration"
                     type="text"
                     value={businessInfo.registration}
                     onChange={(e) => setBusinessInfo({ ...businessInfo, registration: e.target.value })}
@@ -700,10 +711,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
               {isNonProfit && (
                 <>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-emerald-300 uppercase tracking-widest">
+                    <label htmlFor="profile-npo-number" className="text-xs font-bold text-emerald-300 uppercase tracking-widest block">
                       DSD NPO Registration Number
                     </label>
                     <input
+                      id="profile-npo-number"
                       type="text"
                       value={businessInfo.npoNumber}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, npoNumber: e.target.value })}
@@ -712,10 +724,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-emerald-300 uppercase tracking-widest">
+                    <label htmlFor="profile-pbo-number" className="text-xs font-bold text-emerald-300 uppercase tracking-widest block">
                       SARS PBO / Section 18A Ref (Optional)
                     </label>
                     <input
+                      id="profile-pbo-number"
                       type="text"
                       value={businessInfo.pboNumber}
                       onChange={(e) => setBusinessInfo({ ...businessInfo, pboNumber: e.target.value })}
@@ -727,10 +740,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
               )}
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                <label htmlFor="profile-industry" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                   {isNonProfit ? 'Impact Sector / Focus Area' : 'Industry'}
                 </label>
                 <input
+                  id="profile-industry"
                   type="text"
                   value={businessInfo.industry}
                   onChange={(e) => setBusinessInfo({ ...businessInfo, industry: e.target.value })}
@@ -739,12 +753,13 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                <label htmlFor="profile-whatsapp" className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
                   WhatsApp Number <MessageCircle size={14} className="text-emerald-400" />
                 </label>
                 <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                   <input
+                    id="profile-whatsapp"
                     type="tel"
                     value={businessInfo.whatsapp}
                     onChange={(e) => setBusinessInfo({ ...businessInfo, whatsapp: e.target.value })}
@@ -754,10 +769,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                <label htmlFor="profile-employees" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                   {isNonProfit ? 'Staff & Active Volunteers' : 'Employee Count'}
                 </label>
                 <input
+                  id="profile-employees"
                   type="number"
                   value={businessInfo.employees}
                   onChange={(e) => setBusinessInfo({ ...businessInfo, employees: e.target.value })}
@@ -766,8 +782,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Years of Operation</label>
+                <label htmlFor="profile-years" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">Years of Operation</label>
                 <input
+                  id="profile-years"
                   type="number"
                   value={businessInfo.years}
                   onChange={(e) => setBusinessInfo({ ...businessInfo, years: e.target.value })}
@@ -779,10 +796,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
 
             {isNonProfit && (
               <div className="space-y-2">
-                <label className="text-xs font-bold text-emerald-300 uppercase tracking-widest">
+                <label htmlFor="profile-impact-focus" className="text-xs font-bold text-emerald-300 uppercase tracking-widest block">
                   Beneficiaries &amp; Community Impact Focus
                 </label>
                 <textarea
+                  id="profile-impact-focus"
                   rows={3}
                   value={businessInfo.impactFocus}
                   onChange={(e) => setBusinessInfo({ ...businessInfo, impactFocus: e.target.value })}
@@ -793,11 +811,12 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             )}
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+              <label htmlFor="profile-products-services" className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
                 <ShoppingBag size={14} className="text-purple-400" />{' '}
                 {isNonProfit ? 'Programmes & Community Services' : 'Products & Services'}
               </label>
               <textarea
+                id="profile-products-services"
                 rows={3}
                 value={businessInfo.productsServices}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, productsServices: e.target.value })}
@@ -811,10 +830,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+              <label htmlFor="profile-description" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                 {isNonProfit ? 'Mission, Vision & Governance Summary' : 'Business Vision & Description'}
               </label>
               <textarea
+                id="profile-description"
                 rows={4}
                 value={businessInfo.description}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, description: e.target.value })}
@@ -828,10 +848,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+              <label htmlFor="profile-financial-data" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                 {isNonProfit ? 'Funding Sources & Annual Operating Budget' : 'What Are Your Prices & Monthly Income?'}
               </label>
               <textarea
+                id="profile-financial-data"
                 rows={3}
                 value={businessInfo.financialData}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, financialData: e.target.value })}
@@ -845,10 +866,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+              <label htmlFor="profile-b2b-connection" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                 {isNonProfit ? 'Communities Served & Track Record' : 'Who Are Your Clients & Why Choose You?'}
               </label>
               <textarea
+                id="profile-b2b-connection"
                 rows={3}
                 value={businessInfo.b2bConnection}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, b2bConnection: e.target.value })}
@@ -862,10 +884,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+              <label htmlFor="profile-logo-url" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">
                 {isNonProfit ? 'Organisation Logo URL (Optional)' : 'Company Logo URL (Optional)'}
               </label>
               <input
+                id="profile-logo-url"
                 type="url"
                 value={businessInfo.logoUrl}
                 onChange={(e) => setBusinessInfo({ ...businessInfo, logoUrl: e.target.value })}
@@ -904,8 +927,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Full Name</label>
+                <label htmlFor="profile-owner-name" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">Full Name</label>
                 <input
+                  id="profile-owner-name"
                   type="text"
                   value={ownerInfo.name}
                   onChange={(e) => setOwnerInfo({ ...ownerInfo, name: e.target.value })}
@@ -914,8 +938,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">ID Number</label>
+                <label htmlFor="profile-owner-id" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">ID Number</label>
                 <input
+                  id="profile-owner-id"
                   type="text"
                   value={ownerInfo.idNumber}
                   onChange={(e) => setOwnerInfo({ ...ownerInfo, idNumber: e.target.value })}
@@ -924,8 +949,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Race / B-BBEE Demographic</label>
+                <label htmlFor="profile-owner-race" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">Race / B-BBEE Demographic</label>
                 <select
+                  id="profile-owner-race"
                   value={ownerInfo.race}
                   onChange={(e) => setOwnerInfo({ ...ownerInfo, race: e.target.value })}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50 appearance-none"
@@ -939,8 +965,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Gender</label>
+                <label htmlFor="profile-owner-gender" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">Gender</label>
                 <select
+                  id="profile-owner-gender"
                   value={ownerInfo.gender}
                   onChange={(e) => setOwnerInfo({ ...ownerInfo, gender: e.target.value })}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500/50 appearance-none"
@@ -952,8 +979,9 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Age</label>
+                <label htmlFor="profile-owner-age" className="text-xs font-bold text-gray-400 uppercase tracking-widest block">Age</label>
                 <input
+                  id="profile-owner-age"
                   type="number"
                   value={ownerInfo.age}
                   onChange={(e) => setOwnerInfo({ ...ownerInfo, age: e.target.value })}
@@ -1073,7 +1101,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                       </div>
                       <h4 className="font-black text-sm uppercase tracking-widest">AI Document Studios</h4>
                       {!isPaid && (
-                        <div className="ml-auto bg-black/50 px-2 py-1 rounded text-[10px] font-bold uppercase border border-white/20 flex items-center gap-1">
+                        <div className="ml-auto bg-black/50 px-2 py-1 rounded text-xs font-bold uppercase border border-white/20 flex items-center gap-1">
                           <Lock size={10} /> Orbital
                         </div>
                       )}
@@ -1092,7 +1120,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                       >
                         {!isPaid && (
                           <div className="absolute inset-0 bg-black/60 z-10 flex items-center justify-center backdrop-blur-[1px]">
-                            <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-white">
+                            <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white">
                               <Lock size={12} /> Orbital+
                             </span>
                           </div>
@@ -1101,10 +1129,10 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                           <PenTool size={18} className="text-cyan-400" />
                           <div className="text-left">
                             <span className="text-xs font-bold block">Proposal Studio</span>
-                            <span className="text-[10px] text-cyan-400 font-semibold">Tailored grant bids &amp; budgets</span>
+                            <span className="text-xs text-cyan-400 font-semibold">Tailored grant bids &amp; budgets</span>
                           </div>
                         </div>
-                        <ChevronRight size={16} className="text-gray-500 group-hover:text-cyan-400" />
+                        <ChevronRight size={16} className="text-gray-400 group-hover:text-cyan-400" />
                       </button>
 
                       <button
@@ -1116,7 +1144,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                       >
                         {!isPaid && (
                           <div className="absolute inset-0 bg-black/60 z-10 flex items-center justify-center backdrop-blur-[1px]">
-                            <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-white">
+                            <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white">
                               <Lock size={12} /> Orbital+
                             </span>
                           </div>
@@ -1125,10 +1153,10 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                           <BarChart3 size={18} className="text-indigo-400" />
                           <div className="text-left">
                             <span className="text-xs font-bold block">Business Plan Studio</span>
-                            <span className="text-[10px] text-indigo-400 font-semibold">Full SA business plan &amp; financials</span>
+                            <span className="text-xs text-indigo-400 font-semibold">Full SA business plan &amp; financials</span>
                           </div>
                         </div>
-                        <ChevronRight size={16} className="text-gray-500 group-hover:text-indigo-400" />
+                        <ChevronRight size={16} className="text-gray-400 group-hover:text-indigo-400" />
                       </button>
 
                       <button
@@ -1140,7 +1168,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                       >
                         {!hasPitchDeckAccess && (
                           <div className="absolute inset-0 bg-black/60 z-10 flex items-center justify-center backdrop-blur-[1px]">
-                            <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                            <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-300">
                               <Crown size={12} /> Constellation Only
                             </span>
                           </div>
@@ -1149,10 +1177,10 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                           <Presentation size={18} className="text-emerald-400" />
                           <div className="text-left">
                             <span className="text-xs font-bold block">AI Pitch Deck Designer</span>
-                            <span className="text-[10px] text-emerald-400 font-semibold">Editable PPTX &amp; visual slides</span>
+                            <span className="text-xs text-emerald-400 font-semibold">Editable PPTX &amp; visual slides</span>
                           </div>
                         </div>
-                        <ChevronRight size={16} className="text-gray-500 group-hover:text-emerald-400" />
+                        <ChevronRight size={16} className="text-gray-400 group-hover:text-emerald-400" />
                       </button>
                     </div>
                   </div>
@@ -1165,7 +1193,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                       {documents.length > 0 && (
                         <button
                           onClick={() => setShowSubmissionPack(true)}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-widest hover:bg-emerald-500/20 transition-all border border-emerald-500/20"
+                          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-widest hover:bg-emerald-500/20 transition-all border border-emerald-500/20"
                         >
                           <Package size={12} /> Prepare Submission Pack
                         </button>
@@ -1184,7 +1212,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                           </div>
                           <div className="min-w-0">
                             <h5 className="font-bold text-sm truncate max-w-[220px]">{docItem.name}</h5>
-                            <p className="text-[10px] text-gray-500">
+                            <p className="text-xs text-gray-400">
                               {formatFileSize(docItem.size)} • {docItem.uploadDate}
                             </p>
                           </div>
@@ -1194,7 +1222,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                             <button
                               onClick={() => setViewingDocument(docItem)}
                               title="View Document"
-                              className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm bg-white/5 text-purple-400 hover:bg-purple-500/10 hover:border-purple-500/30 border border-transparent"
+                              className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm bg-white/5 text-purple-400 hover:bg-purple-500/10 hover:border-purple-500/30 border border-transparent"
                             >
                               <BookOpen size={12} /> View
                             </button>
@@ -1203,7 +1231,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                             onClick={() => handleAIAnalyze(docItem)}
                             disabled={isScanning !== null}
                             title="Extract data from this document"
-                            className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm ${
                               isScanning === docItem.id
                                 ? 'bg-cyan-500 text-white'
                                 : 'bg-white/5 text-cyan-400 hover:bg-cyan-500/10 hover:border-cyan-500/30 border border-transparent'
@@ -1215,7 +1243,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                           <button
                             onClick={() => removeDocument(docItem.id)}
                             aria-label={`Remove ${docItem.name}`}
-                            className="p-2 rounded-lg hover:bg-red-500/10 text-gray-500 hover:text-red-400 transition-colors"
+                            className="p-2 rounded-lg hover:bg-red-500/10 text-gray-400 hover:text-red-400 transition-colors"
                           >
                             <X size={16} />
                           </button>
@@ -1313,7 +1341,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 </span>
                 <span className="text-white font-mono font-bold">
                   {quotaInfo.used.toLocaleString()} / {quotaInfo.limit.toLocaleString()}{' '}
-                  <span className="text-gray-500 text-[10px]">Tokens</span>
+                  <span className="text-gray-400 text-xs">Tokens</span>
                 </span>
               </div>
 
@@ -1330,7 +1358,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                 />
               </div>
 
-              <div className="flex justify-between items-center text-[11px]">
+              <div className="flex justify-between items-center text-xs">
                 <span className="text-gray-400 font-medium">{quotaInfo.percentage.toFixed(1)}% used this month</span>
                 <span className="text-emerald-400 font-bold">
                   {quotaInfo.remaining.toLocaleString()} tokens remaining

@@ -29,6 +29,8 @@ import { handleGeminiError } from '../../services/geminiError';
 import { getQuotaInfo, recordAiQueryUsage } from '../../services/tokenQuotaService';
 import type { User, FundingOpportunityDb } from '../../types';
 import { showConfirm } from '../FeedbackProvider';
+import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { ensureDocumentFontsLoaded } from '../../utils/loadDocumentFonts';
 import {
   type PlanDocument, type PlanMeta, type PlanSubsection, type PlanBlock,
   createPlanMeta, newId, documentWordCount, subsectionWordCount,
@@ -174,8 +176,9 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
   const previewRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<{ kind: 'meta' } | { kind: 'sub'; id: string }>({ kind: 'meta' });
 
-  // Auto-fit zoom on mobile viewport so pages fit without overflowing horizontally
+  // Lazily load export-only document fonts & auto-fit zoom on mobile viewport
   useEffect(() => {
+    void ensureDocumentFontsLoaded();
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       const fitZoom = Math.max(0.35, Math.min(0.65, (window.innerWidth - 32) / PAGE_W));
       setZoom(+fitZoom.toFixed(2));
@@ -193,6 +196,12 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
   const [savingCloud, setSavingCloud] = useState(false);
   const [docxExporting, setDocxExporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: exporting || step === 'generating',
+  });
 
   const theme = useMemo(() => {
     const id = doc?.accentOverride || setup.themeId;
@@ -847,15 +856,15 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
           <BookOpen size={16} className="text-emerald-400" />
         </div>
         <div className="min-w-0">
-          <div className="text-xs sm:text-sm font-bold text-white leading-tight truncate">Business Plan Studio</div>
-          <div className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">
+          <h2 id="business-plan-studio-title" className="text-xs sm:text-sm font-bold text-white leading-tight truncate">Business Plan Studio</h2>
+          <div className="text-xs sm:text-xs text-slate-400 hidden sm:block truncate">
             {hasVisualExports ? 'Full designed plans & financials · 70–120 pages' : 'Orbital Text-Only Mode · Copy, .txt & Plain Word'}
           </div>
         </div>
       </div>
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         {stepIndex > 1 && pageBadge && hasVisualExports && (
-          <span className={`hidden md:flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${
+          <span className={`hidden md:flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
             pageBadge.ok ? 'bg-emerald-500/15 text-emerald-300' : pageBadge.low ? 'bg-amber-500/15 text-amber-300' : 'bg-red-500/15 text-red-300'
           }`}>
             {pageBadge.pages} pages {pageBadge.ok ? '✓' : pageBadge.low ? `· expanding to ${doc?.depth.minPages}` : `· over ${doc?.depth.maxPages}`}
@@ -869,8 +878,8 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             return (
               <React.Fragment key={label}>
                 {i > 0 && <ChevronDown size={12} className="text-slate-700 -rotate-90" />}
-                <span className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-white' : done ? 'text-emerald-400' : 'text-slate-500'}`}>
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
+                <span className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-white' : done ? 'text-emerald-400' : 'text-slate-400'}`}>
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs ${
                     active ? 'bg-emerald-500 text-white' : done ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-400'
                   }`}>{done ? <Check size={11} /> : n}</span>
                   <span className="hidden lg:inline">{label}</span>
@@ -955,7 +964,14 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
   );
 
   return (
-    <div className="fixed inset-0 z-[200] bg-slate-950 flex flex-col animate-in fade-in duration-300">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="business-plan-studio-title"
+      tabIndex={-1}
+      className="fixed inset-0 z-[200] bg-slate-950 flex flex-col animate-in fade-in duration-300 focus:outline-none"
+    >
       {header}
 
       {/* ═══════ SETUP ═══════ */}
@@ -1009,10 +1025,10 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                   <div key={ch.id} className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
                     <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-[10px] font-black text-emerald-400 w-6 flex-shrink-0">{String(ch.number).padStart(2, '0')}</span>
+                        <span className="text-xs font-black text-emerald-400 w-6 flex-shrink-0">{String(ch.number).padStart(2, '0')}</span>
                         <span className="text-sm font-bold text-white truncate">{ch.title}</span>
                       </div>
-                      <span className="text-[11px] text-slate-500 flex-shrink-0">{ch.subsections.length} sections</span>
+                      <span className="text-xs text-slate-400 flex-shrink-0">{ch.subsections.length} sections</span>
                     </div>
                     <div className="divide-y divide-slate-800/60">
                       {ch.subsections.map((s) => {
@@ -1021,13 +1037,13 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                           <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
                             <div className="flex-1 min-w-0">
                               <div className="text-[13px] text-slate-200 truncate">{s.title}</div>
-                              <div className="text-[11px] text-slate-500 truncate">{s.brief}</div>
+                              <div className="text-xs text-slate-400 truncate">{s.brief}</div>
                             </div>
-                            <span className="text-[10px] text-slate-500 flex-shrink-0">≈{s.targetWords}w</span>
+                            <span className="text-xs text-slate-400 flex-shrink-0">≈{s.targetWords}w</span>
                             {required ? (
-                              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-600 flex-shrink-0">required</span>
+                              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex-shrink-0">required</span>
                             ) : (
-                              <button onClick={() => removeSub(s.id)} className="p-1 text-slate-600 hover:text-red-400 transition flex-shrink-0" title="Remove section">
+                              <button onClick={() => removeSub(s.id)} className="p-1 text-slate-400 hover:text-red-400 transition flex-shrink-0" title="Remove section">
                                 <Trash2 size={13} />
                               </button>
                             )}
@@ -1046,13 +1062,13 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                                 className="w-full text-left px-3 py-2 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-[12px] text-slate-200 transition"
                               >
                                 + {p.title}
-                                <span className="block text-[10.5px] text-slate-500">{p.brief}</span>
+                                <span className="block text-[10.5px] text-slate-400">{p.brief}</span>
                               </button>
                             ))}
-                            <button onClick={() => setAddMenuFor(null)} className="text-[11px] text-slate-500 hover:text-slate-300 pt-1">cancel</button>
+                            <button onClick={() => setAddMenuFor(null)} className="text-xs text-slate-400 hover:text-slate-300 pt-1">cancel</button>
                           </div>
                         ) : (
-                          <button onClick={() => { setAddMenuFor(addMenuFor === ch.id ? null : ch.id); }} className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 transition">
+                          <button onClick={() => { setAddMenuFor(addMenuFor === ch.id ? null : ch.id); }} className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition">
                             <Plus size={12} /> Add a section ({unusedPool.length} available)
                           </button>
                         )}
@@ -1064,7 +1080,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             </div>
 
             <div className="flex items-center justify-between mt-8 mb-12">
-              <span className="text-xs text-slate-500">Writing takes ≈ {Math.max(6, Math.round(doc.depth.targetWords / 2600))}–{Math.max(10, Math.round(doc.depth.targetWords / 1500))} minutes. Progress is saved after every section.</span>
+              <span className="text-xs text-slate-400">Writing takes ≈ {Math.max(6, Math.round(doc.depth.targetWords / 2600))}–{Math.max(10, Math.round(doc.depth.targetWords / 1500))} minutes. Progress is saved after every section.</span>
               <button
                 onClick={continueOrStartWriting}
                 className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-3 rounded-xl transition flex-shrink-0"
@@ -1100,7 +1116,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             </div>
 
             {paginated && (
-              <p className="text-center text-xs text-slate-500 mb-8">
+              <p className="text-center text-xs text-slate-400 mb-8">
                 Projected length: <span className="text-slate-300 font-bold">≈ {paginated.projectedTotalPages} pages</span> (target {doc.depth.targetPages})
               </p>
             )}
@@ -1109,13 +1125,13 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
               {doc.chapters.map((ch) => (
                 <div key={ch.id} className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
                   <div className="flex items-center gap-2.5 mb-2.5">
-                    <span className="text-[10px] font-black text-emerald-400">{String(ch.number).padStart(2, '0')}</span>
+                    <span className="text-xs font-black text-emerald-400">{String(ch.number).padStart(2, '0')}</span>
                     <span className="text-[13px] font-bold text-slate-200">{ch.title}</span>
                   </div>
                   <div className="space-y-1.5">
                     {ch.subsections.map((s) => {
                       const icon =
-                        s.deterministic ? <Check size={12} className="text-slate-500" /> :
+                        s.deterministic ? <Check size={12} className="text-slate-400" /> :
                         s.status === 'filled' ? <Check size={12} className="text-emerald-400" /> :
                         s.status === 'failed' ? <AlertTriangle size={12} className="text-red-400" /> :
                         genCurrent === s.title ? <Loader2 size={12} className="text-emerald-400 animate-spin" /> :
@@ -1123,11 +1139,11 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                       return (
                         <div key={s.id} className="flex items-center gap-2.5">
                           <span className="w-3.5 flex-shrink-0 flex justify-center">{icon}</span>
-                          <span className={`text-[12px] truncate ${s.status === 'filled' ? 'text-slate-300' : s.status === 'failed' ? 'text-red-300' : genCurrent === s.title ? 'text-white font-semibold' : 'text-slate-500'}`}>
+                          <span className={`text-[12px] truncate ${s.status === 'filled' ? 'text-slate-300' : s.status === 'failed' ? 'text-red-300' : genCurrent === s.title ? 'text-white font-semibold' : 'text-slate-400'}`}>
                             {s.title}
                           </span>
                           {s.status === 'filled' && (
-                            <span className="text-[10px] text-slate-600 ml-auto flex-shrink-0">{subsectionWordCount(s).toLocaleString('en-ZA')}w</span>
+                            <span className="text-xs text-slate-400 ml-auto flex-shrink-0">{subsectionWordCount(s).toLocaleString('en-ZA')}w</span>
                           )}
                         </div>
                       );
@@ -1201,14 +1217,14 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                 onClick={() => { setSelected({ kind: 'meta' }); setMobileView('editor'); }}
                 className={`w-full flex items-center gap-2 px-4 py-3 text-left border-b border-slate-800 transition ${selected.kind === 'meta' ? 'bg-emerald-500/10 text-white' : 'text-slate-300 hover:bg-slate-800/50'}`}
               >
-                <FileText size={13} className={selected.kind === 'meta' ? 'text-emerald-400' : 'text-slate-500'} />
+                <FileText size={13} className={selected.kind === 'meta' ? 'text-emerald-400' : 'text-slate-400'} />
                 <span className="text-[12.5px] font-bold">Cover &amp; contact</span>
               </button>
               {doc.chapters.map((ch) => (
                 <div key={ch.id} className="border-b border-slate-800/60">
                   <div className="px-4 pt-3 pb-1.5 flex items-center gap-2">
                     <span className="text-[9.5px] font-black text-emerald-400/80">{String(ch.number).padStart(2, '0')}</span>
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide truncate">{ch.title}</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wide truncate">{ch.title}</span>
                   </div>
                   {ch.subsections.map((s) => {
                     const active = selected.kind === 'sub' && selected.id === s.id;
@@ -1243,7 +1259,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
               mobileView === 'preview' ? 'flex' : 'hidden md:flex'
             }`}>
               <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/40 flex-shrink-0 gap-3">
-                <span className="text-[11px] text-slate-400 truncate tabular-nums">
+                <span className="text-xs text-slate-400 truncate tabular-nums">
                   {hasVisualExports ? (
                     <>
                       {paginated.totalPages} pages · {totalWords.toLocaleString('en-ZA')} words
@@ -1259,14 +1275,14 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                   <div className="flex items-center gap-1.5 shrink-0">
                     {deepenNote && <span className="text-[10.5px] text-emerald-300 font-semibold animate-pulse mr-2 hidden sm:inline">{deepenNote}</span>}
                     <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomOut size={14} /></button>
-                    <span className="text-[10.5px] text-slate-500 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                    <span className="text-[10.5px] text-slate-400 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
                     <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomIn size={14} /></button>
                   </div>
                 ) : (
                   <button
                     type="button"
                     onClick={handleExport}
-                    className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 hover:text-amber-200 transition shrink-0 whitespace-nowrap"
+                    className="flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 transition shrink-0 whitespace-nowrap"
                   >
                     <Lock size={12} />
                     <span>Upgrade for Designed Visual PDF</span>
@@ -1361,7 +1377,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                 onMoveBlock={moveBlock}
                 onRewrite={handleRewrite}
               />
-              <div className="mt-6 pt-4 border-t border-slate-800 flex items-center gap-2 text-[10.5px] text-slate-500">
+              <div className="mt-6 pt-4 border-t border-slate-800 flex items-center gap-2 text-[10.5px] text-slate-400">
                 <PenLine size={11} />
                 Every AI-written word is editable. The PDF is a real text document — selectable and searchable.
               </div>

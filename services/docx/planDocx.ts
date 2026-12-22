@@ -363,7 +363,7 @@ function buildPlainTextPlanDocx(plan: PlanDocument): Document {
             break;
           case 'stats':
             (b.stats || []).forEach((st) =>
-              children.push(bulletParagraph(`${st.label}: ${st.value}${st.note ? ` (${st.note})` : ''}`))
+              children.push(bulletParagraph(`${st.label}: ${st.value}`))
             );
             break;
           case 'table':
@@ -396,11 +396,16 @@ function buildPlainTextPlanDocx(plan: PlanDocument): Document {
             break;
           case 'chart':
             if (b.chart?.title) children.push(bodyParagraph(b.chart.title));
-            if (b.chart?.series?.length) {
-              const cols = ['Period', ...b.chart.series.map((s) => s.name)];
+            if (b.chart?.points?.length) {
+              const hasSecond = Boolean(b.chart.points2?.length);
+              const cols = hasSecond
+                ? ['Period', b.chart.seriesLabel || 'Value', b.chart.seriesLabel2 || 'Comparison']
+                : ['Period', b.chart.seriesLabel || 'Value'];
               children.push(bodyParagraph(cols.join(' | ')));
-              (b.chart.labels || []).forEach((lbl, idx) => {
-                const row = [lbl, ...b.chart!.series.map((s) => String(s.values[idx] ?? ''))];
+              b.chart.points.forEach((pt, idx) => {
+                const row = hasSecond
+                  ? [pt.label, String(pt.value), String(b.chart!.points2?.[idx]?.value ?? '')]
+                  : [pt.label, String(pt.value)];
                 children.push(bodyParagraph(row.join(' | ')));
               });
             }

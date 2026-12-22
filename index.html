@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <!-- ─── PWA / Native-app meta tags ─────────────────────────────────── -->
     <!-- Android Chrome + Edge installability -->
     <meta name="theme-color" content="#050510" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#050510" media="(prefers-color-scheme: light)" />
-    <link rel="manifest" href="/manifest.json?v=30" />
+    <link rel="manifest" href="/manifest.json?v=34" />
 
     <!-- iOS Safari — full-screen PWA with no browser chrome -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,8 +18,8 @@
     <meta name="format-detection" content="telephone=no" />
 
     <!-- App icons -->
-    <link rel="icon" type="image/png" href="/icon.png?v=2" />
-    <link rel="apple-touch-icon" href="/icon.png?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="mask-icon" href="/icon.svg" color="#a855f7" />
 
     <!-- Android deep-linking: when this URL is opened in a browser on Android,
@@ -34,20 +34,38 @@
 
     <title>StacFund</title>
     <meta name="description" content="A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching." />
+    <link rel="canonical" href="https://stacfund.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://stacfund.app/" />
     <meta property="og:title" content="StacFund" />
     <meta property="og:description" content="A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching." />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
-    <!-- Lato (body) + Cormorant Garamond (display) — Venturekit-style typography for the
-         business plan and pitch deck documents. Loaded here so they're available to the
-         html2canvas PDF renderer. -->
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    <!-- Unbounded — display font for pitch deck slide headings (Presenton's signature font).
-         Used only for large headings (h1/h2) to create visual hierarchy. -->
-    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <!-- Source Serif 4 — institutional serif for the long-form Business Plan Studio
-         (Venturekit-class, professional & sober). Must be loaded before the plan's
-         pagination measurement pass, which reads real rendered text heights. -->
-    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+    <meta property="og:image" content="https://stacfund.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content="StacFund" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="StacFund" />
+    <meta name="twitter:description" content="A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching." />
+    <meta name="twitter:image" content="https://stacfund.app/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "StacFund",
+        "url": "https://stacfund.app/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All",
+        "description": "A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "ZAR"
+        }
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet" />
     <style>
         /* ─── Standalone-app CSS ───────────────────────────────────────────
            When running as an installed PWA (display-mode: standalone), we:
@@ -177,16 +195,7 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           try {
-            if ('caches' in window) {
-              caches.keys().then(names => {
-                names.forEach(name => {
-                  if (name !== 'stacfund-v33-network-first') {
-                    caches.delete(name);
-                  }
-                });
-              }).catch(() => {});
-            }
-            navigator.serviceWorker.register('/sw.js')
+            navigator.serviceWorker.register('/sw.js?v=stacfund-v34-network-first')
               .then(reg => {
                 reg.update().catch(() => {});
               })

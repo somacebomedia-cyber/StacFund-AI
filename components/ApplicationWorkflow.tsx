@@ -43,6 +43,7 @@ import {
 } from '../services/studioDocs';
 import { planToPlainText, proposalToPlainText } from '../utils/plainTextExport';
 import { showToast } from './FeedbackProvider';
+import { triggerCelebration } from '../utils/celebrate';
 import { findPortalTemplate } from '../services/portalFormTemplates';
 import { findFormTemplate } from '../services/formTemplates';
 import type { PortalFormTemplate } from '../services/formModel';
@@ -57,6 +58,7 @@ import ProposalStudio from './proposal/ProposalStudio';
 import FormAutofillWizard, { type PortalReadyPayload, type PdfReadyPayload } from './FormAutofillWizard';
 import PortalCopyCards from './PortalCopyCards';
 import { canUsePaidDraftingTools } from '../utils/pricing';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 interface ApplicationWorkflowProps {
   opportunity: FundingOpportunityDb;
@@ -98,6 +100,14 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
 
   const [portalPayload, setPortalPayload] = useState<PortalReadyPayload | null>(null);
   const [pdfPayload, setPdfPayload] = useState<PdfReadyPayload | null>(null);
+
+  const hasChildDialogOpen = planStudioOpen || proposalStudioOpen || officialFormOpen;
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: hasChildDialogOpen,
+    trapFocus: !hasChildDialogOpen,
+  });
 
   const [formData, setFormData] = useState({
     businessName: user.businessName || '',
@@ -361,7 +371,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
     try {
       await upsertApplicationRecord(ApplicationStatus.DRAFT);
     } catch (e) {
-      handleFirestoreError(e, OperationType.UPDATE, `users/${user.id}/applications`);
+      handleFirestoreError(e, OperationType.UPDATE, `users/${user.id}/applications`, 'saving your application draft');
     }
   };
 
@@ -490,10 +500,11 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
     setIsMarkingSubmitted(true);
     try {
       await upsertApplicationRecord(ApplicationStatus.SUBMITTED, 'OFFICIAL_PORTAL', portalReference);
+      void triggerCelebration('submission');
+      showToast(`Application for ${opportunity.programme_name} marked as submitted!`, 'success');
       onComplete();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${user.id}/applications`);
-      showToast('Could not update application status. Please try again.', 'error');
+      handleFirestoreError(error, OperationType.UPDATE, `users/${user.id}/applications`, 'marking your application as submitted');
     } finally {
       setIsMarkingSubmitted(false);
     }
@@ -598,19 +609,27 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
         />
       )}
 
-      <div className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-5xl h-[92vh] flex flex-col md:flex-row shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="app-workflow-title"
+        tabIndex={-1}
+        className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-5xl h-[92vh] flex flex-col md:flex-row shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 focus:outline-none"
+      >
         {/* Sidebar Stepper */}
         <div className="hidden md:flex flex-col w-[290px] border-r border-white/[0.08] bg-white/[0.02] p-8 shrink-0">
           <button
+            type="button"
             onClick={onClose}
-            className="self-start p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors mb-10"
+            className="self-start p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors mb-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             aria-label="Close application workflow"
           >
             <X size={20} />
           </button>
 
           <div className="mb-10">
-            <h2 className="text-xl font-black text-white mb-2 leading-tight [text-wrap:balance]">
+            <h2 id="app-workflow-title" className="text-xl font-black text-white mb-2 leading-tight [text-wrap:balance]">
               Apply for
               <br />
               <span className="text-purple-400">{opportunity.programme_name}</span>
@@ -644,7 +663,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                         ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/25'
                         : isPast
                           ? 'bg-emerald-500 text-black'
-                          : 'bg-[#0a0a1a] border border-white/15 text-slate-500'
+                          : 'bg-[#0a0a1a] border border-white/15 text-slate-400'
                     }`}
                   >
                     {isPast ? <Check size={17} strokeWidth={3} /> : <s.icon size={17} />}
@@ -656,7 +675,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     <p className={`text-sm font-bold mt-0.5 ${isCurrent ? 'text-white' : 'text-slate-300'}`}>
                       {s.label}
                     </p>
-                    <p className="text-xs text-slate-500 mt-0.5">{s.description}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">{s.description}</p>
                   </div>
                 </button>
               );
@@ -772,25 +791,27 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <label htmlFor="wf-business-name" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                       <Building size={13} className="text-slate-400" />
                       {isNonProfit ? 'Organisation Name' : 'Business / Organisation Name'}
                     </label>
                     <input
+                      id="wf-business-name"
                       type="text"
                       value={formData.businessName}
                       onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
                       placeholder={isNonProfit ? 'e.g. Ubuntu Youth Foundation' : 'e.g. Mokoena Agri (Pty) Ltd'}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <label htmlFor="wf-reg-number" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                       <Hash size={13} className="text-slate-400" />
                       {isNonProfit ? 'CIPC / NPC / NPO Registration Number' : 'Registration Number (CIPC / NPO)'}
                     </label>
                     <input
+                      id="wf-reg-number"
                       type="text"
                       value={formData.registrationNumber || formData.npoNumber}
                       onChange={(e) =>
@@ -800,43 +821,46 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                         })
                       }
                       placeholder={isNonProfit ? 'e.g. 123-456 NPO or 2023/123456/08' : 'e.g. 2024/123456/07'}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <label htmlFor="wf-funding-requested" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                       <Banknote size={13} className="text-slate-400" /> Funding Requested
                     </label>
                     <input
+                      id="wf-funding-requested"
                       type="text"
                       placeholder="e.g. R500,000"
                       value={formData.fundingRequested}
                       onChange={(e) => setFormData({ ...formData, fundingRequested: e.target.value })}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-emerald-400 font-bold tabular-nums focus:outline-none focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-emerald-400 font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <label htmlFor="wf-contact-phone" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                       <Phone size={13} className="text-slate-400" /> Contact Phone / WhatsApp
                     </label>
                     <input
+                      id="wf-contact-phone"
                       type="text"
                       value={formData.contactPhone}
                       onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                       placeholder="+27 71 234 5678"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                  <label htmlFor="wf-purpose" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                     <HelpCircle size={13} className="text-slate-400" />
                     {isNonProfit ? 'Grant Purpose & Community Outcomes' : 'Purpose of Funding'}
                   </label>
                   <textarea
+                    id="wf-purpose"
                     rows={4}
                     placeholder={
                       isNonProfit
@@ -845,7 +869,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     }
                     value={formData.purpose}
                     onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500/60 transition-colors resize-none leading-relaxed"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors resize-none leading-relaxed"
                   />
                 </div>
               </div>
@@ -958,7 +982,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-slate-400">
                       {opportunity.required_documents.map((req, idx) => (
                         <span key={req}>
-                          {idx > 0 && <span className="mr-3 text-slate-600" aria-hidden="true">·</span>}
+                          {idx > 0 && <span className="mr-3 text-slate-400" aria-hidden="true">·</span>}
                           {req}
                         </span>
                       ))}
@@ -1008,7 +1032,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     </div>
                   ) : (
                     <div className="text-center py-10 px-6">
-                      <Upload size={24} className="text-slate-500 mx-auto mb-3" />
+                      <Upload size={24} className="text-slate-400 mx-auto mb-3" />
                       <p className="text-white font-bold text-sm mb-1">No documents in your Vault yet</p>
                       <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
                         {isNonProfit

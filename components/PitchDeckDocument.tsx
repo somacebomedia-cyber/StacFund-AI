@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, X, Loader2, AlertTriangle } from 'lucide-react';
 import { el, ELEMENT_TAXONOMY } from '../utils/elementTypes';
 import { exportElementsToPdf } from '../utils/pdfExporter';
+import { ensureDocumentFontsLoaded } from '../utils/loadDocumentFonts';
 
 interface PitchDeckDocumentProps {
   data: any;
@@ -17,6 +18,10 @@ const PitchDeckDocument: React.FC<PitchDeckDocumentProps> = ({ data, businessInf
   const [exportError, setExportError] = useState<string | null>(null);
   const [orientation, setOrientation] = useState<'landscape' | 'portrait'>('portrait');
   const isCancelledRef = useRef(false);
+
+  useEffect(() => {
+    void ensureDocumentFontsLoaded();
+  }, []);
 
   // Landscape: 16:9, rendered at 1280x720
   // Portrait: A4, rendered at 800x1131
@@ -182,7 +187,12 @@ const ViabilityDonut = ({ score }: { score: number }) => (
 
   return (
     <PitchDeckContext.Provider value={{ businessInfo, slideWidthPx: SLIDE_WIDTH_PX, slideHeightPx: SLIDE_HEIGHT_PX }}>
-    <div className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-black/95 overflow-y-auto w-full custom-scrollbar">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pitch deck document"
+      className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-black/95 overflow-y-auto w-full custom-scrollbar"
+    >
       <div className="fixed top-6 right-6 z-50 flex flex-col items-end gap-2 no-print">
         <div className="flex gap-4">
           {isExporting && (
@@ -216,7 +226,13 @@ const ViabilityDonut = ({ score }: { score: number }) => (
               )}
             </div>
           </button>
-          <button onClick={onClose} disabled={isExporting} className="p-3 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-50 text-white transition-all backdrop-blur-md">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isExporting}
+            aria-label="Close pitch deck document"
+            className="p-3 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-50 text-white transition-all backdrop-blur-md"
+          >
             <X size={24} />
           </button>
         </div>

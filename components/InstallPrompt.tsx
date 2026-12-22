@@ -1,91 +1,204 @@
-
-import React, { useState, useEffect } from 'react';
+// components/InstallPrompt.tsx
+import React, { useState, useEffect, useRef } from 'react';
 import { Download, X, Share } from 'lucide-react';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+const DISMISS_STORAGE_KEY = 'stacfund_install_dismissed_until';
+const VISIT_COUNT_KEY = 'stacfund_visit_count';
+const SESSION_COUNTED_KEY = 'stacfund_visit_counted';
+const DISMISS_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
+const FIRST_VISIT_ENGAGEMENT_DELAY_MS = 90_000; // 90 s on first visit
+const RETURNING_VISIT_DELAY_MS = 15_000; // 15 s on returning visits
+
+function isDismissedRecently(): boolean {
+  try {
+    const raw = localStorage.getItem(DISMISS_STORAGE_KEY);
+    if (!raw) return false;
+    const until = Number(raw);
+    return Number.isFinite(until) && Date.now() < until;
+  } catch {
+    return false;
+  }
+}
+
+function recordDismissal(): void {
+  try {
+    localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now() + DISMISS_COOLDOWN_MS));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getAndIncrementVisitCount(): number {
+  try {
+    const current = Number(localStorage.getItem(VISIT_COUNT_KEY) || '0');
+    const safeCount = Number.isFinite(current) && current > 0 ? current : 0;
+    if (!sessionStorage.getItem(SESSION_COUNTED_KEY)) {
+      const next = safeCount + 1;
+      localStorage.setItem(VISIT_COUNT_KEY, String(next));
+      sessionStorage.setItem(SESSION_COUNTED_KEY, '1');
+      return next;
+    }
+    return Math.max(1, safeCount);
+  } catch {
+    return 1;
+  }
+}
+
+function detectIOS(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isClassicIOS = /iPad|iPhone|iPod/i.test(ua);
+  const isIPadOSDesktop =
+    navigator.platform === 'MacIntel' && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 1;
+  return isClassicIOS || isIPadOSDesktop;
+}
+
+function detectStandalone(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    nav.standalone === true
+  );
+}
+
 const InstallPrompt: React.FC = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [engagementReady, setEngagementReady] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Detect iOS
-    const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
-    // Check if running in standalone mode (already installed)
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone;
+    if (detectStandalone() || isDismissedRecently()) return;
 
-    if (isIosDevice && !isStandalone) {
+    const visitCount = getAndIncrementVisitCount();
+    const delayMs = visitCount >= 2 ? RETURNING_VISIT_DELAY_MS : FIRST_VISIT_ENGAGEMENT_DELAY_MS;
+
+    if (detectIOS()) {
       setIsIOS(true);
-      // Show iOS prompt after a small delay
-      setTimeout(() => setIsVisible(true), 3000);
     }
 
-    // Capture the PWA install event for Android/Desktop
-    const handler = (e: Event) => {
+    timerRef.current = window.setTimeout(() => {
+      setEngagementReady(true);
+    }, delayMs);
+
+    const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
-      setIsVisible(true);
+      if (isDismissedRecently()) return;
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
-    window.addEventListener('beforeinstallprompt', handler);
+    const handleAppInstalled = () => {
+      setIsVisible(false);
+      setDeferredPrompt(null);
+      recordDismissal();
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handler);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
+  useEffect(() => {
+    if (!engagementReady || detectStandalone() || isDismissedRecently()) return;
+    if (deferredPrompt || isIOS) {
+      setIsVisible(true);
+    }
+  }, [engagementReady, deferredPrompt, isIOS]);
+
+  const handleDismiss = () => {
+    setIsVisible(false);
+    recordDismissal();
+  };
+
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
-    
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    
-    if (outcome === 'accepted') {
-      setIsVisible(false);
+    try {
+      await deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setIsVisible(false);
+        recordDismissal();
+      } else {
+        handleDismiss();
+      }
+    } catch {
+      handleDismiss();
+    } finally {
+      setDeferredPrompt(null);
     }
-    setDeferredPrompt(null);
   };
 
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[160] p-4 animate-in slide-in-from-bottom duration-500">
-      <div className="max-w-md mx-auto bg-[#0a0a1a] border border-white/10 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
-        {/* Abstract Background */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/10 rounded-full blur-3xl pointer-events-none"></div>
+    <aside
+      role="region"
+      aria-label="Install StacFund app"
+      className="fixed bottom-24 md:bottom-6 left-0 right-0 z-[160] px-4 pointer-events-none animate-in slide-in-from-bottom duration-500"
+    >
+      <div className="pointer-events-auto max-w-md mx-auto bg-[#0a0a1a]/95 backdrop-blur-xl border border-white/15 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
 
-        <button 
-          onClick={() => setIsVisible(false)} 
-          className="absolute top-2 right-2 p-2 text-gray-500 hover:text-white"
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss install prompt"
+          className="absolute top-2 right-2 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
         >
           <X size={16} />
         </button>
 
-        <div className="flex gap-4">
+        <div className="flex gap-4 pr-6">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg">
-             <Download size={24} className="text-white" />
+            <Download size={22} className="text-white" aria-hidden="true" />
           </div>
-          <div>
-            <h4 className="font-bold text-white mb-1">Install StacFund App</h4>
-            <p className="text-xs text-gray-400 mb-3">
-              Add to home screen for quick access, offline mode, and better performance.
+          <div className="min-w-0">
+            <h4 className="font-bold text-white text-sm mb-1">Install StacFund App</h4>
+            <p className="text-xs text-gray-300 mb-3 leading-relaxed">
+              Add to your home screen for instant launch, offline access, and faster performance.
             </p>
-            
+
             {isIOS ? (
-              <div className="text-xs text-gray-400 bg-white/5 p-3 rounded-lg border border-white/5">
-                To install: Tap <Share size={12} className="inline mx-1" /> below, then select <span className="text-white font-bold">"Add to Home Screen"</span>.
+              <div className="text-xs text-gray-300 bg-white/5 p-3 rounded-xl border border-white/10 leading-relaxed">
+                Tap <Share size={13} className="inline mx-1 text-purple-300" aria-hidden="true" /> in Safari, then choose{' '}
+                <span className="text-white font-bold">&ldquo;Add to Home Screen&rdquo;</span>.
               </div>
             ) : (
-              <button 
-                onClick={handleInstallClick}
-                className="bg-white text-black font-black text-xs px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                Install Now
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleInstallClick}
+                  className="bg-white text-black font-black text-xs px-4 py-2.5 rounded-xl hover:bg-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                >
+                  Install Now
+                </button>
+                <button
+                  type="button"
+                  data-dither="off"
+                  onClick={handleDismiss}
+                  className="text-xs font-semibold text-gray-400 hover:text-white px-3 py-2.5 rounded-xl transition-colors"
+                >
+                  Not now
+                </button>
+              </div>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </aside>
   );
 };
 

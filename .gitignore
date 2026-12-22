@@ -33,3 +33,6 @@ dist-ssr/
 *.sw?
 
 .form-qa/
+
+# AI Studio transient chat attachments (prevent accidental public deploy leaks)
+public/assets/aistudio/

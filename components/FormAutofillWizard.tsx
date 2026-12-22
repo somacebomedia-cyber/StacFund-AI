@@ -22,6 +22,7 @@ import type { AnswerMap, FormSection, FormTemplate, PortalFormTemplate, ProfileS
 import type { User } from '../types';
 import { buildCopySectionsFromPortalTemplate } from '../utils/portalAnswerFormatter';
 import PortalCopyCards from './PortalCopyCards';
+import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 
 export interface PortalReadyPayload {
   answers: AnswerMap;
@@ -44,7 +45,7 @@ interface FormAutofillWizardProps {
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:border-cyan-400/60 focus:outline-none';
-const LABEL_CLASS = 'mb-1 block text-[11px] font-bold uppercase tracking-widest text-gray-400';
+const LABEL_CLASS = 'mb-1 block text-xs font-bold uppercase tracking-widest text-gray-400';
 
 interface Generated {
   kind: 'pdf' | 'json';
@@ -165,13 +166,11 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
   }, [answers, loading, storageKey]);
 
   // Esc closes the screen (same as the X button); never while a PDF is being made.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !generating) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [generating, onClose]);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>({
+    isOpen: true,
+    onClose,
+    disableEscape: generating,
+  });
 
   // Free the generated file's memory when the screen closes.
   useEffect(() => {
@@ -262,7 +261,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
       <span className={LABEL_CLASS}>
         {q.label}
         {q.required && <span className="text-red-300"> *</span>}
-        {profileChip && <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] normal-case tracking-normal text-emerald-300">from your profile</span>}
+        {profileChip && <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs normal-case tracking-normal text-emerald-300">from your profile</span>}
       </span>
     );
     let control: React.ReactNode;
@@ -302,7 +301,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
       control = (
         <>
           <textarea rows={5} className={INPUT_CLASS} value={value} maxLength={q.maxLength} onChange={(e) => setAnswer(q.key, e.target.value)} />
-          {q.maxLength && <span className="mt-1 block text-right text-[11px] text-gray-500">{value.length}/{q.maxLength}</span>}
+          {q.maxLength && <span className="mt-1 block text-right text-xs text-gray-400">{value.length}/{q.maxLength}</span>}
         </>
       );
     } else {
@@ -323,7 +322,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
           {label}
           {control}
         </label>
-        {q.help && <p className="mt-1 text-xs text-gray-500">{q.help}</p>}
+        {q.help && <p className="mt-1 text-xs text-gray-400">{q.help}</p>}
         {err && <p className="mt-1 text-xs text-red-300">{err}</p>}
         {!err && warn && <p className="mt-1 text-xs text-amber-300">{warn}</p>}
       </div>
@@ -336,10 +335,10 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
     return (
       <div key={g.id} className="space-y-3">
         <h4 className="text-xs font-black uppercase tracking-widest text-cyan-300">{g.title}</h4>
-        {g.help && <p className="text-xs text-gray-500">{g.help}</p>}
+        {g.help && <p className="text-xs text-gray-400">{g.help}</p>}
         {Array.from({ length: shown }, (_, i) => i + 1).map((row) => (
           <div key={row} className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500">Row {row}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Row {row}</p>
             <div className="grid grid-cols-2 gap-2">
               {g.columns.map((c) => {
                 const key = g.keyFor(row, c.field);
@@ -349,7 +348,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
                   <label key={key} className="block">
                     <span className={LABEL_CLASS}>
                       {c.label}
-                      {profileChip && <span className="ml-1 text-[10px] normal-case tracking-normal text-emerald-300">(profile)</span>}
+                      {profileChip && <span className="ml-1 text-xs normal-case tracking-normal text-emerald-300">(profile)</span>}
                     </span>
                     <input
                       className={INPUT_CLASS}
@@ -381,14 +380,21 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
   // ── Layout ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/90 backdrop-blur-md sm:p-4" role="dialog" aria-modal="true" aria-label="Fill the official form">
-      <div className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-white/10 bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem]">
+    <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/90 backdrop-blur-md sm:p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="autofill-wizard-title"
+        tabIndex={-1}
+        className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-white/10 bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem] focus:outline-none"
+      >
         <header className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
           <div>
-            <h2 className="text-lg font-black text-white">{isPortal ? 'Prepare your online application' : 'Fill the official form'}</h2>
+            <h2 id="autofill-wizard-title" className="text-lg font-black text-white">{isPortal ? 'Prepare your online application' : 'Fill the official form'}</h2>
             <p className="text-xs text-gray-400">{template.title}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20" aria-label="Close">
+          <button type="button" onClick={onClose} className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400" aria-label="Close official form wizard">
             <X size={20} />
           </button>
         </header>
