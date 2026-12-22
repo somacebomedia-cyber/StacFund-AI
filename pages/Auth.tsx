@@ -22,12 +22,14 @@ import {
 import { User } from '../types';
 import { showToast } from '../components/FeedbackProvider';
 import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+import { trackEvent } from '../utils/analytics';
 import astronautBackground from '../src/assets/images/astronaut_background.webp';
 
 interface AuthProps {
   initialMode?: 'login' | 'signup';
   onAuthSuccess: (user: User) => void;
   onBack: () => void;
+  onOpenLegal?: (section: 'terms' | 'privacy' | 'refunds') => void;
 }
 
 type AuthState = 'login' | 'signup' | 'forgot_password' | 'verification_pending' | 'verified_success';
@@ -40,7 +42,7 @@ const StacFundLogo = ({ size = 40 }: { size?: number }) => (
   />
 );
 
-const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBack }) => {
+const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBack, onOpenLegal }) => {
   const [authState, setAuthState] = useState<AuthState>(initialMode);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -259,6 +261,7 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         formData.email.trim(),
         formData.password
       );
+      trackEvent('signup', { method: 'email' });
 
       // Actually send the Firebase verification email!
       try {
@@ -959,7 +962,21 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
                 </>
               )}
             </div>
-            <div className="p-5 border-t border-white/10 flex justify-end">
+            <div className="p-5 border-t border-white/10 flex items-center justify-between gap-3">
+              <a
+                href={legalModal === 'terms' ? '/terms' : '/privacy'}
+                onClick={(e) => {
+                  if (onOpenLegal && legalModal) {
+                    e.preventDefault();
+                    const target = legalModal;
+                    setLegalModal(null);
+                    onOpenLegal(target);
+                  }
+                }}
+                className="text-xs font-semibold text-purple-400 hover:text-purple-300 underline"
+              >
+                Open full page
+              </a>
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}

@@ -35,6 +35,7 @@ import FeedbackHost, { showToast } from './components/FeedbackProvider';
 import { useDialogAccessibility } from './utils/useDialogAccessibility';
 import { User, FundingOpportunityDb } from './types';
 import { lazyWithRetry } from './utils/lazyWithRetry';
+import { initAnalytics, trackEvent } from './utils/analytics';
 import astronautBackground from './src/assets/images/astronaut_background.webp';
 
 const Landing = lazyWithRetry(() => import('./pages/Landing'));
@@ -45,6 +46,7 @@ const AuthPage = lazyWithRetry(() => import('./pages/Auth'));
 const AIAssistant = lazyWithRetry(() => import('./components/AIAssistant'));
 const PricingModal = lazyWithRetry(() => import('./components/PricingModal'));
 const OnboardingWizard = lazyWithRetry(() => import('./components/OnboardingWizard'));
+const LegalPage = lazyWithRetry(() => import('./pages/LegalPage'));
 
 const PageLoadingFallback: React.FC = () => (
   <div className="min-h-[60vh] flex items-center justify-center flex-col gap-4 px-6 py-16">
@@ -58,7 +60,22 @@ const PageLoadingFallback: React.FC = () => (
   </div>
 );
 
-type Page = 'landing' | 'dashboard' | 'applications' | 'tools' | 'needs' | 'documents' | 'funding' | 'profile' | 'pricing' | 'auth';
+type Page =
+  | 'landing'
+  | 'dashboard'
+  | 'applications'
+  | 'tools'
+  | 'needs'
+  | 'documents'
+  | 'funding'
+  | 'profile'
+  | 'pricing'
+  | 'auth'
+  | 'terms'
+  | 'privacy'
+  | 'refunds';
+
+const LEGAL_PAGES = new Set<Page>(['terms', 'privacy', 'refunds']);
 
 const VALID_PAGES = new Set<Page>([
   'landing',
@@ -71,9 +88,36 @@ const VALID_PAGES = new Set<Page>([
   'profile',
   'pricing',
   'auth',
+  'terms',
+  'privacy',
+  'refunds',
 ]);
 
+const PAGE_TITLES: Record<Page, string> = {
+  landing: 'StacFund — South African SMME & NGO Funding Platform',
+  dashboard: 'Launchpad · StacFund',
+  applications: 'Applications · StacFund',
+  tools: 'Smart Tools Hub · StacFund',
+  needs: 'Compliance & Funding Needs · StacFund',
+  documents: 'Documents Vault · StacFund',
+  funding: 'Funding Explorer · StacFund',
+  profile: 'Business Profile · StacFund',
+  pricing: 'Pricing (ZAR) · StacFund',
+  auth: 'Sign In · StacFund',
+  terms: 'Terms of Service · StacFund',
+  privacy: 'Privacy Policy (POPIA) · StacFund',
+  refunds: 'Refund & Cancellation Policy · StacFund',
+};
+
 const pageToHash = (page: Page): string => `#/${page === 'funding' ? 'explore' : page}`;
+
+const parsePathToLegalPage = (pathname: string): Page | null => {
+  const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (clean === 'terms' || clean === 'privacy' || clean === 'refunds') {
+    return clean;
+  }
+  return null;
+};
 
 const parseHashToPage = (hash: string): Page | null => {
   const slug = hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
@@ -85,6 +129,8 @@ const parseHashToPage = (hash: string): Page | null => {
 const getInitialPage = (): Page => {
   if (typeof window === 'undefined') return 'landing';
   try {
+    const fromPath = parsePathToLegalPage(window.location.pathname);
+    if (fromPath) return fromPath;
     const params = new URLSearchParams(window.location.search);
     if (params.get('oppId') || params.get('q')) return 'funding';
     const fromHash = parseHashToPage(window.location.hash);
@@ -112,12 +158,26 @@ const App: React.FC = () => {
     setCurrentPageState((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
       if (typeof window !== 'undefined' && !isHandlingPop.current) {
-        const targetHash = pageToHash(resolved);
-        if (window.location.hash !== targetHash) {
-          if (!hasSyncedInitialHash.current) {
-            window.history.replaceState(null, '', targetHash);
-          } else {
-            window.location.hash = targetHash;
+        if (LEGAL_PAGES.has(resolved)) {
+          const targetPath = `/${resolved}`;
+          if (window.location.pathname !== targetPath || window.location.hash) {
+            if (!hasSyncedInitialHash.current) {
+              window.history.replaceState(null, '', targetPath);
+            } else {
+              window.history.pushState(null, '', targetPath);
+            }
+          }
+        } else {
+          const targetHash = pageToHash(resolved);
+          const needsPathReset = parsePathToLegalPage(window.location.pathname) !== null;
+          if (needsPathReset) {
+            window.history.pushState(null, '', `/${targetHash}`);
+          } else if (window.location.hash !== targetHash) {
+            if (!hasSyncedInitialHash.current) {
+              window.history.replaceState(null, '', targetHash);
+            } else {
+              window.location.hash = targetHash;
+            }
           }
         }
       }
@@ -146,14 +206,29 @@ const App: React.FC = () => {
     onClose: () => setIsMobileMenuOpen(false),
   });
 
-  // Sync initial hash, preserve one-time ?oppId/?q deep links, and listen to browser back/forward
+  // Sync document title & canonical link per route
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    document.title = PAGE_TITLES[currentPage] || 'StacFund';
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) {
+      const canonicalPath = LEGAL_PAGES.has(currentPage) ? `/${currentPage}` : '/';
+      canonical.href = `${window.location.origin}${canonicalPath}`;
+    }
+  }, [currentPage]);
+
+  // Sync initial hash/path, preserve one-time ?oppId/?q deep links, and listen to browser back/forward
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    initAnalytics();
     try {
+      const pathLegal = parsePathToLegalPage(window.location.pathname);
       const params = new URLSearchParams(window.location.search);
       const oppId = params.get('oppId');
       const queryParam = params.get('q');
-      if (oppId) {
+      if (pathLegal) {
+        setCurrentPageState(pathLegal);
+      } else if (oppId) {
         setActiveOpportunityId(oppId);
         setCurrentPageState('funding');
         window.history.replaceState(null, '', `${window.location.pathname}${pageToHash('funding')}`);
@@ -173,7 +248,7 @@ const App: React.FC = () => {
     hasSyncedInitialHash.current = true;
 
     const handleHistoryChange = () => {
-      const parsed = parseHashToPage(window.location.hash) || 'landing';
+      const parsed = parsePathToLegalPage(window.location.pathname) || parseHashToPage(window.location.hash) || 'landing';
       isHandlingPop.current = true;
       setCurrentPageState(parsed);
       window.setTimeout(() => {
@@ -323,7 +398,15 @@ const App: React.FC = () => {
             // ignore storage errors
           }
           setCurrentUser(null);
-          setCurrentPage((prev) => (prev === 'landing' || prev === 'auth' || prev === 'funding' || prev === 'pricing' ? prev : 'landing'));
+          setCurrentPage((prev) =>
+            prev === 'landing' ||
+            prev === 'auth' ||
+            prev === 'funding' ||
+            prev === 'pricing' ||
+            LEGAL_PAGES.has(prev)
+              ? prev
+              : 'landing'
+          );
           setIsInitializing(false);
         }
       },
@@ -385,6 +468,7 @@ const App: React.FC = () => {
 
     setCurrentUser(updatedUser);
     setCurrentPage('dashboard');
+    trackEvent('upgrade_completed', { plan, cycle });
     showToast(
       `Welcome to StacFund ${plan === 'business' ? 'Constellation' : 'Orbital'}! You are now on the ${cycle} plan.`,
       'success'
@@ -413,7 +497,10 @@ const App: React.FC = () => {
     }
   };
 
-  const triggerPricing = () => setCurrentPage('pricing');
+  const triggerPricing = () => {
+    trackEvent('pricing_viewed');
+    setCurrentPage('pricing');
+  };
 
   const navigateToAuth = (mode: 'login' | 'signup') => {
     setAuthInitialMode(mode);
@@ -449,10 +536,21 @@ const App: React.FC = () => {
             onGetStarted={() => navigateToAuth('signup')}
             onLogin={() => navigateToAuth('login')}
             onPricing={triggerPricing}
+            onOpenLegal={(section) => setCurrentPage(section)}
             onSearchFunding={(initialQuery?: string) => {
               setLandingSearchQuery(initialQuery || '');
               setCurrentPage('funding');
             }}
+          />
+        );
+      case 'terms':
+      case 'privacy':
+      case 'refunds':
+        return (
+          <LegalPage
+            section={currentPage}
+            onSelectSection={(section) => setCurrentPage(section)}
+            onBack={() => setCurrentPage(currentUser ? 'dashboard' : 'landing')}
           />
         );
       case 'auth':
@@ -461,6 +559,7 @@ const App: React.FC = () => {
             initialMode={authInitialMode}
             onAuthSuccess={handleAuthSuccess}
             onBack={() => setCurrentPage('landing')}
+            onOpenLegal={(section) => setCurrentPage(section)}
           />
         );
       case 'pricing':
@@ -546,6 +645,7 @@ const App: React.FC = () => {
             onGetStarted={() => navigateToAuth('signup')}
             onLogin={() => navigateToAuth('login')}
             onPricing={triggerPricing}
+            onOpenLegal={(section) => setCurrentPage(section)}
             onSearchFunding={(initialQuery?: string) => {
               setLandingSearchQuery(initialQuery || '');
               setCurrentPage('funding');
@@ -589,12 +689,12 @@ const App: React.FC = () => {
     );
   }
 
-  // Landing & Auth screens
-  if (currentPage === 'landing' || currentPage === 'auth') {
+  // Landing, Auth & standalone Legal screens
+  if (currentPage === 'landing' || currentPage === 'auth' || LEGAL_PAGES.has(currentPage)) {
     return (
       <>
         <Suspense fallback={<PageLoadingFallback />}>{renderPage()}</Suspense>
-        <InstallPrompt />
+        {currentPage === 'landing' && <InstallPrompt />}
         <FeedbackHost />
       </>
     );

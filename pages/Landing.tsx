@@ -12,6 +12,7 @@ interface LandingProps {
   onLogin: () => void;
   onSearchFunding: (initialQuery?: string) => void;
   onPricing?: () => void;
+  onOpenLegal?: (section: 'terms' | 'privacy' | 'refunds') => void;
 }
 
 const SA_GRANT_CREDENTIALS: ProvablyCredential[] = [
@@ -86,6 +87,7 @@ const Landing: React.FC<LandingProps> = ({
   onLogin,
   onSearchFunding,
   onPricing,
+  onOpenLegal,
 }) => {
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
@@ -245,47 +247,92 @@ const Landing: React.FC<LandingProps> = ({
 
       {/* Quiet Footer */}
       <footer className="relative z-10 border-t border-white/10 bg-[#050510]">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 sm:flex-row">
-          <div className="flex items-center gap-2.5">
-            <img src="/icon.png?v=2" alt="StacFund" className="h-8 w-auto object-contain" />
-            <span className="text-sm font-bold tracking-tight text-white">StacFund</span>
+        <div className="mx-auto max-w-6xl px-6 py-10 space-y-6">
+          <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
+            <div className="flex items-center gap-2.5">
+              <img src="/icon.png?v=2" alt="StacFund" className="h-8 w-auto object-contain" />
+              <span className="text-sm font-bold tracking-tight text-white">StacFund</span>
+            </div>
+            <nav
+              aria-label="Footer navigation"
+              className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-400"
+            >
+              <button
+                type="button"
+                onClick={() => onSearchFunding()}
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                Explore Grants
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks(true)}
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                How It Works
+              </button>
+              <button
+                type="button"
+                onClick={() => (onPricing ? onPricing() : onGetStarted())}
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                Pricing
+              </button>
+              <button
+                type="button"
+                onClick={onLogin}
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                Log In
+              </button>
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  if (onOpenLegal) {
+                    e.preventDefault();
+                    onOpenLegal('terms');
+                  }
+                }}
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                Terms
+              </a>
+              <a
+                href="/privacy"
+                onClick={(e) => {
+                  if (onOpenLegal) {
+                    e.preventDefault();
+                    onOpenLegal('privacy');
+                  }
+                }}
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                Privacy (POPIA)
+              </a>
+              <a
+                href="/refunds"
+                onClick={(e) => {
+                  if (onOpenLegal) {
+                    e.preventDefault();
+                    onOpenLegal('refunds');
+                  }
+                }}
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                Refunds
+              </a>
+              <a
+                href="mailto:support@stacfund.app"
+                className="hover:text-white transition-colors whitespace-nowrap"
+              >
+                Support
+              </a>
+            </nav>
           </div>
-          <nav
-            aria-label="Footer navigation"
-            className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-slate-400"
-          >
-            <button
-              type="button"
-              onClick={() => onSearchFunding()}
-              className="hover:text-white transition-colors whitespace-nowrap"
-            >
-              Explore Grants
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowHowItWorks(true)}
-              className="hover:text-white transition-colors whitespace-nowrap"
-            >
-              How It Works
-            </button>
-            <button
-              type="button"
-              onClick={() => (onPricing ? onPricing() : onGetStarted())}
-              className="hover:text-white transition-colors whitespace-nowrap"
-            >
-              Pricing
-            </button>
-            <button
-              type="button"
-              onClick={onLogin}
-              className="hover:text-white transition-colors whitespace-nowrap"
-            >
-              Log In
-            </button>
-          </nav>
-          <p className="text-xs text-slate-400">
-            © 2026 StacFund · Built for South African founders, SMMEs &amp; NGOs
-          </p>
+          <div className="border-t border-white/5 pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center sm:text-left">
+            <p>© 2026 StacFund · Built for South African founders, SMMEs &amp; NGOs · Johannesburg, South Africa</p>
+            <p>Payments secured in ZAR by Paystack · support@stacfund.app</p>
+          </div>
         </div>
       </footer>
 

@@ -44,6 +44,7 @@ import {
 import { planToPlainText, proposalToPlainText } from '../utils/plainTextExport';
 import { showToast } from './FeedbackProvider';
 import { triggerCelebration } from '../utils/celebrate';
+import { trackEvent } from '../utils/analytics';
 import { findPortalTemplate } from '../services/portalFormTemplates';
 import { findFormTemplate } from '../services/formTemplates';
 import type { PortalFormTemplate } from '../services/formModel';
@@ -501,6 +502,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
     try {
       await upsertApplicationRecord(ApplicationStatus.SUBMITTED, 'OFFICIAL_PORTAL', portalReference);
       void triggerCelebration('submission');
+      trackEvent('first_application', { funder: opportunity.issuer_name || 'unknown' });
       showToast(`Application for ${opportunity.programme_name} marked as submitted!`, 'success');
       onComplete();
     } catch (error) {

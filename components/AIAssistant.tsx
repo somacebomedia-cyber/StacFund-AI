@@ -183,7 +183,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
         parameters: {
           type: Type.OBJECT,
           properties: {
-            tab: { type: Type.STRING, enum: ['overview', 'applications', 'opportunities', 'needs', 'tools', 'documents'], description: 'The dashboard tab to open.'}
+            tab: { type: Type.STRING, enum: ['overview', 'applications', 'needs', 'tools', 'documents'], description: 'The dashboard tab to open.'}
           },
           required: ['tab']
         }
@@ -377,7 +377,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
           - Open the Proposal Studio with 'open_proposal_studio' — a funder-aligned funding proposal.
           - Open the AI pitch deck designer with 'open_presentation_designer'.
           - List all uploaded documents with 'list_documents'.
-          - Switch Dashboard tabs using 'open_dashboard_tab' (e.g. applications, opportunities, needs, tools, documents).
+          - Switch Dashboard tabs using 'open_dashboard_tab' (e.g. overview, applications, needs, tools, documents) or open Funding Explorer via 'navigate_to_page' ('funding').
           
           CONTEXT:
           - Business Name: ${user?.businessName || 'N/A'}
@@ -601,9 +601,18 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
             }
           }
           else if (fc.name === 'open_dashboard_tab') {
-            if (onNavigate) onNavigate('dashboard');
-            window.dispatchEvent(new CustomEvent('update_dashboard_tab', { detail: { tab: fc.args.tab } }));
-            result = { success: true, detail: `Navigated to Dashboard and opened the '${fc.args.tab}' tab.` };
+            const requestedTab = String(fc.args.tab || 'overview').toLowerCase();
+            if (requestedTab === 'opportunities' || requestedTab === 'funding' || requestedTab === 'explore') {
+              if (onNavigate) onNavigate('funding');
+              result = { success: true, detail: `Navigated to Funding Explorer.` };
+            } else {
+              const validTab = ['overview', 'applications', 'needs', 'tools', 'documents'].includes(requestedTab)
+                ? requestedTab
+                : 'overview';
+              if (onNavigate) onNavigate('dashboard');
+              window.dispatchEvent(new CustomEvent('update_dashboard_tab', { detail: { tab: validTab } }));
+              result = { success: true, detail: `Navigated to Dashboard and opened the '${validTab}' tab.` };
+            }
           }
 
           functionResponses.push({ functionResponse: { name: fc.name, response: result } });

@@ -112,16 +112,7 @@
             color: #ffffff;
             -webkit-tap-highlight-color: transparent;
         }
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-        .gradient-text {
-            background: linear-gradient(135deg, #a855f7 0%, #3b82f6 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+        /* .glass-panel and .gradient-text live in index.css (single source of truth) */
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
         }
@@ -156,7 +147,10 @@
             transition: box-shadow 0.3s ease;
         }
         .stat-card-hover:hover {
-            box-shadow: 0 0 30px var(--stat-glow, #a855f7)25, inset 0 0 30px var(--stat-glow, #a855f7)08;
+            box-shadow: 0 0 30px rgb(168 85 247 / 0.25), inset 0 0 30px rgb(168 85 247 / 0.08);
+            box-shadow:
+              0 0 30px color-mix(in srgb, var(--stat-glow, #a855f7) 25%, transparent),
+              inset 0 0 30px color-mix(in srgb, var(--stat-glow, #a855f7) 8%, transparent);
         }
         /* ─── VENTUREKIT DOCUMENT TEXT COLOR OVERRIDE ──────────────────────
            The business plan document was originally designed for a purple

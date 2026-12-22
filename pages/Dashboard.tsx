@@ -273,18 +273,24 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
   }, [launchTool]);
 
   useEffect(() => {
-    const handleUpdateTab = (event: any) => {
-      if (['overview', 'applications', 'opportunities', 'needs', 'tools', 'documents'].includes(event.detail.tab)) {
+    const handleUpdateTab = (event: Event) => {
+      const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (!tab) return;
+      if (tab === 'opportunities' || tab === 'funding' || tab === 'explore') {
+        onBrowseFunding();
+        return;
+      }
+      if (tab === 'overview' || tab === 'applications' || tab === 'needs' || tab === 'tools' || tab === 'documents') {
         if (onNavigateToSection) {
-          onNavigateToSection(event.detail.tab);
+          onNavigateToSection(tab);
         } else {
-          setActiveTab(event.detail.tab);
+          setActiveTab(tab);
         }
       }
     };
     window.addEventListener('update_dashboard_tab', handleUpdateTab);
     return () => window.removeEventListener('update_dashboard_tab', handleUpdateTab);
-  }, [onNavigateToSection]);
+  }, [onNavigateToSection, onBrowseFunding]);
 
   useEffect(() => {
     const handleOpenOppFromNotif = (event: any) => {

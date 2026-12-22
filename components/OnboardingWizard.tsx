@@ -20,6 +20,7 @@ import { db } from '../services/firebase';
 import { saveDocumentContent } from '../services/documentStorage';
 import { showToast } from './FeedbackProvider';
 import { triggerCelebration } from '../utils/celebrate';
+import { trackEvent } from '../utils/analytics';
 import astronautBackground from '../src/assets/images/astronaut_background.webp';
 import {
   ENTITY_TYPE_OPTIONS,
@@ -245,6 +246,7 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
       );
 
       void triggerCelebration('onboarding');
+      trackEvent('profile_complete');
       onComplete(trimmedName);
     } catch (e) {
       console.error('[OnboardingWizard] Failed to save onboarding data:', e);
