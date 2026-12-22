@@ -39,28 +39,57 @@ import { lazyWithRetry } from './utils/lazyWithRetry';
 import { initAnalytics, trackEvent } from './utils/analytics';
 import astronautBackground from './src/assets/images/astronaut_background.webp';
 
-const Landing = lazyWithRetry(() => import('./pages/Landing'));
-const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'));
-const FundingExplorer = lazyWithRetry(() => import('./pages/FundingExplorer'));
-const ProfileForm = lazyWithRetry(() => import('./pages/ProfileForm'));
-const AuthPage = lazyWithRetry(() => import('./pages/Auth'));
-const AIAssistant = lazyWithRetry(() => import('./components/AIAssistant'));
-const PricingModal = lazyWithRetry(() => import('./components/PricingModal'));
-const OnboardingWizard = lazyWithRetry(() => import('./components/OnboardingWizard'));
-const LegalPage = lazyWithRetry(() => import('./pages/LegalPage'));
-const WhatStacFundDoes = lazyWithRetry(() => import('./pages/WhatStacFundDoes'));
+const importLanding = () => import('./pages/Landing');
+const importDashboard = () => import('./pages/Dashboard');
+const importFundingExplorer = () => import('./pages/FundingExplorer');
+const importProfileForm = () => import('./pages/ProfileForm');
+const importAuthPage = () => import('./pages/Auth');
+const importAIAssistant = () => import('./components/AIAssistant');
+const importPricingModal = () => import('./components/PricingModal');
+const importOnboardingWizard = () => import('./components/OnboardingWizard');
+const importLegalPage = () => import('./pages/LegalPage');
+const importWhatStacFundDoes = () => import('./pages/WhatStacFundDoes');
 
-const PageLoadingFallback: React.FC = () => (
-  <div className="min-h-[60vh] flex items-center justify-center flex-col gap-4 px-6 py-16">
-    <img
-      src="/icon.png?v=2"
-      alt="StacFund Logo"
-      className="w-14 h-14 object-contain animate-pulse"
-      style={{ animationDuration: '2s' }}
-    />
-    <div className="text-gray-400 font-semibold text-xs tracking-wider uppercase">Loading...</div>
-  </div>
-);
+const Landing = lazyWithRetry(importLanding);
+const Dashboard = lazyWithRetry(importDashboard);
+const FundingExplorer = lazyWithRetry(importFundingExplorer);
+const ProfileForm = lazyWithRetry(importProfileForm);
+const AuthPage = lazyWithRetry(importAuthPage);
+const AIAssistant = lazyWithRetry(importAIAssistant);
+const PricingModal = lazyWithRetry(importPricingModal);
+const OnboardingWizard = lazyWithRetry(importOnboardingWizard);
+const LegalPage = lazyWithRetry(importLegalPage);
+const WhatStacFundDoes = lazyWithRetry(importWhatStacFundDoes);
+
+const PageLoadingFallback: React.FC = () => {
+  const [isSlow, setIsSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsSlow(true), 7000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center flex-col gap-4 px-6 py-16">
+      <img
+        src="/icon.png?v=3"
+        alt="StacFund Logo"
+        className="w-14 h-14 object-contain animate-pulse"
+        style={{ animationDuration: '2s' }}
+      />
+      <div className="text-gray-400 font-semibold text-xs tracking-wider uppercase">Loading...</div>
+      {isSlow && (
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors"
+        >
+          Taking longer than expected? Refresh
+        </button>
+      )}
+    </div>
+  );
+};
 
 type Page =
   | 'landing'
@@ -212,7 +241,17 @@ const App: React.FC = () => {
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>('signup');
   const [landingSearchQuery, setLandingSearchQuery] = useState('');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isInitializing, setIsInitializing] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const initial = getInitialPage();
+    let hasSessionHint = false;
+    try {
+      hasSessionHint = Boolean(window.localStorage.getItem('stacfund_user_id'));
+    } catch {
+      hasSessionHint = false;
+    }
+    return !GUEST_ALLOWED_PAGES.has(initial) || hasSessionHint;
+  });
   const [activeOpportunityId, setActiveOpportunityId] = useState<string | null>(null);
   const [resumeOpportunityId, setResumeOpportunityId] = useState<string | null>(null);
   const [fallbackOpportunity, setFallbackOpportunity] = useState<FundingOpportunityDb | null>(null);
@@ -374,9 +413,27 @@ const App: React.FC = () => {
       return;
     }
 
+    // Eagerly preload the active route chunk in parallel with Firebase Auth
+    const initial = getInitialPage();
+    if (initial === 'landing') {
+      void importLanding();
+    } else if (initial === 'auth') {
+      void importAuthPage();
+    } else if (initial === 'funding') {
+      void importFundingExplorer();
+    } else if (initial === 'guide') {
+      void importWhatStacFundDoes();
+    } else if (initial === 'pricing') {
+      void importPricingModal();
+    } else if (LEGAL_PAGES.has(initial)) {
+      void importLegalPage();
+    } else {
+      void importDashboard();
+    }
+
     const initTimeout = window.setTimeout(() => {
       setIsInitializing(false);
-    }, 3500);
+    }, 1800);
 
     const unsubscribe = onAuthStateChanged(
       auth,

@@ -8,7 +8,7 @@
     <!-- Android Chrome + Edge installability -->
     <meta name="theme-color" content="#050510" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#050510" media="(prefers-color-scheme: light)" />
-    <link rel="manifest" href="/manifest.json?v=34" />
+    <link rel="manifest" href="/manifest.json?v=35" />
 
     <!-- iOS Safari — full-screen PWA with no browser chrome -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,8 +18,8 @@
     <meta name="format-detection" content="telephone=no" />
 
     <!-- App icons -->
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=35" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=35" />
     <link rel="mask-icon" href="/icon.svg" color="#a855f7" />
 
     <!-- Android deep-linking: when this URL is opened in a browser on Android,
@@ -180,7 +180,7 @@
 <body>
     <div id="root">
         <div style="display:flex;height:100vh;justify-content:center;align-items:center;background-color:#050510;flex-direction:column;gap:20px;">
-           <img src="/icon.png?v=2" alt="StacFund Logo" style="width:100px;height:100px;object-fit:contain;animation:pulse-logo 2s infinite ease-in-out;">
+           <img src="/icon.png?v=3" alt="StacFund Logo" style="width:100px;height:100px;object-fit:contain;animation:pulse-logo 2s infinite ease-in-out;">
            <div style="color:#6b7280;font-weight:600;font-size:0.875rem;letter-spacing:0.05em;font-family:'Inter',sans-serif;">Loading StacFund...</div>
         </div>
     </div>
@@ -189,7 +189,7 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           try {
-            navigator.serviceWorker.register('/sw.js?v=stacfund-v34-network-first')
+            navigator.serviceWorker.register('/sw.js?v=stacfund-v36-network-first')
               .then(reg => {
                 reg.update().catch(() => {});
               })

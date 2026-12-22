@@ -1,13 +1,18 @@
 const CACHE_NAME =
-  new URL(self.location.href).searchParams.get('v') || 'stacfund-v34-network-first';
+  new URL(self.location.href).searchParams.get('v') || 'stacfund-v36-network-first';
 const FONT_CACHE_NAME = `${CACHE_NAME}-fonts`;
 const OFFLINE_URL = '/offline.html';
 const MAX_CACHE_ENTRIES = 50;
 const MAX_CACHE_BYTES = 5 * 1024 * 1024; // 5 MB cap per cached response
 
-const PRECACHE_URLS = [OFFLINE_URL, '/icon-192.png'];
+const PRECACHE_URLS = [OFFLINE_URL, '/icon-192.png?v=35'];
+
+let lastTrimAt = 0;
 
 async function trimCache(cacheName, maxEntries) {
+  const now = Date.now();
+  if (now - lastTrimAt < 10_000) return;
+  lastTrimAt = now;
   try {
     const cache = await caches.open(cacheName);
     const keys = await cache.keys();
@@ -27,6 +32,30 @@ function isCacheableSize(response) {
   if (!contentLength) return true;
   const bytes = Number(contentLength);
   return Number.isNaN(bytes) || bytes <= MAX_CACHE_BYTES;
+}
+
+function isDevModuleRequest(url) {
+  return (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/v1/') ||
+    url.pathname.startsWith('/v1beta/') ||
+    url.pathname.startsWith('/__/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/pages/') ||
+    url.pathname.startsWith('/components/') ||
+    url.pathname.startsWith('/services/') ||
+    url.pathname.startsWith('/utils/') ||
+    url.pathname.endsWith('.tsx') ||
+    url.pathname.endsWith('.ts') ||
+    url.pathname.endsWith('.jsx') ||
+    url.pathname.endsWith('.mjs') ||
+    url.searchParams.has('t') ||
+    url.searchParams.has('import') ||
+    url.searchParams.has('direct') ||
+    url.searchParams.has('html-proxy')
+  );
 }
 
 self.addEventListener('install', (event) => {
@@ -93,18 +122,8 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // Same-origin only for app resources; skip API/auth/dev endpoints
-    if (
-      url.origin !== self.location.origin ||
-      url.pathname.startsWith('/api/') ||
-      url.pathname.startsWith('/v1/') ||
-      url.pathname.startsWith('/v1beta/') ||
-      url.pathname.startsWith('/__/') ||
-      url.pathname.startsWith('/@') ||
-      url.pathname.startsWith('/node_modules/') ||
-      url.pathname.endsWith('.tsx') ||
-      url.pathname.endsWith('.ts')
-    ) {
+    // Same-origin only for app resources; skip API/auth/Vite dev module endpoints
+    if (url.origin !== self.location.origin || isDevModuleRequest(url)) {
       return;
     }
 

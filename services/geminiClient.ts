@@ -6,6 +6,7 @@
  * at /api/gemini/. The server proxy validates the user's Firebase ID token
  * and injects GEMINI_API_KEY from server environment variables.
  */
+import './geminiInterceptor';
 import { GoogleGenAI } from '@google/genai';
 import { auth } from './firebase';
 

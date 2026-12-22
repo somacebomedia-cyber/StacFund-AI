@@ -52,8 +52,10 @@ export function lazyWithRetry<T extends ComponentType<never>>(
             if (Date.now() - lastReload > RELOAD_COOLDOWN_MS) {
               window.sessionStorage.setItem(RELOAD_STORAGE_KEY, String(Date.now()));
               window.location.reload();
-              return new Promise<{ default: T }>(() => {
-                // Keep Suspense fallback visible while the browser navigates/reloads
+              return new Promise<{ default: T }>((_resolve, reject) => {
+                // Keep Suspense fallback visible briefly while reloading,
+                // but never hang forever if the reload is blocked or slow.
+                window.setTimeout(() => reject(secondError), 3500);
               });
             }
           } catch {
