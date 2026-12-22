@@ -158,10 +158,12 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         const userDocRef = doc(db, 'users', uid);
         const statsRef = doc(db, 'metadata', 'stats');
 
+        let createdNewAccount = false;
         await runTransaction(db, async (transaction) => {
           const userDoc = await transaction.get(userDocRef);
 
           if (!userDoc.exists()) {
+            createdNewAccount = true;
             const statsDoc = await transaction.get(statsRef);
             let userCount = 1;
             if (statsDoc.exists()) {
@@ -200,6 +202,9 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
             }
           }
         });
+        if (createdNewAccount) {
+          trackEvent('signup', { method: 'google' });
+        }
       } catch (fsErr) {
         if (!isFirebaseServiceUnavailable(fsErr)) {
           handleFirestoreError(fsErr, OperationType.CREATE, `users/${userCredential.user.uid}`, "We signed you in, but couldn't finish saving your workspace profile.");
