@@ -22,6 +22,7 @@ import {
   BookOpen,
   Image as ImageIcon,
   ArrowLeft,
+  HelpCircle,
 } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, limit, onSnapshot } from 'firebase/firestore';
@@ -47,6 +48,7 @@ const AIAssistant = lazyWithRetry(() => import('./components/AIAssistant'));
 const PricingModal = lazyWithRetry(() => import('./components/PricingModal'));
 const OnboardingWizard = lazyWithRetry(() => import('./components/OnboardingWizard'));
 const LegalPage = lazyWithRetry(() => import('./pages/LegalPage'));
+const WhatStacFundDoes = lazyWithRetry(() => import('./pages/WhatStacFundDoes'));
 
 const PageLoadingFallback: React.FC = () => (
   <div className="min-h-[60vh] flex items-center justify-center flex-col gap-4 px-6 py-16">
@@ -62,6 +64,7 @@ const PageLoadingFallback: React.FC = () => (
 
 type Page =
   | 'landing'
+  | 'guide'
   | 'dashboard'
   | 'applications'
   | 'tools'
@@ -77,8 +80,20 @@ type Page =
 
 const LEGAL_PAGES = new Set<Page>(['terms', 'privacy', 'refunds']);
 
+const GUEST_ALLOWED_PAGES = new Set<Page>([
+  'landing',
+  'auth',
+  'funding',
+  'pricing',
+  'guide',
+  'terms',
+  'privacy',
+  'refunds',
+]);
+
 const VALID_PAGES = new Set<Page>([
   'landing',
+  'guide',
   'dashboard',
   'applications',
   'tools',
@@ -95,6 +110,7 @@ const VALID_PAGES = new Set<Page>([
 
 const PAGE_TITLES: Record<Page, string> = {
   landing: 'StacFund — South African SMME & NGO Funding Platform',
+  guide: 'What Does StacFund Do for Me? · StacFund',
   dashboard: 'Launchpad · StacFund',
   applications: 'Applications · StacFund',
   tools: 'Smart Tools Hub · StacFund',
@@ -109,12 +125,19 @@ const PAGE_TITLES: Record<Page, string> = {
   refunds: 'Refund & Cancellation Policy · StacFund',
 };
 
-const pageToHash = (page: Page): string => `#/${page === 'funding' ? 'explore' : page}`;
+const pageToHash = (page: Page): string => {
+  if (page === 'funding') return '#/explore';
+  if (page === 'guide') return '#/what-stacfund-does';
+  return `#/${page}`;
+};
 
 const parsePathToLegalPage = (pathname: string): Page | null => {
   const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   if (clean === 'terms' || clean === 'privacy' || clean === 'refunds') {
     return clean;
+  }
+  if (clean === 'what-stacfund-does' || clean === 'how-it-works') {
+    return 'guide';
   }
   return null;
 };
@@ -123,6 +146,7 @@ const parseHashToPage = (hash: string): Page | null => {
   const slug = hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
   if (!slug) return null;
   if (slug === 'explore') return 'funding';
+  if (slug === 'what-stacfund-does' || slug === 'how-it-works') return 'guide';
   return VALID_PAGES.has(slug as Page) ? (slug as Page) : null;
 };
 
@@ -158,8 +182,8 @@ const App: React.FC = () => {
     setCurrentPageState((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
       if (typeof window !== 'undefined' && !isHandlingPop.current) {
-        if (LEGAL_PAGES.has(resolved)) {
-          const targetPath = `/${resolved}`;
+        if (LEGAL_PAGES.has(resolved) || resolved === 'guide') {
+          const targetPath = resolved === 'guide' ? '/what-stacfund-does' : `/${resolved}`;
           if (window.location.pathname !== targetPath || window.location.hash) {
             if (!hasSyncedInitialHash.current) {
               window.history.replaceState(null, '', targetPath);
@@ -212,7 +236,11 @@ const App: React.FC = () => {
     document.title = PAGE_TITLES[currentPage] || 'StacFund';
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) {
-      const canonicalPath = LEGAL_PAGES.has(currentPage) ? `/${currentPage}` : '/';
+      const canonicalPath = LEGAL_PAGES.has(currentPage)
+        ? `/${currentPage}`
+        : currentPage === 'guide'
+          ? '/what-stacfund-does'
+          : '/';
       canonical.href = `${window.location.origin}${canonicalPath}`;
     }
   }, [currentPage]);
@@ -398,15 +426,7 @@ const App: React.FC = () => {
             // ignore storage errors
           }
           setCurrentUser(null);
-          setCurrentPage((prev) =>
-            prev === 'landing' ||
-            prev === 'auth' ||
-            prev === 'funding' ||
-            prev === 'pricing' ||
-            LEGAL_PAGES.has(prev)
-              ? prev
-              : 'landing'
-          );
+          setCurrentPage((prev) => (GUEST_ALLOWED_PAGES.has(prev) ? prev : 'landing'));
           setIsInitializing(false);
         }
       },
@@ -528,21 +548,24 @@ const App: React.FC = () => {
     showToast('Business profile setup complete! Your funding matches are ready.', 'success');
   };
 
+  const renderLanding = () => (
+    <Landing
+      onGetStarted={() => navigateToAuth('signup')}
+      onLogin={() => navigateToAuth('login')}
+      onPricing={triggerPricing}
+      onWhatStacFundDoes={() => setCurrentPage('guide')}
+      onOpenLegal={(section) => setCurrentPage(section)}
+      onSearchFunding={(initialQuery?: string) => {
+        setLandingSearchQuery(initialQuery || '');
+        setCurrentPage('funding');
+      }}
+    />
+  );
+
   const renderPage = () => {
     switch (currentPage) {
       case 'landing':
-        return (
-          <Landing
-            onGetStarted={() => navigateToAuth('signup')}
-            onLogin={() => navigateToAuth('login')}
-            onPricing={triggerPricing}
-            onOpenLegal={(section) => setCurrentPage(section)}
-            onSearchFunding={(initialQuery?: string) => {
-              setLandingSearchQuery(initialQuery || '');
-              setCurrentPage('funding');
-            }}
-          />
-        );
+        return renderLanding();
       case 'terms':
       case 'privacy':
       case 'refunds':
@@ -551,6 +574,22 @@ const App: React.FC = () => {
             section={currentPage}
             onSelectSection={(section) => setCurrentPage(section)}
             onBack={() => setCurrentPage(currentUser ? 'dashboard' : 'landing')}
+          />
+        );
+      case 'guide':
+        return (
+          <WhatStacFundDoes
+            user={currentUser}
+            onGetStarted={() => navigateToAuth('signup')}
+            onLogin={() => navigateToAuth('login')}
+            onSearchFunding={(initialQuery?: string) => {
+              setLandingSearchQuery(initialQuery || '');
+              setCurrentPage('funding');
+            }}
+            onOpenPricing={triggerPricing}
+            onOpenLegal={(section) => setCurrentPage(section)}
+            onBack={() => setCurrentPage(currentUser ? 'dashboard' : 'landing')}
+            onNavigateWorkspace={(target) => setCurrentPage(target)}
           />
         );
       case 'auth':
@@ -640,18 +679,7 @@ const App: React.FC = () => {
           />
         );
       default:
-        return (
-          <Landing
-            onGetStarted={() => navigateToAuth('signup')}
-            onLogin={() => navigateToAuth('login')}
-            onPricing={triggerPricing}
-            onOpenLegal={(section) => setCurrentPage(section)}
-            onSearchFunding={(initialQuery?: string) => {
-              setLandingSearchQuery(initialQuery || '');
-              setCurrentPage('funding');
-            }}
-          />
-        );
+        return renderLanding();
     }
   };
 
@@ -689,8 +717,13 @@ const App: React.FC = () => {
     );
   }
 
-  // Landing, Auth & standalone Legal screens
-  if (currentPage === 'landing' || currentPage === 'auth' || LEGAL_PAGES.has(currentPage)) {
+  // Landing, Auth, standalone Legal & guest Guide screens
+  if (
+    currentPage === 'landing' ||
+    currentPage === 'auth' ||
+    LEGAL_PAGES.has(currentPage) ||
+    (!currentUser && currentPage === 'guide')
+  ) {
     return (
       <>
         <Suspense fallback={<PageLoadingFallback />}>{renderPage()}</Suspense>
@@ -744,6 +777,14 @@ const App: React.FC = () => {
               </button>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                data-dither="off"
+                onClick={() => setCurrentPage('guide')}
+                className="hidden md:inline-flex items-center px-3 py-2 rounded-xl text-xs font-bold text-gray-300 hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+              >
+                What StacFund Does
+              </button>
               <button
                 type="button"
                 data-dither="off"
@@ -919,6 +960,7 @@ const App: React.FC = () => {
               <SidebarSubItem icon={ImageIcon} label="AI Ad Visuals" onClick={() => handleToolNavigation('advert')} />
             </div>
           )}
+          <SidebarItem icon={HelpCircle} label="What StacFund Does" page="guide" isActive={currentPage === 'guide'} />
         </nav>
       </div>
 
@@ -1145,6 +1187,16 @@ const App: React.FC = () => {
           >
             <FileText size={16} className="text-blue-400" />
             <span>Applications Tracker</span>
+          </button>
+          <button
+            onClick={() => {
+              setCurrentPage('guide');
+              setIsMobileMenuOpen(false);
+            }}
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/5 text-gray-400 hover:text-white font-bold text-xs transition-all text-left"
+          >
+            <HelpCircle size={16} className="text-violet-400" />
+            <span>What StacFund Does &amp; FAQ</span>
           </button>
         </div>
       </div>

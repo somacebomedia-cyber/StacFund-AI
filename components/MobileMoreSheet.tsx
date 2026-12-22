@@ -12,7 +12,8 @@ import {
   ChevronRight, 
   ExternalLink,
   ShieldAlert,
-  Sparkles
+  Sparkles,
+  HelpCircle
 } from 'lucide-react';
 import { User } from '../types';
 import { useDialogAccessibility } from '../utils/useDialogAccessibility';
@@ -237,6 +238,24 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
                     <p className="text-xs text-gray-400">
                       {unreadCount > 0 ? `${unreadCount} unread funding alerts` : 'All caught up'}
                     </p>
+                  </div>
+                </div>
+                <ChevronRight size={18} className="text-gray-400 group-hover:text-white transition-colors" />
+              </button>
+
+              <button
+                onClick={() => handleItemClick('guide')}
+                className="w-full flex items-center justify-between p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.08] active:bg-white/[0.12] border border-white/5 transition-all group text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-300 flex items-center justify-center">
+                    <HelpCircle size={18} />
+                  </div>
+                  <div>
+                    <span className="font-bold text-sm text-white group-hover:text-purple-300 transition-colors">
+                      What StacFund Does &amp; FAQ
+                    </span>
+                    <p className="text-xs text-gray-400">Step-by-step guide, ZAR plans &amp; answers</p>
                   </div>
                 </div>
                 <ChevronRight size={18} className="text-gray-400 group-hover:text-white transition-colors" />

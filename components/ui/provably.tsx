@@ -4010,24 +4010,24 @@ const HeroCopy = () => {
         {COPY.subtext}
       </motion.p>
 
-      <div className="cv-actions flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
+      <div className="cv-actions flex w-full max-w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-4">
         <motion.a
           href={LINKS.explore.href || '#'}
           onClick={(e) => handleLinkClick(e, LINKS.explore.onClick, LINKS.explore.href)}
-          className="cv-sweep cv-solid cv-enter h-[52px] gap-2.5 pr-6 pl-7 text-[15px] font-semibold whitespace-nowrap sm:h-[54px] sm:pr-[26px] sm:pl-[28px]"
+          className="cv-sweep cv-solid cv-enter h-[50px] w-full max-w-[340px] gap-2 px-5 text-[14px] font-semibold whitespace-nowrap sm:h-[54px] sm:w-auto sm:max-w-none sm:gap-2.5 sm:pr-[26px] sm:pl-[28px] sm:text-[15px]"
           {...fadeUp(ENTRANCE.copy + 0.1)}
         >
           <span className="cv-label">{LINKS.explore.label}</span>
-          <ArrowRightIcon className="cv-sweep-arrow size-[18px]" strokeWidth={2.3} aria-hidden />
+          <ArrowRightIcon className="cv-sweep-arrow size-[18px] shrink-0" strokeWidth={2.3} aria-hidden />
         </motion.a>
         <motion.a
           href={LINKS.howItWorks.href || '#'}
           onClick={(e) => handleLinkClick(e, LINKS.howItWorks.onClick, LINKS.howItWorks.href)}
-          className="cv-sweep cv-outline cv-enter h-[52px] gap-2.5 pr-7 pl-6 text-[15px] font-semibold whitespace-nowrap sm:h-[54px] sm:pr-[28px] sm:pl-[24px]"
+          className="cv-sweep cv-outline cv-enter h-[50px] w-full max-w-[340px] gap-2 px-4 text-[13.5px] font-semibold whitespace-nowrap sm:h-[54px] sm:w-auto sm:max-w-none sm:gap-2.5 sm:pr-[28px] sm:pl-[24px] sm:text-[15px]"
           {...fadeUp(ENTRANCE.copy + 0.2)}
         >
-          <PlayIcon className="size-[16px] fill-current" strokeWidth={0} aria-hidden />
-          <span className="cv-label">{LINKS.howItWorks.label}</span>
+          <PlayIcon className="size-[15px] shrink-0 fill-current sm:size-[16px]" strokeWidth={0} aria-hidden />
+          <span className="cv-label truncate">{LINKS.howItWorks.label}</span>
         </motion.a>
       </div>
     </div>
