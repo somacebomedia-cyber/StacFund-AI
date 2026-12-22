@@ -1,5 +1,5 @@
 // App.tsx
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import {
   Bell,
   LayoutDashboard,
@@ -24,7 +24,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { auth, db, isConfigured, hasValidFirebaseConfig } from './services/firebase';
 import InstallPrompt from './components/InstallPrompt';
 import NotificationsPanel from './components/NotificationsPanel';
@@ -34,16 +34,17 @@ import MobileMoreSheet from './components/MobileMoreSheet';
 import FeedbackHost, { showToast } from './components/FeedbackProvider';
 import { useDialogAccessibility } from './utils/useDialogAccessibility';
 import { User, FundingOpportunityDb } from './types';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import astronautBackground from './src/assets/images/astronaut_background.webp';
 
-const Landing = lazy(() => import('./pages/Landing'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const FundingExplorer = lazy(() => import('./pages/FundingExplorer'));
-const ProfileForm = lazy(() => import('./pages/ProfileForm'));
-const AuthPage = lazy(() => import('./pages/Auth'));
-const AIAssistant = lazy(() => import('./components/AIAssistant'));
-const PricingModal = lazy(() => import('./components/PricingModal'));
-const OnboardingWizard = lazy(() => import('./components/OnboardingWizard'));
+const Landing = lazyWithRetry(() => import('./pages/Landing'));
+const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'));
+const FundingExplorer = lazyWithRetry(() => import('./pages/FundingExplorer'));
+const ProfileForm = lazyWithRetry(() => import('./pages/ProfileForm'));
+const AuthPage = lazyWithRetry(() => import('./pages/Auth'));
+const AIAssistant = lazyWithRetry(() => import('./components/AIAssistant'));
+const PricingModal = lazyWithRetry(() => import('./components/PricingModal'));
+const OnboardingWizard = lazyWithRetry(() => import('./components/OnboardingWizard'));
 
 const PageLoadingFallback: React.FC = () => (
   <div className="min-h-[60vh] flex items-center justify-center flex-col gap-4 px-6 py-16">
@@ -230,13 +231,19 @@ const App: React.FC = () => {
     };
   }, []);
 
+  const currentUserId = currentUser?.id;
+
   useEffect(() => {
-    if (!currentUser) {
+    if (!currentUserId) {
       setUnreadCount(0);
       return;
     }
     try {
-      const q = query(collection(db, 'users', currentUser.id, 'notifications'), where('isRead', '==', false));
+      const q = query(
+        collection(db, 'users', currentUserId, 'notifications'),
+        where('isRead', '==', false),
+        limit(50)
+      );
       const unsub = onSnapshot(
         q,
         (snap) => setUnreadCount(snap.size),
@@ -248,7 +255,7 @@ const App: React.FC = () => {
     } catch {
       return;
     }
-  }, [currentUser]);
+  }, [currentUserId]);
 
   // Listen to Firebase Auth state (no unauthenticated localStorage bypass)
   useEffect(() => {

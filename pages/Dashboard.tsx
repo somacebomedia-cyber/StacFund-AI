@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { CheckCircle, Upload, Star, Trophy, FileText, Zap, Plus, Search, Clock, AlertCircle, Sparkles, Loader2, Target, ChevronRight, WifiOff, XCircle, ShieldCheck, ScanLine, Smartphone, Presentation, Lock, Wand2, Trash2, BookOpen, Megaphone } from 'lucide-react';
 import { Type } from '@google/genai';
 import { createGeminiClient } from '../services/geminiClient';
@@ -25,18 +25,19 @@ import { showConfirm, showToast } from '../components/FeedbackProvider';
 import { compileUserDeadlines, getCutoffCountdown, parseCutoffDate } from '../services/fundingDeadlineService';
 import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
 import { isNonProfitEntity, categorizeVaultDocument } from '../utils/orgTypes';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const FormDigitizer = lazy(() => import('../components/FormDigitizer'));
-const PresentationDesigner = lazy(() => import('../components/PresentationDesigner'));
-const ProposalStudio = lazy(() => import('../components/proposal/ProposalStudio'));
-const BusinessPlanStudio = lazy(() => import('../components/businessPlan/BusinessPlanStudio'));
-const AILogoGenerator = lazy(() => import('../components/AILogoGenerator'));
-const AdvertGenerator = lazy(() => import('../components/AdvertGenerator'));
-const WhatsAppIngestion = lazy(() =>
+const FormDigitizer = lazyWithRetry(() => import('../components/FormDigitizer'));
+const PresentationDesigner = lazyWithRetry(() => import('../components/PresentationDesigner'));
+const ProposalStudio = lazyWithRetry(() => import('../components/proposal/ProposalStudio'));
+const BusinessPlanStudio = lazyWithRetry(() => import('../components/businessPlan/BusinessPlanStudio'));
+const AILogoGenerator = lazyWithRetry(() => import('../components/AILogoGenerator'));
+const AdvertGenerator = lazyWithRetry(() => import('../components/AdvertGenerator'));
+const WhatsAppIngestion = lazyWithRetry(() =>
   import('../components/WhatsAppIngestion').then((m) => ({ default: m.WhatsAppIngestion }))
 );
-const FundingAnalyticsSection = lazy(() => import('../components/FundingAnalyticsSection'));
-const ApplicationFunnelChart = lazy(() => import('../components/ApplicationFunnelChart'));
+const FundingAnalyticsSection = lazyWithRetry(() => import('../components/FundingAnalyticsSection'));
+const ApplicationFunnelChart = lazyWithRetry(() => import('../components/ApplicationFunnelChart'));
 
 const StudioModalFallback: React.FC = () => (
   <div className="fixed inset-0 z-50 bg-[#050510]/85 backdrop-blur-md flex items-center justify-center">

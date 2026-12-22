@@ -17,6 +17,21 @@ export default defineConfig(({ mode }) => {
         'process.env.API_KEY': JSON.stringify('proxy'),
         'process.env.GEMINI_API_KEY': JSON.stringify('proxy')
       },
+      optimizeDeps: {
+        include: [
+          'react',
+          'react-dom',
+          'lucide-react',
+          'react-paystack',
+          'recharts',
+          'canvas-confetti',
+          'motion/react',
+          'gsap',
+          'firebase/app',
+          'firebase/auth',
+          'firebase/firestore',
+        ],
+      },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),

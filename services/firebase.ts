@@ -23,14 +23,32 @@ const app = getApps().length > 0 ? getApp() : initializeApp(clientConfig);
 
 const auth = getAuth(app);
 
-// Force long-polling only inside embedded iframes (where duplex WebChannel streams can time out).
-// In top-level browsers and installed PWAs, let Firestore use fast default streaming with auto-detect fallback.
-const isEmbeddedIframe = (() => {
+// Use long-polling in embedded iframes, AI Studio/Cloud Run preview hosts, local dev,
+// or whenever a prior WebChannel attempt timed out in this session.
+// In top-level production browsers, let Firestore auto-detect the fastest transport.
+const FORCE_LP_SESSION_KEY = 'stacfund_fs_force_lp';
+
+const shouldForceLongPolling = (() => {
   if (typeof window === 'undefined') return false;
   try {
-    return window.self !== window.top;
+    if (window.self !== window.top) return true;
   } catch {
     return true;
+  }
+  const host = window.location?.hostname || '';
+  if (
+    host.endsWith('.run.app') ||
+    host.endsWith('.webcontainer.io') ||
+    host.endsWith('.googleusercontent.com') ||
+    host === 'localhost' ||
+    host === '127.0.0.1'
+  ) {
+    return true;
+  }
+  try {
+    return window.sessionStorage.getItem(FORCE_LP_SESSION_KEY) === '1';
+  } catch {
+    return false;
   }
 })();
 
@@ -38,9 +56,15 @@ const db = (() => {
   try {
     return initializeFirestore(
       app,
-      isEmbeddedIframe
-        ? { experimentalForceLongPolling: true }
-        : { experimentalAutoDetectLongPolling: true },
+      shouldForceLongPolling
+        ? {
+            experimentalForceLongPolling: true,
+            experimentalLongPollingOptions: { timeoutSeconds: 10 },
+          }
+        : {
+            experimentalAutoDetectLongPolling: true,
+            experimentalLongPollingOptions: { timeoutSeconds: 10 },
+          },
       firebaseConfig.firestoreDatabaseId
     );
   } catch {
@@ -68,11 +92,22 @@ export function isFirebaseServiceUnavailable(error: unknown): boolean {
 
 // Validate connection to Firestore on initial boot
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (isFirebaseServiceUnavailable(error)) {
-      console.warn("Firestore operating in resilient local-first mode:", error instanceof Error ? error.message : String(error));
+      if (!shouldForceLongPolling && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem(FORCE_LP_SESSION_KEY, '1');
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      console.warn(
+        'Firestore operating in resilient local-first mode:',
+        error instanceof Error ? error.message : String(error)
+      );
     }
   }
 }
