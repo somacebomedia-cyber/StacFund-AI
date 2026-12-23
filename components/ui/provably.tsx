@@ -272,6 +272,8 @@ export interface ProvablyProps {
   brand?: { name: string; href?: string; logoSrc?: string; onClick?: () => void };
   /** Navigation links (desktop bar and mobile menu). */
   navLinks?: ProvablyLink[];
+  /** Optional extra element rendered in the navbar right-side cluster (e.g. ThemeToggle). */
+  navExtra?: ReactNode;
   /** Optional subtle secondary nav action (e.g. Log In) beside the primary nav CTA. */
   navSecondaryCta?: ProvablyLink;
   /** Call-to-action button at the right of the navigation bar. Omit to hide it. */
@@ -419,6 +421,7 @@ type Config = {
   THEME: 'dark' | 'light';
   BRAND: { name: string; href?: string; logoSrc?: string; onClick?: () => void };
   NAV_LINKS: ProvablyLink[];
+  NAV_EXTRA: ReactNode | undefined;
   NAV_SECONDARY_CTA: ProvablyLink | undefined;
   NAV_CTA: ProvablyLink | undefined;
   COPY: ProvablyCopy;
@@ -455,24 +458,24 @@ const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(
 
 const PROVABLY_CSS = `
 .cv-hero {
-  --color-cv-page: #ecebfb;
-  --color-cv-surface: #ffffff;
+  --color-cv-page: #f4f6fa;
+  --color-cv-surface: #f4f6fa;
   --color-cv-card: #ffffff;
-  --color-cv-card-border: rgba(0, 0, 0, 0.05);
-  --color-cv-ink: #14151f;
-  --color-cv-body: #545869;
-  --color-cv-muted: #8b8e9c;
-  --color-cv-line: #eef0f5;
-  --color-cv-violet: #5a4ff0;
-  --color-cv-violet-deep: #4639e2;
-  --color-cv-lavender: #e7e5fe;
-  --color-cv-eyebrow: #8a80f2;
-  --color-cv-blue: #4f7cf3;
-  --color-cv-purple: #a35cf0;
-  --color-cv-orchid: #c26ee6;
-  --color-cv-emerald: #10b981;
-  --color-cv-off: #c4c6d0;
-  --color-cv-halo: #ffffff;
+  --color-cv-card-border: rgba(15, 23, 42, 0.14);
+  --color-cv-ink: #0b1120;
+  --color-cv-body: #334155;
+  --color-cv-muted: #475569;
+  --color-cv-line: #e2e8f0;
+  --color-cv-violet: #6d28d9;
+  --color-cv-violet-deep: #5b21b6;
+  --color-cv-lavender: #ede9fe;
+  --color-cv-eyebrow: #6d28d9;
+  --color-cv-blue: #1d4ed8;
+  --color-cv-purple: #7c3aed;
+  --color-cv-orchid: #9333ea;
+  --color-cv-emerald: #047857;
+  --color-cv-off: #94a3b8;
+  --color-cv-halo: #f4f6fa;
   --font-cv-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -1198,12 +1201,18 @@ const PROVABLY_CSS = `
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow:
-    0 0.9em 2em -1em rgba(70, 60, 200, 0.25),
-    0 0.12em 0.3em rgba(0, 0, 0, 0.25);
+    0 12px 28px -14px rgba(15, 23, 42, 0.16),
+    0 2px 6px rgba(15, 23, 42, 0.06);
   transition:
     translate 0.35s cubic-bezier(0.3, 1.2, 0.5, 1),
     box-shadow 0.35s ease,
     border-color 0.35s ease;
+}
+
+.cv-hero[data-theme='dark'] .cv-stats-card {
+  box-shadow:
+    0 0.9em 2em -1em rgba(70, 60, 200, 0.25),
+    0 0.12em 0.3em rgba(0, 0, 0, 0.25);
 }
 
 .cv-stats-card[data-active='true'] {
@@ -3784,7 +3793,7 @@ const handleLinkClick = (
 
 /* ---- hero-navbar ---- */
 const HeroNavbar = () => {
-  const { BRAND, ENTRANCE, NAV_CTA, NAV_SECONDARY_CTA, NAV_LINKS, THEME } = useConfig();
+  const { BRAND, ENTRANCE, NAV_CTA, NAV_EXTRA, NAV_SECONDARY_CTA, NAV_LINKS, THEME } = useConfig();
   const isDark = THEME === 'dark';
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -3856,7 +3865,8 @@ const HeroNavbar = () => {
           </span>
         </a>
 
-        <div className="flex items-center justify-self-end gap-2 sm:gap-3">
+        <div className="flex items-center justify-self-end gap-2 sm:gap-2.5">
+          {NAV_EXTRA && <div className="hidden sm:flex items-center shrink-0">{NAV_EXTRA}</div>}
           {NAV_SECONDARY_CTA && (
             <a
               href={NAV_SECONDARY_CTA.href || '#'}
@@ -3930,6 +3940,19 @@ const HeroNavbar = () => {
                   >
                     {NAV_SECONDARY_CTA.label}
                   </a>
+                </li>
+              )}
+              {NAV_EXTRA && (
+                <li
+                  className={cn(
+                    'mt-1.5 flex items-center justify-between border-t px-4 py-3',
+                    isDark ? 'border-white/10' : 'border-slate-200'
+                  )}
+                >
+                  <span className="text-cv-muted text-xs font-semibold uppercase tracking-wider">
+                    Appearance
+                  </span>
+                  {NAV_EXTRA}
                 </li>
               )}
             </ul>
@@ -4082,6 +4105,7 @@ export function Provably({
   theme = 'dark',
   brand = EMPTY_BRAND,
   navLinks = [],
+  navExtra,
   navSecondaryCta,
   navCta,
   copy = EMPTY_COPY,
@@ -4110,6 +4134,7 @@ export function Provably({
       THEME: theme,
       BRAND: brand,
       NAV_LINKS: navLinks,
+      NAV_EXTRA: navExtra,
       NAV_SECONDARY_CTA: navSecondaryCta,
       NAV_CTA: navCta,
       COPY: copy,
@@ -4133,6 +4158,7 @@ export function Provably({
       theme,
       brand,
       navLinks,
+      navExtra,
       navSecondaryCta,
       navCta,
       copy,

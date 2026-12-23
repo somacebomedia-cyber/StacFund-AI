@@ -39,8 +39,8 @@ const FUNDING_TYPES = ['GRANT', 'LOAN', 'EQUITY', 'HYBRID', 'COMPETITION'] as co
 const CHANNELS = ['ONLINE', 'IN_PERSON', 'EMAIL', 'POST', 'MIXED'] as const;
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:border-cyan-400/60 focus:outline-none';
-const LABEL_CLASS = 'mb-1 block text-xs font-bold uppercase tracking-widest text-gray-400';
+  'w-full rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2.5 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:border-cyan-600 dark:focus:border-cyan-400/60 focus:outline-none';
+const LABEL_CLASS = 'mb-1 block text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-gray-400';
 
 // ─── API helper ──────────────────────────────────────────────────────────────
 
@@ -143,8 +143,8 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 );
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-    <h3 className="text-xs font-black uppercase tracking-widest text-cyan-300">{title}</h3>
+  <section className="space-y-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4 shadow-sm dark:shadow-none">
+    <h3 className="text-xs font-black uppercase tracking-widest text-cyan-800 dark:text-cyan-300">{title}</h3>
     {children}
   </section>
 );
@@ -386,10 +386,10 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
       role="status"
       className={`rounded-xl border px-4 py-3 text-sm ${
         notice.kind === 'error'
-          ? 'border-red-500/30 bg-red-500/10 text-red-200'
+          ? 'border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-900 dark:text-red-200'
           : notice.kind === 'success'
-            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-            : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-100'
+            ? 'border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+            : 'border-cyan-300 dark:border-cyan-500/30 bg-cyan-50 dark:bg-cyan-500/10 text-cyan-950 dark:text-cyan-100'
       }`}
     >
       <p>{notice.text}</p>
@@ -405,21 +405,21 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
 
   const addPanel = (
     <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-gray-300">
+      <p className="text-sm leading-relaxed text-slate-700 dark:text-gray-300">
         Upload a poster photo or a PDF, or paste the text of a message. The AI only copies what the document says. Nothing is shown to users until you check it and publish.
       </p>
       <button
         type="button"
         onClick={() => addInputRef.current?.click()}
         disabled={busy !== null}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-500 px-4 py-4 text-sm font-black uppercase tracking-widest text-black transition hover:bg-cyan-400 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 dark:bg-cyan-500 px-4 py-4 text-sm font-black uppercase tracking-widest text-white dark:text-black transition hover:bg-cyan-700 dark:hover:bg-cyan-400 disabled:opacity-50"
       >
         {busy === 'extract' ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
         {busy === 'extract' ? 'Reading the document…' : 'Choose photo or PDF'}
       </button>
       <input ref={addInputRef} type="file" accept={ACCEPTED_FILES} className="hidden" onChange={(e) => void onFilePicked(e, null)} />
-      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-gray-400">
-        <span className="h-px flex-1 bg-white/10" /> or <span className="h-px flex-1 bg-white/10" />
+      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-gray-400">
+        <span className="h-px flex-1 bg-slate-300 dark:bg-white/10" /> or <span className="h-px flex-1 bg-slate-300 dark:bg-white/10" />
       </div>
       <textarea
         value={pasteText}
@@ -432,7 +432,7 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
         type="button"
         onClick={() => void readPastedText()}
         disabled={busy !== null || pasteText.trim().length < 40}
-        className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-40"
+        className="w-full rounded-2xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 px-4 py-3 text-sm font-bold text-slate-900 dark:text-white transition hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40"
       >
         Read this text
       </button>
@@ -442,12 +442,12 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
   const queuePanel = (
     <div className="space-y-3">
       {busy === 'load' && drafts.length === 0 && (
-        <p className="flex items-center gap-2 text-sm text-gray-400">
+        <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-gray-400">
           <Loader2 size={16} className="animate-spin" /> Loading the queue…
         </p>
       )}
       {busy !== 'load' && drafts.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-white/10 p-6 text-center text-sm text-gray-400">
+        <p className="rounded-2xl border border-dashed border-slate-300 dark:border-white/10 bg-white dark:bg-transparent p-6 text-center text-sm text-slate-600 dark:text-gray-400">
           Nothing is waiting for review. New finds from the scraper and anything you add will show up here.
         </p>
       )}
@@ -458,17 +458,17 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
             key={d.id}
             type="button"
             onClick={() => openDraft(d)}
-            className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition hover:border-cyan-400/40"
+            className="w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4 text-left transition hover:border-cyan-600 dark:hover:border-cyan-400/40 shadow-sm dark:shadow-none"
           >
-            <p className="text-sm font-bold text-white">{e.programme_name ?? 'Untitled'}</p>
-            <p className="mt-0.5 text-xs text-gray-400">{e.issuer_name ?? 'Issuer not stated'}</p>
+            <p className="text-sm font-bold text-slate-950 dark:text-white">{e.programme_name ?? 'Untitled'}</p>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-gray-400">{e.issuer_name ?? 'Issuer not stated'}</p>
             <p className="mt-2 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wider">
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-gray-300">
+              <span className="rounded-full bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-slate-700 dark:text-gray-300">
                 Closes: {e.closing_date ?? (e.is_rolling ? 'Open all year' : e.closing_date_text ?? 'not stated')}
               </span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-gray-300">{d.source_type}</span>
-              {e.risk_flags.length > 0 && <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-red-300">Risk flags</span>}
-              {d.possible_duplicate_of && <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-300">Already published</span>}
+              <span className="rounded-full bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-slate-700 dark:text-gray-300">{d.source_type}</span>
+              {e.risk_flags.length > 0 && <span className="rounded-full bg-red-100 dark:bg-red-500/20 px-2 py-0.5 text-red-700 dark:text-red-300">Risk flags</span>}
+              {d.possible_duplicate_of && <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-amber-800 dark:text-amber-300">Already published</span>}
             </p>
           </button>
         );
@@ -486,7 +486,7 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
             setForm(null);
             setNotice(null);
           }}
-          className="text-xs font-bold uppercase tracking-widest text-cyan-300"
+          className="text-xs font-bold uppercase tracking-widest text-cyan-800 dark:text-cyan-300 hover:underline"
         >
           ← Back to the queue
         </button>
@@ -494,16 +494,16 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
         {(form.risk_flags.length > 0 || form.extraction_notes.length > 0 || selected.change_note || selected.possible_duplicate_of) && (
           <Section title="Check these first">
             {form.risk_flags.map((r) => (
-              <p key={r} className="flex items-start gap-2 text-sm text-red-300">
+              <p key={r} className="flex items-start gap-2 text-sm text-red-700 dark:text-red-300">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {r}
               </p>
             ))}
-            {selected.change_note && <p className="text-sm text-amber-300">{selected.change_note}</p>}
+            {selected.change_note && <p className="text-sm text-amber-800 dark:text-amber-300">{selected.change_note}</p>}
             {selected.possible_duplicate_of && !selected.change_note && (
-              <p className="text-sm text-amber-300">An opportunity with the same name and year is already published. Publishing this replaces it.</p>
+              <p className="text-sm text-amber-800 dark:text-amber-300">An opportunity with the same name and year is already published. Publishing this replaces it.</p>
             )}
             {form.extraction_notes.map((n) => (
-              <p key={n} className="text-sm text-amber-200">• {n}</p>
+              <p key={n} className="text-sm text-amber-900 dark:text-amber-200">• {n}</p>
             ))}
           </Section>
         )}
@@ -518,9 +518,9 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
           <div className="grid grid-cols-2 gap-3">
             <Field label="Funding type">
               <select className={INPUT_CLASS} value={form.funding_type ?? ''} onChange={(e) => update({ funding_type: fromText(e.target.value) })}>
-                <option value="">Choose…</option>
+                <option value="" className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">Choose…</option>
                 {FUNDING_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                  <option key={t} value={t} className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">{t}</option>
                 ))}
               </select>
             </Field>
@@ -542,9 +542,9 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
               <input type="date" className={INPUT_CLASS} value={toText(form.closing_date)} onChange={(e) => update({ closing_date: fromText(e.target.value) })} />
             </Field>
           </div>
-          {form.closing_date_text && <p className="text-xs text-gray-400">As written on the document: “{form.closing_date_text}”</p>}
-          <label className="flex items-center gap-2 text-sm text-gray-200">
-            <input type="checkbox" checked={form.is_rolling === true} onChange={(e) => update({ is_rolling: e.target.checked })} />
+          {form.closing_date_text && <p className="text-xs text-slate-600 dark:text-gray-400">As written on the document: “{form.closing_date_text}”</p>}
+          <label className="flex items-center gap-2 text-sm text-slate-800 dark:text-gray-200">
+            <input type="checkbox" className="accent-cyan-600" checked={form.is_rolling === true} onChange={(e) => update({ is_rolling: e.target.checked })} />
             Open all year (no closing date)
           </label>
         </Section>
@@ -582,10 +582,10 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
             </Field>
           </div>
           {form.thresholds.map((t, i) => (
-            <div key={`${t.name}-${i}`} className="space-y-2 rounded-xl border border-white/10 p-3">
+            <div key={`${t.name}-${i}`} className="space-y-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-transparent p-3">
               <div className="flex items-center gap-2">
                 <input className={INPUT_CLASS} value={t.name} onChange={(e) => updateThreshold(i, { name: e.target.value })} aria-label="Tier name" />
-                <button type="button" onClick={() => removeThreshold(i)} className="rounded-lg p-2 text-gray-400 hover:text-red-300" aria-label="Remove this tier">
+                <button type="button" onClick={() => removeThreshold(i)} className="rounded-lg p-2 text-slate-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-300" aria-label="Remove this tier">
                   <Trash2 size={16} />
                 </button>
               </div>
@@ -600,7 +600,7 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
                   <input type="number" inputMode="numeric" className={INPUT_CLASS} value={toNumberInput(t.min_jobs)} onChange={(e) => updateThreshold(i, { min_jobs: fromNumberInput(e.target.value) })} />
                 </Field>
               </div>
-              {t.requirements.length > 0 && <p className="text-xs text-gray-400">{t.requirements.length} requirement(s) kept from the document.</p>}
+              {t.requirements.length > 0 && <p className="text-xs text-slate-600 dark:text-gray-400">{t.requirements.length} requirement(s) kept from the document.</p>}
             </div>
           ))}
         </Section>
@@ -612,9 +612,9 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
           <div className="grid grid-cols-2 gap-3">
             <Field label="Submit by">
               <select className={INPUT_CLASS} value={form.application_channel ?? ''} onChange={(e) => update({ application_channel: (CHANNELS as readonly string[]).includes(e.target.value) ? (e.target.value as ExtractedOpportunity['application_channel']) : null })}>
-                <option value="">Not stated</option>
+                <option value="" className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">Not stated</option>
                 {CHANNELS.map((c) => (
-                  <option key={c} value={c}>{c.replace('_', ' ')}</option>
+                  <option key={c} value={c} className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">{c.replace('_', ' ')}</option>
                 ))}
               </select>
             </Field>
@@ -624,9 +624,9 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
                 value={form.emailed_applications_accepted === null ? '' : form.emailed_applications_accepted ? 'yes' : 'no'}
                 onChange={(e) => update({ emailed_applications_accepted: e.target.value === '' ? null : e.target.value === 'yes' })}
               >
-                <option value="">Not stated</option>
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
+                <option value="" className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">Not stated</option>
+                <option value="yes" className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">Yes</option>
+                <option value="no" className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">No</option>
               </select>
             </Field>
           </div>
@@ -650,21 +650,21 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
         </Section>
 
         {form.evidence.length > 0 && (
-          <details className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-gray-300">Quotes the AI used</summary>
-            <ul className="mt-3 space-y-2 text-sm text-gray-300">
+          <details className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4 shadow-sm dark:shadow-none">
+            <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-slate-700 dark:text-gray-300">Quotes the AI used</summary>
+            <ul className="mt-3 space-y-2 text-sm text-slate-700 dark:text-gray-300">
               {form.evidence.map((q) => (
-                <li key={q} className="border-l-2 border-cyan-400/40 pl-3">“{q}”</li>
+                <li key={q} className="border-l-2 border-cyan-600 dark:border-cyan-400/40 pl-3">“{q}”</li>
               ))}
             </ul>
           </details>
         )}
 
         <Section title="Before you publish">
-          <label className="flex items-start gap-2 text-sm text-gray-200">
-            <input type="checkbox" className="mt-1" checked={officialSource} onChange={(e) => setOfficialSource(e.target.checked)} />
+          <label className="flex items-start gap-2 text-sm text-slate-800 dark:text-gray-200">
+            <input type="checkbox" className="mt-1 accent-cyan-600" checked={officialSource} onChange={(e) => setOfficialSource(e.target.checked)} />
             <span>
-              <ShieldCheck size={14} className="mr-1 inline text-emerald-400" />
+              <ShieldCheck size={14} className="mr-1 inline text-emerald-700 dark:text-emerald-400" />
               I confirmed this on the funder’s official website, page or office.
             </span>
           </label>
@@ -672,7 +672,7 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
             type="button"
             onClick={() => mergeInputRef.current?.click()}
             disabled={busy !== null}
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-cyan-300 disabled:opacity-40"
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-cyan-800 dark:text-cyan-300 hover:underline disabled:opacity-40"
           >
             <Plus size={14} /> Add the application form or another document to this record
           </button>
@@ -684,39 +684,39 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
   // ── Layout ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md sm:p-4">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 dark:bg-black/90 backdrop-blur-md sm:p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="intake-modal-title"
         tabIndex={-1}
-        className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-white/10 bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem] focus:outline-none"
+        className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-slate-200 dark:border-white/10 bg-[#f4f6fa] dark:bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem] focus:outline-none"
       >
-        <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <header className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a] px-5 py-4">
           <div>
-            <h2 id="intake-modal-title" className="text-lg font-black text-white">Add a funding opportunity</h2>
-            <p className="text-xs text-gray-400">Read by AI, checked by you, then published</p>
+            <h2 id="intake-modal-title" className="text-lg font-black text-slate-950 dark:text-white">Add a funding opportunity</h2>
+            <p className="text-xs text-slate-600 dark:text-gray-400">Read by AI, checked by you, then published</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400" aria-label="Close opportunity intake">
+          <button type="button" onClick={onClose} className="rounded-full bg-slate-100 dark:bg-white/10 p-2 text-slate-700 dark:text-white transition hover:bg-slate-200 dark:hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:focus-visible:ring-cyan-400" aria-label="Close opportunity intake">
             <X size={20} />
           </button>
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
           {adminState === 'checking' && (
-            <p className="flex items-center gap-2 text-sm text-gray-400">
+            <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-gray-400">
               <Loader2 size={16} className="animate-spin" /> Checking your access…
             </p>
           )}
           {adminState === 'denied' && (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm text-amber-100">
+            <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-5 text-sm text-amber-950 dark:text-amber-100">
               <p className="font-bold">Admin only</p>
               <p className="mt-1 opacity-90">{adminMessage}</p>
             </div>
           )}
           {adminState === 'error' && (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-100">
+            <div className="rounded-2xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-5 text-sm text-red-950 dark:text-red-100">
               <p className="font-bold">Could not reach the server</p>
               <p className="mt-1 opacity-90">{adminMessage}</p>
             </div>
@@ -727,11 +727,11 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
               {noticeBox}
               {editor ?? (
                 <>
-                  <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/5 p-1 text-xs font-black uppercase tracking-widest">
-                    <button type="button" onClick={() => setTab('add')} className={`rounded-xl px-3 py-2.5 ${tab === 'add' ? 'bg-cyan-500 text-black' : 'text-gray-300'}`}>
+                  <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-200/80 dark:bg-white/5 p-1 text-xs font-black uppercase tracking-widest">
+                    <button type="button" onClick={() => setTab('add')} className={`rounded-xl px-3 py-2.5 transition-colors ${tab === 'add' ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-black shadow-sm' : 'text-slate-700 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white'}`}>
                       Add new
                     </button>
-                    <button type="button" onClick={() => setTab('queue')} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 ${tab === 'queue' ? 'bg-cyan-500 text-black' : 'text-gray-300'}`}>
+                    <button type="button" onClick={() => setTab('queue')} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 transition-colors ${tab === 'queue' ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-black shadow-sm' : 'text-slate-700 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white'}`}>
                       <Inbox size={14} /> Review queue ({drafts.length})
                     </button>
                   </div>
@@ -743,14 +743,14 @@ export const WhatsAppIngestion: React.FC<WhatsAppIngestionProps> = ({ onClose })
         </div>
 
         {adminState === 'ok' && editor && (
-          <footer className="grid grid-cols-3 gap-2 border-t border-white/10 bg-[#0a0a1a] px-4 py-3">
-            <button type="button" onClick={() => void reject()} disabled={busy !== null} className="rounded-xl border border-red-500/30 px-3 py-3 text-xs font-black uppercase tracking-widest text-red-300 disabled:opacity-40">
+          <footer className="grid grid-cols-3 gap-2 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a] px-4 py-3">
+            <button type="button" onClick={() => void reject()} disabled={busy !== null} className="rounded-xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-transparent hover:bg-red-100 dark:hover:bg-red-500/10 px-3 py-3 text-xs font-black uppercase tracking-widest text-red-700 dark:text-red-300 disabled:opacity-40">
               {busy === 'reject' ? '…' : 'Reject'}
             </button>
-            <button type="button" onClick={() => void save()} disabled={busy !== null} className="rounded-xl border border-white/15 px-3 py-3 text-xs font-black uppercase tracking-widest text-white disabled:opacity-40">
+            <button type="button" onClick={() => void save()} disabled={busy !== null} className="rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-transparent hover:bg-slate-100 dark:hover:bg-white/5 px-3 py-3 text-xs font-black uppercase tracking-widest text-slate-900 dark:text-white disabled:opacity-40">
               {busy === 'save' ? 'Saving…' : 'Save draft'}
             </button>
-            <button type="button" onClick={() => void publish()} disabled={busy !== null} className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500 px-3 py-3 text-xs font-black uppercase tracking-widest text-black disabled:opacity-40">
+            <button type="button" onClick={() => void publish()} disabled={busy !== null} className="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 px-3 py-3 text-xs font-black uppercase tracking-widest text-white dark:text-black disabled:opacity-40">
               {busy === 'publish' ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Publish
             </button>
           </footer>

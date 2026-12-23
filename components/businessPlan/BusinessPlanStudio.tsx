@@ -850,14 +850,14 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
   const stepLabels = ['Details', 'Outline', 'Writing', 'Edit & Export'];
 
   const header = (
-    <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 sm:py-3 border-b border-slate-800 bg-slate-900/90 backdrop-blur flex-shrink-0 z-20">
+    <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 sm:py-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 backdrop-blur flex-shrink-0 z-20">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center shrink-0">
-          <BookOpen size={16} className="text-emerald-400" />
+        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center shrink-0">
+          <BookOpen size={16} className="text-emerald-700 dark:text-emerald-400" />
         </div>
         <div className="min-w-0">
-          <h2 id="business-plan-studio-title" className="text-xs sm:text-sm font-bold text-white leading-tight truncate">Business Plan Studio</h2>
-          <div className="text-xs sm:text-xs text-slate-400 hidden sm:block truncate">
+          <h2 id="business-plan-studio-title" className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white leading-tight truncate">Business Plan Studio</h2>
+          <div className="text-xs sm:text-xs text-slate-600 dark:text-slate-400 hidden sm:block truncate">
             {hasVisualExports ? 'Full designed plans & financials · 70–120 pages' : 'Orbital Text-Only Mode · Copy, .txt & Plain Word'}
           </div>
         </div>
@@ -865,7 +865,11 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         {stepIndex > 1 && pageBadge && hasVisualExports && (
           <span className={`hidden md:flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
-            pageBadge.ok ? 'bg-emerald-500/15 text-emerald-300' : pageBadge.low ? 'bg-amber-500/15 text-amber-300' : 'bg-red-500/15 text-red-300'
+            pageBadge.ok
+              ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+              : pageBadge.low
+                ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                : 'bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-300'
           }`}>
             {pageBadge.pages} pages {pageBadge.ok ? '✓' : pageBadge.low ? `· expanding to ${doc?.depth.minPages}` : `· over ${doc?.depth.maxPages}`}
           </span>
@@ -877,10 +881,10 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             const done = n < stepIndex;
             return (
               <React.Fragment key={label}>
-                {i > 0 && <ChevronDown size={12} className="text-slate-700 -rotate-90" />}
-                <span className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-white' : done ? 'text-emerald-400' : 'text-slate-400'}`}>
+                {i > 0 && <ChevronDown size={12} className="text-slate-400 dark:text-slate-700 -rotate-90" />}
+                <span className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-slate-950 dark:text-white' : done ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`}>
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs ${
-                    active ? 'bg-emerald-500 text-white' : done ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-400'
+                    active ? 'bg-emerald-600 dark:bg-emerald-500 text-white' : done ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
                   }`}>{done ? <Check size={11} /> : n}</span>
                   <span className="hidden lg:inline">{label}</span>
                 </span>
@@ -893,7 +897,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             <button
               onClick={saveToCloud}
               disabled={savingCloud}
-              className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+              className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-transparent border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
               title="Save to your account"
             >
               {savingCloud ? <Loader2 size={13} className="animate-spin" /> : <Cloud size={13} />}
@@ -904,16 +908,16 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                 <button
                   onClick={() => void handleCopyPlainText()}
                   disabled={!doc}
-                  className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+                  className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-transparent border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
                   title="Copy full plain text"
                 >
-                  {copiedText ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                  {copiedText ? <Check size={13} className="text-emerald-700 dark:text-emerald-400" /> : <Copy size={13} />}
                   <span>{copiedText ? 'Copied' : 'Copy text'}</span>
                 </button>
                 <button
                   onClick={handleDownloadTxt}
                   disabled={!doc}
-                  className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+                  className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-transparent border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
                   title="Download plain text (.txt)"
                 >
                   <Download size={13} />
@@ -924,7 +928,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             <button
               onClick={handleExportDocx}
               disabled={docxExporting || !doc}
-              className="flex items-center gap-1.5 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
+              className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-transparent border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 font-semibold text-xs px-3 py-2 rounded-lg transition whitespace-nowrap"
               title={hasVisualExports ? 'Download as a branded editable Word document' : 'Download as a plain text-only Word document'}
             >
               {docxExporting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
@@ -934,7 +938,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
               <button
                 onClick={handleExport}
                 disabled={exporting || !paginated}
-                className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-sm px-4 py-2 rounded-lg transition whitespace-nowrap"
+                className="flex items-center gap-2 bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 disabled:opacity-50 text-white dark:text-slate-950 font-bold text-sm px-4 py-2 rounded-lg transition whitespace-nowrap"
               >
                 {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
                 {exporting ? (exportMsg ? 'Rendering…' : 'Preparing…') : 'Download PDF'}
@@ -942,7 +946,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             ) : (
               <button
                 onClick={handleExport}
-                className="flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
+                className="flex items-center gap-1.5 bg-amber-100 dark:bg-amber-500/15 hover:bg-amber-200 dark:hover:bg-amber-500/25 border border-amber-300 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
                 title="Upgrade to Constellation for designed visual PDFs"
               >
                 <Crown size={13} />
@@ -953,7 +957,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
         )}
         <button
           onClick={onClose}
-          className="p-1.5 sm:p-2 text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700 rounded-lg transition shrink-0 ml-1"
+          className="p-1.5 sm:p-2 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition shrink-0 ml-1"
           aria-label="Close"
           title="Close Business Plan Studio"
         >
@@ -970,7 +974,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
       aria-modal="true"
       aria-labelledby="business-plan-studio-title"
       tabIndex={-1}
-      className="fixed inset-0 z-[200] bg-slate-950 flex flex-col animate-in fade-in duration-300 focus:outline-none"
+      className="fixed inset-0 z-[200] bg-[#f4f6fa] dark:bg-slate-950 flex flex-col animate-in fade-in duration-300 focus:outline-none"
     >
       {header}
 
@@ -1009,11 +1013,11 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
       {step === 'outline' && doc && (
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-3xl mx-auto px-6 py-8">
-            <button onClick={() => setStep('setup')} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white mb-4 transition">
+            <button onClick={() => setStep('setup')} className="flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white mb-4 transition">
               <ChevronLeft size={14} /> Back to details
             </button>
-            <h2 className="text-xl font-extrabold text-white mb-1">Review the structure</h2>
-            <p className="text-sm text-slate-400 mb-6">
+            <h2 className="text-xl font-extrabold text-slate-950 dark:text-white mb-1">Review the structure</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
               {doc.chapters.length} chapters · {doc.chapters.reduce((n, c) => n + c.subsections.length, 0)} sections · target {doc.depth.targetPages} pages ({doc.depth.minPages}–{doc.depth.maxPages} acceptable). Drop or add sections now — nothing is written yet.
             </p>
 
@@ -1022,28 +1026,28 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                 const tpl = CHAPTER_CATALOG.find((c) => c.id === ch.id);
                 const unusedPool = tpl ? tpl.pool.filter((p) => !ch.subsections.some((s) => s.poolId === p.poolId)) : [];
                 return (
-                  <div key={ch.id} className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+                  <div key={ch.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-sm dark:shadow-none">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-xs font-black text-emerald-400 w-6 flex-shrink-0">{String(ch.number).padStart(2, '0')}</span>
-                        <span className="text-sm font-bold text-white truncate">{ch.title}</span>
+                        <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 w-6 flex-shrink-0">{String(ch.number).padStart(2, '0')}</span>
+                        <span className="text-sm font-bold text-slate-950 dark:text-white truncate">{ch.title}</span>
                       </div>
-                      <span className="text-xs text-slate-400 flex-shrink-0">{ch.subsections.length} sections</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-400 flex-shrink-0">{ch.subsections.length} sections</span>
                     </div>
-                    <div className="divide-y divide-slate-800/60">
+                    <div className="divide-y divide-slate-200/80 dark:divide-slate-800/60">
                       {ch.subsections.map((s) => {
                         const required = isRequiredSub(ch.id, s.poolId) || s.deterministic;
                         return (
                           <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
                             <div className="flex-1 min-w-0">
-                              <div className="text-[13px] text-slate-200 truncate">{s.title}</div>
-                              <div className="text-xs text-slate-400 truncate">{s.brief}</div>
+                              <div className="text-[13px] font-medium text-slate-900 dark:text-slate-200 truncate">{s.title}</div>
+                              <div className="text-xs text-slate-600 dark:text-slate-400 truncate">{s.brief}</div>
                             </div>
-                            <span className="text-xs text-slate-400 flex-shrink-0">≈{s.targetWords}w</span>
+                            <span className="text-xs text-slate-600 dark:text-slate-400 flex-shrink-0">≈{s.targetWords}w</span>
                             {required ? (
-                              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex-shrink-0">required</span>
+                              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex-shrink-0">required</span>
                             ) : (
-                              <button onClick={() => removeSub(s.id)} className="p-1 text-slate-400 hover:text-red-400 transition flex-shrink-0" title="Remove section">
+                              <button onClick={() => removeSub(s.id)} className="p-1 text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 transition flex-shrink-0" title="Remove section">
                                 <Trash2 size={13} />
                               </button>
                             )}
@@ -1052,23 +1056,23 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                       })}
                     </div>
                     {unusedPool.length > 0 && (
-                      <div className="px-4 py-2.5 bg-slate-900/40">
+                      <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/40">
                         {addMenuFor === ch.id ? (
                           <div className="space-y-1">
                             {unusedPool.map((p) => (
                               <button
                                 key={p.poolId}
                                 onClick={() => addPoolSection(ch.id, p, false)}
-                                className="w-full text-left px-3 py-2 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-[12px] text-slate-200 transition"
+                                className="w-full text-left px-3 py-2 rounded-lg bg-white dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-transparent text-[12px] text-slate-900 dark:text-slate-200 transition"
                               >
                                 + {p.title}
-                                <span className="block text-[10.5px] text-slate-400">{p.brief}</span>
+                                <span className="block text-[10.5px] text-slate-600 dark:text-slate-400">{p.brief}</span>
                               </button>
                             ))}
-                            <button onClick={() => setAddMenuFor(null)} className="text-xs text-slate-400 hover:text-slate-300 pt-1">cancel</button>
+                            <button onClick={() => setAddMenuFor(null)} className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 pt-1">cancel</button>
                           </div>
                         ) : (
-                          <button onClick={() => { setAddMenuFor(addMenuFor === ch.id ? null : ch.id); }} className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition">
+                          <button onClick={() => { setAddMenuFor(addMenuFor === ch.id ? null : ch.id); }} className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition">
                             <Plus size={12} /> Add a section ({unusedPool.length} available)
                           </button>
                         )}
@@ -1079,11 +1083,11 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
               })}
             </div>
 
-            <div className="flex items-center justify-between mt-8 mb-12">
-              <span className="text-xs text-slate-400">Writing takes ≈ {Math.max(6, Math.round(doc.depth.targetWords / 2600))}–{Math.max(10, Math.round(doc.depth.targetWords / 1500))} minutes. Progress is saved after every section.</span>
+            <div className="flex items-center justify-between mt-8 mb-12 gap-4">
+              <span className="text-xs text-slate-600 dark:text-slate-400">Writing takes ≈ {Math.max(6, Math.round(doc.depth.targetWords / 2600))}–{Math.max(10, Math.round(doc.depth.targetWords / 1500))} minutes. Progress is saved after every section.</span>
               <button
                 onClick={continueOrStartWriting}
-                className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-3 rounded-xl transition flex-shrink-0"
+                className="flex items-center gap-2 bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-bold text-sm px-5 py-3 rounded-xl transition flex-shrink-0"
               >
                 <Sparkles size={16} />
                 Start writing
@@ -1098,52 +1102,52 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-2xl mx-auto px-6 py-12">
             <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500/15 mb-4">
-                <Loader2 size={24} className="text-emerald-400 animate-spin" />
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-500/15 mb-4">
+                <Loader2 size={24} className="text-emerald-700 dark:text-emerald-400 animate-spin" />
               </div>
-              <h2 className="text-xl font-extrabold text-white mb-1">Writing your business plan</h2>
-              <p className="text-sm text-slate-400">
+              <h2 className="text-xl font-extrabold text-slate-950 dark:text-white mb-1">Writing your business plan</h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
                 {genDone} of {genTotal} sections written · {totalWords.toLocaleString('en-ZA')} words · {fmtElapsed(genElapsed)} elapsed
               </p>
-              {genCurrent && <p className="text-xs text-emerald-400 mt-2 font-semibold">✍ {genCurrent}</p>}
+              {genCurrent && <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-2 font-semibold">✍ {genCurrent}</p>}
               {genFailCount > 0 && (
-                <p className="text-xs text-amber-400 mt-1.5">{genFailCount} section{genFailCount > 1 ? 's' : ''} failed — you can retry them in the editor</p>
+                <p className="text-xs text-amber-800 dark:text-amber-400 mt-1.5">{genFailCount} section{genFailCount > 1 ? 's' : ''} failed — you can retry them in the editor</p>
               )}
             </div>
 
-            <div className="h-2 rounded-full bg-slate-800 overflow-hidden mb-8">
-              <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${genTotal ? Math.round((genDone / genTotal) * 100) : 0}%` }} />
+            <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-8">
+              <div className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-500" style={{ width: `${genTotal ? Math.round((genDone / genTotal) * 100) : 0}%` }} />
             </div>
 
             {paginated && (
-              <p className="text-center text-xs text-slate-400 mb-8">
-                Projected length: <span className="text-slate-300 font-bold">≈ {paginated.projectedTotalPages} pages</span> (target {doc.depth.targetPages})
+              <p className="text-center text-xs text-slate-600 dark:text-slate-400 mb-8">
+                Projected length: <span className="text-slate-950 dark:text-slate-300 font-bold">≈ {paginated.projectedTotalPages} pages</span> (target {doc.depth.targetPages})
               </p>
             )}
 
             <div className="space-y-4">
               {doc.chapters.map((ch) => (
-                <div key={ch.id} className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div key={ch.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-4 shadow-sm dark:shadow-none">
                   <div className="flex items-center gap-2.5 mb-2.5">
-                    <span className="text-xs font-black text-emerald-400">{String(ch.number).padStart(2, '0')}</span>
-                    <span className="text-[13px] font-bold text-slate-200">{ch.title}</span>
+                    <span className="text-xs font-black text-emerald-700 dark:text-emerald-400">{String(ch.number).padStart(2, '0')}</span>
+                    <span className="text-[13px] font-bold text-slate-950 dark:text-slate-200">{ch.title}</span>
                   </div>
                   <div className="space-y-1.5">
                     {ch.subsections.map((s) => {
                       const icon =
-                        s.deterministic ? <Check size={12} className="text-slate-400" /> :
-                        s.status === 'filled' ? <Check size={12} className="text-emerald-400" /> :
-                        s.status === 'failed' ? <AlertTriangle size={12} className="text-red-400" /> :
-                        genCurrent === s.title ? <Loader2 size={12} className="text-emerald-400 animate-spin" /> :
-                        <span className="w-3 h-3 rounded-full border-2 border-slate-700 block" />;
+                        s.deterministic ? <Check size={12} className="text-slate-500 dark:text-slate-400" /> :
+                        s.status === 'filled' ? <Check size={12} className="text-emerald-700 dark:text-emerald-400" /> :
+                        s.status === 'failed' ? <AlertTriangle size={12} className="text-red-700 dark:text-red-400" /> :
+                        genCurrent === s.title ? <Loader2 size={12} className="text-emerald-700 dark:text-emerald-400 animate-spin" /> :
+                        <span className="w-3 h-3 rounded-full border-2 border-slate-300 dark:border-slate-700 block" />;
                       return (
                         <div key={s.id} className="flex items-center gap-2.5">
                           <span className="w-3.5 flex-shrink-0 flex justify-center">{icon}</span>
-                          <span className={`text-[12px] truncate ${s.status === 'filled' ? 'text-slate-300' : s.status === 'failed' ? 'text-red-300' : genCurrent === s.title ? 'text-white font-semibold' : 'text-slate-400'}`}>
+                          <span className={`text-[12px] truncate ${s.status === 'filled' ? 'text-slate-800 dark:text-slate-300' : s.status === 'failed' ? 'text-red-700 dark:text-red-300' : genCurrent === s.title ? 'text-slate-950 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-400'}`}>
                             {s.title}
                           </span>
                           {s.status === 'filled' && (
-                            <span className="text-xs text-slate-400 ml-auto flex-shrink-0">{subsectionWordCount(s).toLocaleString('en-ZA')}w</span>
+                            <span className="text-xs text-slate-600 dark:text-slate-400 ml-auto flex-shrink-0">{subsectionWordCount(s).toLocaleString('en-ZA')}w</span>
                           )}
                         </div>
                       );
@@ -1156,7 +1160,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             <div className="text-center mt-8 mb-12">
               <button
                 onClick={() => { abortRef.current = true; }}
-                className="text-xs font-semibold text-slate-400 hover:text-white border border-slate-700 hover:border-slate-500 px-4 py-2 rounded-lg transition"
+                className="text-xs font-semibold text-slate-700 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-transparent border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 px-4 py-2 rounded-lg transition"
               >
                 Stop and edit what's written so far
               </button>
@@ -1169,14 +1173,14 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
       {step === 'editor' && doc && paginated && (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Mobile View Switcher (Tabs) */}
-          <div className="flex md:hidden border-b border-slate-800 bg-slate-900/95 p-1.5 gap-1 shrink-0 z-10">
+          <div className="flex md:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-1.5 gap-1 shrink-0 z-10">
             <button
               type="button"
               onClick={() => setMobileView('tree')}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 mobileView === 'tree'
-                  ? 'bg-slate-800 text-white shadow-sm border border-slate-700'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm border border-slate-300 dark:border-slate-700'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-slate-200'
               }`}
             >
               <BookOpen size={13} />
@@ -1187,8 +1191,8 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
               onClick={() => setMobileView('preview')}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 mobileView === 'preview'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-slate-200'
               }`}
             >
               <FileText size={13} />
@@ -1199,8 +1203,8 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
               onClick={() => setMobileView('editor')}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 mobileView === 'editor'
-                  ? 'bg-slate-800 text-white shadow-sm border border-slate-700'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm border border-slate-300 dark:border-slate-700'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-slate-200'
               }`}
             >
               <PenLine size={13} />
@@ -1210,21 +1214,21 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
 
           <div className="flex-1 flex min-h-0 overflow-hidden relative">
             {/* Left: tree */}
-            <div className={`w-full md:w-[260px] flex-shrink-0 border-r border-slate-800 overflow-y-auto bg-slate-900/40 pb-24 md:pb-6 ${
+            <div className={`w-full md:w-[260px] flex-shrink-0 border-r border-slate-200 dark:border-slate-800 overflow-y-auto bg-white dark:bg-slate-900/40 pb-24 md:pb-6 ${
               mobileView === 'tree' ? 'block' : 'hidden md:block'
             }`}>
               <button
                 onClick={() => { setSelected({ kind: 'meta' }); setMobileView('editor'); }}
-                className={`w-full flex items-center gap-2 px-4 py-3 text-left border-b border-slate-800 transition ${selected.kind === 'meta' ? 'bg-emerald-500/10 text-white' : 'text-slate-300 hover:bg-slate-800/50'}`}
+                className={`w-full flex items-center gap-2 px-4 py-3 text-left border-b border-slate-200 dark:border-slate-800 transition ${selected.kind === 'meta' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-slate-950 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50'}`}
               >
-                <FileText size={13} className={selected.kind === 'meta' ? 'text-emerald-400' : 'text-slate-400'} />
+                <FileText size={13} className={selected.kind === 'meta' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'} />
                 <span className="text-[12.5px] font-bold">Cover &amp; contact</span>
               </button>
               {doc.chapters.map((ch) => (
-                <div key={ch.id} className="border-b border-slate-800/60">
+                <div key={ch.id} className="border-b border-slate-200/80 dark:border-slate-800/60">
                   <div className="px-4 pt-3 pb-1.5 flex items-center gap-2">
-                    <span className="text-[9.5px] font-black text-emerald-400/80">{String(ch.number).padStart(2, '0')}</span>
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wide truncate">{ch.title}</span>
+                    <span className="text-[9.5px] font-black text-emerald-700 dark:text-emerald-400/80">{String(ch.number).padStart(2, '0')}</span>
+                    <span className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide truncate">{ch.title}</span>
                   </div>
                   {ch.subsections.map((s) => {
                     const active = selected.kind === 'sub' && selected.id === s.id;
@@ -1232,11 +1236,11 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                       <button
                         key={s.id}
                         onClick={() => { setSelected({ kind: 'sub', id: s.id }); setMobileView('editor'); }}
-                        className={`w-full flex items-center gap-2 pl-6 pr-3 py-1.5 text-left transition ${active ? 'bg-emerald-500/10' : 'hover:bg-slate-800/50'}`}
+                        className={`w-full flex items-center gap-2 pl-6 pr-3 py-1.5 text-left transition ${active ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'hover:bg-slate-100 dark:hover:bg-slate-800/50'}`}
                       >
-                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.status === 'filled' ? '#34d399' : s.status === 'failed' ? '#f87171' : '#475569' }} />
-                        <span className={`text-[12px] truncate ${active ? 'text-white font-semibold' : 'text-slate-400'}`}>{s.title}</span>
-                        {rewriteBusyId === s.id && <Loader2 size={10} className="animate-spin text-emerald-400 ml-auto flex-shrink-0" />}
+                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.status === 'filled' ? '#10b981' : s.status === 'failed' ? '#ef4444' : '#64748b' }} />
+                        <span className={`text-[12px] truncate ${active ? 'text-slate-950 dark:text-white font-semibold' : 'text-slate-700 dark:text-slate-400'}`}>{s.title}</span>
+                        {rewriteBusyId === s.id && <Loader2 size={10} className="animate-spin text-emerald-700 dark:text-emerald-400 ml-auto flex-shrink-0" />}
                       </button>
                     );
                   })}
@@ -1246,7 +1250,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                 <div className="p-4">
                   <button
                     onClick={continueOrStartWriting}
-                    className="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 rounded-lg transition"
+                    className="w-full flex items-center justify-center gap-2 bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-bold text-xs px-3 py-2.5 rounded-lg transition"
                   >
                     <RefreshCw size={13} /> Continue writing ({pendingCount})
                   </button>
@@ -1258,14 +1262,14 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             <div className={`flex-1 min-w-0 flex flex-col ${
               mobileView === 'preview' ? 'flex' : 'hidden md:flex'
             }`}>
-              <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/40 flex-shrink-0 gap-3">
-                <span className="text-xs text-slate-400 truncate tabular-nums">
+              <div className="flex items-center justify-between px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 flex-shrink-0 gap-3">
+                <span className="text-xs text-slate-600 dark:text-slate-400 truncate tabular-nums">
                   {hasVisualExports ? (
                     <>
                       {paginated.totalPages} pages · {totalWords.toLocaleString('en-ZA')} words
                       {pageBadge && !pageBadge.ok && (pageBadge.low
-                        ? <span className="text-amber-400 font-semibold hidden sm:inline"> · below the {doc.depth.minPages}-page floor</span>
-                        : <span className="text-red-400 font-semibold hidden sm:inline"> · trimming to {doc.depth.maxPages}</span>)}
+                        ? <span className="text-amber-800 dark:text-amber-400 font-semibold hidden sm:inline"> · below the {doc.depth.minPages}-page floor</span>
+                        : <span className="text-red-700 dark:text-red-400 font-semibold hidden sm:inline"> · trimming to {doc.depth.maxPages}</span>)}
                     </>
                   ) : (
                     <>Text-only preview · {totalWords.toLocaleString('en-ZA')} words</>
@@ -1273,23 +1277,23 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                 </span>
                 {hasVisualExports ? (
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {deepenNote && <span className="text-[10.5px] text-emerald-300 font-semibold animate-pulse mr-2 hidden sm:inline">{deepenNote}</span>}
-                    <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomOut size={14} /></button>
-                    <span className="text-[10.5px] text-slate-400 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-                    <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-400 hover:text-white transition"><ZoomIn size={14} /></button>
+                    {deepenNote && <span className="text-[10.5px] text-emerald-700 dark:text-emerald-300 font-semibold animate-pulse mr-2 hidden sm:inline">{deepenNote}</span>}
+                    <button onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.08).toFixed(2)))} className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition"><ZoomOut size={14} /></button>
+                    <span className="text-[10.5px] text-slate-700 dark:text-slate-400 w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                    <button onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))} className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition"><ZoomIn size={14} /></button>
                   </div>
                 ) : (
                   <button
                     type="button"
                     onClick={handleExport}
-                    className="flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 transition shrink-0 whitespace-nowrap"
+                    className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-200 transition shrink-0 whitespace-nowrap"
                   >
                     <Lock size={12} />
                     <span>Upgrade for Designed Visual PDF</span>
                   </button>
                 )}
               </div>
-              <div className="flex-1 overflow-auto bg-slate-950/80 p-2 sm:p-4 md:p-6 pb-28 md:pb-6" ref={previewRef}>
+              <div className="flex-1 overflow-auto bg-slate-200/80 dark:bg-slate-950/80 p-2 sm:p-4 md:p-6 pb-28 md:pb-6" ref={previewRef}>
                 {hasVisualExports ? (
                   <div style={{ width: PAGE_W * zoom, margin: '0 auto' }}>
                     {paginated.pages.map((page) => (
@@ -1331,24 +1335,24 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                   </div>
                 ) : (
                   <div className="max-w-3xl mx-auto space-y-4">
-                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="rounded-xl border border-amber-300 dark:border-amber-500/25 bg-amber-50 dark:bg-amber-500/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-amber-300">Orbital Text-Only Output</div>
-                        <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                        <div className="text-xs font-bold text-amber-800 dark:text-amber-300">Orbital Text-Only Output</div>
+                        <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5 leading-relaxed">
                           Copy your full text or export as .txt or plain .docx. Upgrade to Constellation for designed visual PDFs, custom cover pages, and Brand Kit styling.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={handleExport}
-                        className="shrink-0 flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
+                        className="shrink-0 flex items-center justify-center gap-1.5 bg-amber-600 dark:bg-amber-500 hover:bg-amber-700 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-xs px-3.5 py-2 rounded-lg transition whitespace-nowrap"
                       >
                         <Crown size={13} />
                         Upgrade to Constellation
                       </button>
                     </div>
-                    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 shadow-xl">
-                      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200 select-text">
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-6 sm:p-8 shadow-sm dark:shadow-xl">
+                      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-900 dark:text-slate-200 select-text">
                         {plainTextPlan}
                       </pre>
                     </div>
@@ -1358,11 +1362,11 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             </div>
 
             {/* Right: editor panel */}
-            <div className={`w-full md:w-[350px] flex-shrink-0 border-l border-slate-800 overflow-y-auto bg-slate-900/40 p-4 pb-28 md:pb-6 ${
+            <div className={`w-full md:w-[350px] flex-shrink-0 border-l border-slate-200 dark:border-slate-800 overflow-y-auto bg-white dark:bg-slate-900/40 p-4 pb-28 md:pb-6 ${
               mobileView === 'editor' ? 'block' : 'hidden md:block'
             }`}>
               {exportError && (
-                <div className="mb-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-[11.5px] p-3">{exportError}</div>
+                <div className="mb-4 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-[11.5px] p-3">{exportError}</div>
               )}
               <PlanEditorPanel
                 mode={selected.kind === 'meta' ? 'meta' : 'subsection'}
@@ -1377,7 +1381,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
                 onMoveBlock={moveBlock}
                 onRewrite={handleRewrite}
               />
-              <div className="mt-6 pt-4 border-t border-slate-800 flex items-center gap-2 text-[10.5px] text-slate-400">
+              <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 text-[10.5px] text-slate-600 dark:text-slate-400">
                 <PenLine size={11} />
                 Every AI-written word is editable. The PDF is a real text document — selectable and searchable.
               </div>
@@ -1385,38 +1389,38 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
           </div>
 
           {/* Mobile Bottom Action Bar */}
-          <div className="md:hidden border-t border-slate-800 bg-slate-900/95 backdrop-blur-md px-3 py-2 flex items-center gap-2 shrink-0 z-30">
+          <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3 py-2 flex items-center gap-2 shrink-0 z-30">
             <button
               onClick={saveToCloud}
               disabled={savingCloud}
-              className="p-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
+              className="p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition shrink-0"
               title="Save to account"
             >
-              {savingCloud ? <Loader2 size={15} className="animate-spin text-emerald-400" /> : <Cloud size={15} />}
+              {savingCloud ? <Loader2 size={15} className="animate-spin text-emerald-700 dark:text-emerald-400" /> : <Cloud size={15} />}
             </button>
             {!hasVisualExports && (
               <button
                 onClick={() => void handleCopyPlainText()}
                 disabled={!doc}
-                className="p-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
+                className="p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition shrink-0"
                 title="Copy full text"
               >
-                {copiedText ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
+                {copiedText ? <Check size={15} className="text-emerald-700 dark:text-emerald-400" /> : <Copy size={15} />}
               </button>
             )}
             <button
               onClick={handleExportDocx}
               disabled={docxExporting || !doc}
-              className="p-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
+              className="p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition shrink-0"
               title={hasVisualExports ? 'Download Branded Word Document' : 'Download Plain Word (.docx)'}
             >
-              {docxExporting ? <Loader2 size={15} className="animate-spin text-emerald-400" /> : <FileText size={15} />}
+              {docxExporting ? <Loader2 size={15} className="animate-spin text-emerald-700 dark:text-emerald-400" /> : <FileText size={15} />}
             </button>
             {hasVisualExports ? (
               <button
                 onClick={handleExport}
                 disabled={exporting || !paginated}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition shadow-lg shadow-emerald-500/20"
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 disabled:opacity-50 text-white dark:text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition shadow-sm dark:shadow-lg dark:shadow-emerald-500/20"
               >
                 {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                 <span>{exporting ? 'Rendering…' : 'Download PDF'}</span>
@@ -1425,7 +1429,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
               <button
                 onClick={handleDownloadTxt}
                 disabled={!doc}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition"
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 disabled:opacity-50 text-white dark:text-slate-950 font-bold text-xs py-2.5 px-3 rounded-lg transition"
               >
                 <Download size={14} />
                 <span>Download .txt</span>
@@ -1433,7 +1437,7 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
             )}
             <button
               onClick={() => setMobileView((v) => (v === 'preview' ? 'editor' : 'preview'))}
-              className="px-2.5 py-2.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-xs font-semibold shrink-0"
+              className="px-2.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold shrink-0"
             >
               {mobileView === 'preview' ? 'Edit' : 'Preview'}
             </button>
@@ -1446,12 +1450,12 @@ const BusinessPlanStudio: React.FC<Props> = ({ user, onClose, prefill, onUpgrade
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[210] bg-slate-800 border border-slate-700 text-white text-sm px-4 py-2.5 rounded-xl shadow-2xl">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[210] bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white text-sm px-4 py-2.5 rounded-xl shadow-2xl">
           {toast}
         </div>
       )}
       {exporting && exportMsg && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[210] bg-slate-800 border border-slate-700 text-slate-200 text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[210] bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white dark:text-slate-200 text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
           <Loader2 size={14} className="animate-spin text-emerald-400" />
           {exportMsg}
         </div>

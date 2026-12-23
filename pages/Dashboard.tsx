@@ -40,8 +40,8 @@ const FundingAnalyticsSection = lazyWithRetry(() => import('../components/Fundin
 const ApplicationFunnelChart = lazyWithRetry(() => import('../components/ApplicationFunnelChart'));
 
 const StudioModalFallback: React.FC = () => (
-  <div className="fixed inset-0 z-50 bg-[#050510]/85 backdrop-blur-md flex items-center justify-center">
-    <div className="flex flex-col items-center gap-3 text-gray-300">
+  <div className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-[#050510]/85 backdrop-blur-md flex items-center justify-center">
+    <div className="flex flex-col items-center gap-3 text-white dark:text-gray-300 bg-slate-900/90 dark:bg-transparent px-6 py-5 rounded-2xl">
       <Loader2 size={28} className="animate-spin text-purple-400" />
       <span className="text-xs font-bold uppercase tracking-widest">Opening Studio...</span>
     </div>
@@ -50,8 +50,8 @@ const StudioModalFallback: React.FC = () => (
 
 const ChartSkeletonFallback: React.FC = () => (
   <div className="glass-panel rounded-3xl p-6 h-72 animate-pulse flex flex-col justify-between">
-    <div className="h-5 w-44 rounded-lg bg-white/10" />
-    <div className="h-44 w-full rounded-2xl bg-white/5" />
+    <div className="h-5 w-44 rounded-lg bg-slate-200 dark:bg-white/10" />
+    <div className="h-44 w-full rounded-2xl bg-slate-100 dark:bg-white/5" />
   </div>
 );
 
@@ -539,12 +539,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
   const getStatusStyle = (status: ApplicationStatus) => {
     switch (status) {
-      case ApplicationStatus.DRAFT: return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
-      case ApplicationStatus.SUBMITTED: return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
-      case ApplicationStatus.UNDER_REVIEW: return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
-      case ApplicationStatus.APPROVED: return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
-      case ApplicationStatus.REJECTED: return 'bg-red-500/20 text-red-400 border-red-500/30';
-      default: return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
+      case ApplicationStatus.DRAFT: return 'bg-violet-50 dark:bg-purple-500/20 text-violet-700 dark:text-purple-400 border-violet-200 dark:border-purple-500/30';
+      case ApplicationStatus.SUBMITTED: return 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30';
+      case ApplicationStatus.UNDER_REVIEW: return 'bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-400 border-amber-200 dark:border-amber-500/30';
+      case ApplicationStatus.APPROVED: return 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30';
+      case ApplicationStatus.REJECTED: return 'bg-red-50 dark:bg-red-500/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30';
+      default: return 'bg-slate-100 dark:bg-gray-500/20 text-slate-700 dark:text-gray-400 border-slate-200 dark:border-gray-500/30';
     }
   };
 
@@ -685,12 +685,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
       </Suspense>
 
       {isOffline && (
-        <div className="mb-8 p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-between animate-in slide-in-from-top duration-500">
-           <div className="flex items-center gap-3 text-amber-400">
+        <div className="mb-8 p-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-2xl flex items-center justify-between animate-in slide-in-from-top duration-500">
+           <div className="flex items-center gap-3 text-amber-800 dark:text-amber-400">
              <WifiOff size={20} />
              <span className="text-sm font-bold uppercase tracking-wider">You are currently offline</span>
            </div>
-           <p className="text-xs text-amber-400/60 font-black">LOCAL-FIRST MODE ACTIVE</p>
+           <p className="text-xs text-amber-800/80 dark:text-amber-400/60 font-black">LOCAL-FIRST MODE ACTIVE</p>
         </div>
       )}
 
@@ -698,12 +698,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
         <div className="flex-1 min-w-0 w-full space-y-6 lg:space-y-8">
           {/* Welcome Card & Level Tracker */}
           <div className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden group flex flex-col gap-6 w-full min-w-0">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/10 blur-[60px] group-hover:bg-purple-600/20 transition-all pointer-events-none"></div>
+            <div className="hidden dark:block absolute top-0 right-0 w-32 h-32 bg-purple-600/10 blur-[60px] group-hover:bg-purple-600/20 transition-all pointer-events-none"></div>
             
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 relative z-10 w-full min-w-0">
               <div className="min-w-0 flex-1">
-                <h2 className="text-2xl sm:text-3xl font-black mb-1 truncate">Welcome back{user?.email ? `, ${user.email.split('@')[0]}` : ''}! 👋</h2>
-                <p className="text-gray-400 font-medium truncate">
+                <h2 className="text-2xl sm:text-3xl font-black mb-1 truncate text-slate-950 dark:text-white">Welcome back{user?.email ? `, ${user.email.split('@')[0]}` : ''}! 👋</h2>
+                <p className="text-slate-600 dark:text-gray-400 font-medium truncate">
                   {user?.businessName || (isNonProfit ? 'New NGO / NPO' : 'New Founder / Organisation')}
                 </p>
               </div>
@@ -732,13 +732,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
               const coinsToDisplay = Array.from({ length: coinCount }).map((_, i) => i);
 
               return (
-                <div className="mt-2 pt-6 border-t border-white/5 relative z-10 w-full min-w-0">
+                <div className="mt-2 pt-6 border-t border-slate-200 dark:border-white/5 relative z-10 w-full min-w-0">
                   <div className="flex justify-between items-end mb-3 gap-2 flex-wrap sm:flex-nowrap">
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mb-1">Founder Level</p>
+                      <p className="text-xs text-slate-600 dark:text-gray-400 uppercase tracking-widest font-bold mb-1">Founder Level</p>
                       <div className="flex items-center gap-2">
                         <span className="text-2xl shrink-0">{level.icon}</span>
-                        <h3 className="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-blue-400 truncate">
+                        <h3 className="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-violet-700 to-blue-700 dark:from-purple-400 dark:to-blue-400 truncate">
                           {level.name}
                         </h3>
                       </div>
@@ -750,14 +750,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                             <XPCoin key={i} index={i} styleClass={level.coinStyle} />
                           ))}
                         </div>
-                        <p className="text-sm font-bold whitespace-nowrap">{points} <span className="text-gray-400 font-normal">XP</span></p>
+                        <p className="text-sm font-bold whitespace-nowrap text-slate-950 dark:text-white">{points} <span className="text-slate-600 dark:text-gray-400 font-normal">XP</span></p>
                       </div>
-                      <p className="text-xs text-gray-400 font-bold uppercase tracking-widest whitespace-nowrap">{level.max - points} XP to next rank</p>
+                      <p className="text-xs text-slate-600 dark:text-gray-400 font-bold uppercase tracking-widest whitespace-nowrap">{level.max - points} XP to next rank</p>
                     </div>
                   </div>
-                  <div className="h-2 w-full bg-gray-800 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-slate-200 dark:bg-gray-800 rounded-full overflow-hidden">
                     <div 
-                      className="h-full bg-gradient-to-r from-purple-500 to-blue-500 transition-all duration-1000 ease-out rounded-full"
+                      className="h-full bg-gradient-to-r from-purple-600 to-blue-600 dark:from-purple-500 dark:to-blue-500 transition-all duration-1000 ease-out rounded-full"
                       style={{ width: `${progressPercentage}%` }}
                     />
                   </div>
@@ -769,21 +769,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
           {/* Quick Stats Grid */}
           <div className="grid grid-cols-3 gap-3 md:gap-4 xl:gap-6 w-full min-w-0">
             <StatCard label="Applications" value={applications.length} icon={<FileText size={24} />} />
-            <StatCard label="Submitted" value={applications.filter(a => a.status === ApplicationStatus.SUBMITTED).length} icon={<CheckCircle size={24} />} colorClass="text-emerald-400" />
-            <StatCard label="Documents" value={docCount} icon={<Upload size={24} />} colorClass="text-blue-400" />
+            <StatCard label="Submitted" value={applications.filter(a => a.status === ApplicationStatus.SUBMITTED).length} icon={<CheckCircle size={24} />} colorClass="text-emerald-700 dark:text-emerald-400" />
+            <StatCard label="Documents" value={docCount} icon={<Upload size={24} />} colorClass="text-blue-700 dark:text-blue-400" />
           </div>
 
           <div className="space-y-6 w-full min-w-0">
             {activeTab === 'overview' && (
               <>
                 <div className="grid grid-cols-2 gap-3 md:gap-4 w-full min-w-0">
-                  <button onClick={onCompleteProfile} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-purple-600/10 border-t-4 md:border-t-0 border-purple-500 md:border-l-4 md:border-l-purple-500 transition-all group min-w-0">
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform shrink-0"><Plus size={20} className="md:w-6 md:h-6" /></div>
-                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate">Complete Profile</h4><p className="text-xs md:text-xs text-purple-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Unlock Auto-Fill</p></div>
+                  <button onClick={onCompleteProfile} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-violet-50 dark:hover:bg-purple-600/10 border-t-4 md:border-t-0 border-purple-600 dark:border-purple-500 md:border-l-4 md:border-l-purple-600 dark:md:border-l-purple-500 transition-all group min-w-0">
+                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-violet-100 dark:bg-purple-500/20 flex items-center justify-center text-violet-700 dark:text-purple-400 group-hover:scale-110 transition-transform shrink-0"><Plus size={20} className="md:w-6 md:h-6" /></div>
+                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate text-slate-950 dark:text-white">Complete Profile</h4><p className="text-xs md:text-xs text-violet-700 dark:text-purple-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Unlock Auto-Fill</p></div>
                   </button>
-                  <button onClick={() => onBrowseFunding()} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-emerald-600/10 border-t-4 md:border-t-0 border-emerald-500 md:border-l-4 md:border-l-emerald-500 transition-all group min-w-0">
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform shrink-0"><Search size={20} className="md:w-6 md:h-6" /></div>
-                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate">Browse Funding</h4><p className="text-xs md:text-xs text-emerald-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Find perfect match</p></div>
+                  <button onClick={() => onBrowseFunding()} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-emerald-50 dark:hover:bg-emerald-600/10 border-t-4 md:border-t-0 border-emerald-600 dark:border-emerald-500 md:border-l-4 md:border-l-emerald-600 dark:md:border-l-emerald-500 transition-all group min-w-0">
+                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-700 dark:text-emerald-400 group-hover:scale-110 transition-transform shrink-0"><Search size={20} className="md:w-6 md:h-6" /></div>
+                    <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate text-slate-950 dark:text-white">Browse Funding</h4><p className="text-xs md:text-xs text-emerald-700 dark:text-emerald-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Find perfect match</p></div>
                   </button>
                 </div>
 
@@ -841,21 +841,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                 <div className="space-y-4 w-full min-w-0">
                   <div className="flex justify-between items-center">
-                    <h3 className="text-lg font-bold">Recent Applications</h3>
-                    <button onClick={() => onNavigateToSection ? onNavigateToSection('applications') : setActiveTab('applications')} className="text-xs font-bold text-purple-400 hover:text-purple-300 uppercase tracking-wider">View All</button>
+                    <h3 className="text-lg font-bold text-slate-950 dark:text-white">Recent Applications</h3>
+                    <button onClick={() => onNavigateToSection ? onNavigateToSection('applications') : setActiveTab('applications')} className="text-xs font-bold text-violet-700 dark:text-purple-400 hover:text-violet-900 dark:hover:text-purple-300 uppercase tracking-wider">View All</button>
                   </div>
                   {applicationsLoading ? (
                     <div className="space-y-3" aria-busy="true" aria-label="Loading recent applications">
                       {[0, 1, 2].map((skeletonIdx) => (
                         <div key={skeletonIdx} className="glass-panel p-4 sm:p-5 rounded-2xl flex items-center justify-between gap-3 animate-pulse">
                           <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/10 shrink-0" />
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-slate-200 dark:bg-white/10 shrink-0" />
                             <div className="space-y-2 flex-1 min-w-0">
-                              <div className="h-4 w-48 max-w-full bg-white/10 rounded" />
-                              <div className="h-3 w-32 bg-white/5 rounded" />
+                              <div className="h-4 w-48 max-w-full bg-slate-200 dark:bg-white/10 rounded" />
+                              <div className="h-3 w-32 bg-slate-100 dark:bg-white/5 rounded" />
                             </div>
                           </div>
-                          <div className="h-6 w-20 bg-white/10 rounded-full shrink-0" />
+                          <div className="h-6 w-20 bg-slate-200 dark:bg-white/10 rounded-full shrink-0" />
                         </div>
                       ))}
                     </div>
@@ -864,7 +864,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       <button
                         type="button"
                         key={app.id} 
-                        className="glass-panel p-4 sm:p-5 rounded-2xl flex items-center justify-between group hover:border-white/20 transition-all cursor-pointer w-full min-w-0 gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                        className="glass-panel p-4 sm:p-5 rounded-2xl flex items-center justify-between group hover:border-slate-300 dark:hover:border-white/20 transition-all cursor-pointer w-full min-w-0 gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                         onClick={() => {
                           if (app.status === ApplicationStatus.DRAFT) {
                             onBrowseFunding(app.opportunityId || app.id, true, {
@@ -878,12 +878,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                         }}
                       >
                         <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#111] overflow-hidden flex items-center justify-center text-xl border border-white/10 shrink-0">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-slate-100 dark:bg-[#111] overflow-hidden flex items-center justify-center text-xl border border-slate-200 dark:border-white/10 shrink-0">
                             <ApplicationLogo app={app} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="font-bold group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
-                            <p className="text-xs text-gray-400 truncate">
+                            <h4 className="font-bold text-slate-950 dark:text-white group-hover:text-violet-700 dark:group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
+                            <p className="text-xs text-slate-600 dark:text-gray-400 truncate">
                               {app.provider} · {app.date}
                               {app.portalReference ? ` · Ref: ${app.portalReference}` : ''}
                             </p>
@@ -895,8 +895,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       </button>
                     ))
                   ) : (
-                    <div className="glass-panel p-16 rounded-3xl text-center opacity-50">
-                      <p className="text-gray-400 font-bold">No applications yet. Start exploring funding options.</p>
+                    <div className="glass-panel p-16 rounded-3xl text-center">
+                      <p className="text-slate-600 dark:text-gray-400 font-bold">No applications yet. Start exploring funding options.</p>
                     </div>
                   )}
                 </div>
@@ -906,18 +906,18 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
             {activeTab === 'applications' && (
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="flex justify-between items-center">
-                  <h3 className="text-2xl font-black">My Applications</h3>
+                  <h3 className="text-2xl font-black text-slate-950 dark:text-white">My Applications</h3>
                   <div className="flex items-center gap-3">
                     {applications.length > 0 && (
                       <button 
                         onClick={clearAllApplications}
-                        className="text-xs font-bold text-red-500 hover:bg-red-500/10 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 uppercase tracking-widest border border-red-500/0 hover:border-red-500/20"
+                        className="text-xs font-bold text-red-700 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 uppercase tracking-widest border border-transparent hover:border-red-300 dark:hover:border-red-500/20"
                         title="Clear all applications to start fresh"
                       >
                         <Trash2 size={14} /> Clear Slate
                       </button>
                     )}
-                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest bg-white/5 px-3 py-1 rounded-full">
+                    <div className="text-xs font-bold text-slate-700 dark:text-gray-400 uppercase tracking-widest bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-transparent px-3 py-1 rounded-full">
                       {applications.length} Total
                     </div>
                   </div>
@@ -929,15 +929,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       {[0, 1, 2].map((skeletonIdx) => (
                         <div key={skeletonIdx} className="glass-panel p-6 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4 animate-pulse">
                           <div className="flex items-center gap-4 flex-1 min-w-0">
-                            <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-white/10 shrink-0" />
+                            <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-slate-200 dark:bg-white/10 shrink-0" />
                             <div className="space-y-2 flex-1 min-w-0">
-                              <div className="h-5 w-56 max-w-full bg-white/10 rounded" />
-                              <div className="h-3 w-40 bg-white/5 rounded" />
+                              <div className="h-5 w-56 max-w-full bg-slate-200 dark:bg-white/10 rounded" />
+                              <div className="h-3 w-40 bg-slate-100 dark:bg-white/5 rounded" />
                             </div>
                           </div>
                           <div className="flex-1 max-w-md w-full space-y-2">
-                            <div className="h-3 w-32 bg-white/10 rounded" />
-                            <div className="h-2 w-full bg-white/10 rounded-full" />
+                            <div className="h-3 w-32 bg-slate-200 dark:bg-white/10 rounded" />
+                            <div className="h-2 w-full bg-slate-200 dark:bg-white/10 rounded-full" />
                           </div>
                         </div>
                       ))}
@@ -950,10 +950,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       return (
                         <div
                           key={app.id}
-                          className="glass-panel p-6 rounded-3xl group hover:border-white/20 transition-all relative overflow-hidden w-full flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6"
+                          className="glass-panel p-6 rounded-3xl group hover:border-slate-300 dark:hover:border-white/20 transition-all relative overflow-hidden w-full flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6"
                         >
                           {app.status === ApplicationStatus.REJECTED && (
-                            <div className="absolute top-0 right-0 p-2 bg-red-500/20 rounded-bl-xl text-red-400 border-l border-b border-red-500/20">
+                            <div className="absolute top-0 right-0 p-2 bg-red-100 dark:bg-red-500/20 rounded-bl-xl text-red-700 dark:text-red-400 border-l border-b border-red-200 dark:border-red-500/20">
                               <XCircle size={14} />
                             </div>
                           )}
@@ -973,13 +973,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                             }}
                           >
                             <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                              <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-[#111] overflow-hidden flex items-center justify-center text-xl sm:text-2xl shadow-inner group-hover:scale-110 transition-transform border border-white/10 shrink-0">
+                              <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-slate-100 dark:bg-[#111] overflow-hidden flex items-center justify-center text-xl sm:text-2xl shadow-inner group-hover:scale-110 transition-transform border border-slate-200 dark:border-white/10 shrink-0">
                                 <ApplicationLogo app={app} />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <h4 className="text-base sm:text-lg font-bold group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
+                                <h4 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white group-hover:text-violet-700 dark:group-hover:text-purple-400 transition-colors truncate">{app.opportunityTitle}</h4>
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="text-xs text-gray-400 font-medium truncate">
+                                  <p className="text-xs text-slate-600 dark:text-gray-400 font-medium truncate">
                                     {app.provider} · Applied on {app.date}
                                     {app.portalReference ? ` · Ref: ${app.portalReference}` : ''}
                                   </p>
@@ -991,13 +991,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                                     return (
                                       <span className={`inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                                         countdown.urgency === 'critical' 
-                                          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse' 
+                                          ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40 animate-pulse' 
                                           : countdown.urgency === 'imminent'
-                                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                            : 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20'
+                                            ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/40'
+                                            : 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-800 dark:text-cyan-300 border-cyan-300 dark:border-cyan-500/20'
                                       }`}>
                                         <Clock size={11} />
-                                        {countdown.urgency === 'critical' && <Zap size={11} className="fill-rose-400 text-rose-400" />}
+                                        {countdown.urgency === 'critical' && <Zap size={11} className="fill-rose-600 dark:fill-rose-400 text-rose-600 dark:text-rose-400" />}
                                         Cutoff: {countdown.days > 0 ? `${countdown.days}d ${countdown.hours}h` : `${countdown.hours}h ${countdown.minutes}m`}
                                       </span>
                                     );
@@ -1008,15 +1008,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                             <div className="flex-1 max-w-md w-full">
                               <div className="flex justify-between items-end mb-2">
-                                <span className={`text-xs font-bold uppercase tracking-wider ${app.status === ApplicationStatus.REJECTED ? 'text-red-400' : 'text-gray-400'}`}>
+                                <span className={`text-xs font-bold uppercase tracking-wider ${app.status === ApplicationStatus.REJECTED ? 'text-red-700 dark:text-red-400' : 'text-slate-600 dark:text-gray-400'}`}>
                                   {app.status === ApplicationStatus.REJECTED ? 'Application Terminated' : 'Application Progress'}
-                                  <span className="ml-2 font-bold text-gray-300 normal-case">{progress}%</span>
+                                  <span className="ml-2 font-bold text-slate-900 dark:text-gray-300 normal-case">{progress}%</span>
                                 </span>
-                                <span className={`text-xs font-black px-2 py-0.5 rounded-md ${app.status === ApplicationStatus.REJECTED ? 'bg-red-500/10 text-red-400' : 'text-white'}`}>
+                                <span className={`text-xs font-black px-2 py-0.5 rounded-md ${app.status === ApplicationStatus.REJECTED ? 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400' : 'text-slate-950 dark:text-white'}`}>
                                   {app.status === ApplicationStatus.DRAFT ? 'IN PROGRESS' : (app.status || '').replace('_', ' ')}
                                 </span>
                               </div>
-                              <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
+                              <div className="h-2 w-full bg-slate-200 dark:bg-white/5 rounded-full overflow-hidden">
                                 <div 
                                   className={`h-full transition-all duration-1000 ease-out rounded-full ${colorClass} ${app.status !== ApplicationStatus.REJECTED ? 'shadow-[0_0_10px_rgba(255,255,255,0.1)]' : ''}`}
                                   style={{ width: `${progress}%` }}
@@ -1027,11 +1027,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                           <div className="flex items-center gap-2 shrink-0">
                             {app.status === ApplicationStatus.REJECTED ? (
-                              <div className="p-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20" title="Application Rejected">
+                              <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/20" title="Application Rejected">
                                 <AlertCircle size={20} />
                               </div>
                             ) : app.status === ApplicationStatus.APPROVED ? (
-                              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" title="Funding Approved!">
+                              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20" title="Funding Approved!">
                                 <Trophy size={20} />
                               </div>
                             ) : null}
@@ -1041,7 +1041,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                               onClick={() => void deleteSingleApplication(app)}
                               aria-label={`Delete ${app.opportunityTitle || 'application'}`}
                               title="Delete application"
-                              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-white/5 hover:bg-red-500/15 text-gray-400 hover:text-red-400 border border-transparent hover:border-red-500/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-red-50 dark:hover:bg-red-500/15 text-slate-600 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 border border-slate-200 dark:border-transparent hover:border-red-300 dark:hover:border-red-500/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                             >
                               <Trash2 size={17} />
                             </button>
@@ -1060,7 +1060,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                                   setSelectedApplicationForTracker(app);
                                 }
                               }}
-                              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-white/5 group-hover:bg-white/10 text-gray-400 group-hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5 group-hover:bg-slate-200 dark:group-hover:bg-white/10 text-slate-600 dark:text-gray-400 group-hover:text-slate-950 dark:group-hover:text-white border border-slate-200 dark:border-transparent transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                             >
                               <ChevronRight size={20} />
                             </button>
@@ -1069,10 +1069,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       );
                     })
                   ) : (
-                    <div className="glass-panel p-20 rounded-3xl text-center opacity-70 flex flex-col items-center gap-4">
-                      <FileText size={48} className="text-gray-400" />
-                      <p className="text-gray-400 font-bold">You haven&apos;t applied for any funding yet.</p>
-                      <button type="button" onClick={() => onBrowseFunding()} className="text-purple-400 hover:underline font-black uppercase text-xs tracking-widest">Browse Opportunities</button>
+                    <div className="glass-panel p-20 rounded-3xl text-center flex flex-col items-center gap-4">
+                      <FileText size={48} className="text-slate-500 dark:text-gray-400" />
+                      <p className="text-slate-600 dark:text-gray-400 font-bold">You haven&apos;t applied for any funding yet.</p>
+                      <button type="button" onClick={() => onBrowseFunding()} className="text-violet-700 dark:text-purple-400 hover:underline font-black uppercase text-xs tracking-widest">Browse Opportunities</button>
                     </div>
                   )}
                 </div>
@@ -1083,10 +1083,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-2xl font-black flex items-center gap-2">
-                      Matched Opportunities <Sparkles size={20} className="text-purple-400" />
+                    <h3 className="text-2xl font-black text-slate-950 dark:text-white flex items-center gap-2">
+                      Matched Opportunities <Sparkles size={20} className="text-violet-700 dark:text-purple-400" />
                     </h3>
-                    <p className="text-sm text-gray-400">
+                    <p className="text-sm text-slate-600 dark:text-gray-400">
                       Funding opportunities ranked against your South African organisation profile.
                     </p>
                   </div>
@@ -1096,9 +1096,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                         type="button"
                         onClick={runAIMatching}
                         disabled={isLoadingAI || isOffline}
-                        className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-gray-200 disabled:opacity-50 transition-colors flex items-center gap-2"
+                        className="px-4 py-2 rounded-xl bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-gray-200 disabled:opacity-50 transition-colors flex items-center gap-2"
                       >
-                        {isLoadingAI ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} className="text-purple-400" />}
+                        {isLoadingAI ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} className="text-violet-700 dark:text-purple-400" />}
                         Refresh Matches
                       </button>
                     )}
@@ -1113,10 +1113,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 </div>
 
                 {!hasProfile && (
-                  <div className="glass-panel p-6 rounded-3xl border border-purple-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="glass-panel p-6 rounded-3xl border border-violet-300 dark:border-purple-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
-                      <h4 className="font-bold text-white mb-1">Personalize your funding matches</h4>
-                      <p className="text-xs text-gray-400">
+                      <h4 className="font-bold text-slate-950 dark:text-white mb-1">Personalize your funding matches</h4>
+                      <p className="text-xs text-slate-600 dark:text-gray-400">
                         Complete your organisation profile to let StacFund AI score opportunities for your entity type, sector, and province.
                       </p>
                     </div>
@@ -1135,11 +1135,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                     {[0, 1, 2, 3].map((idx) => (
                       <div key={idx} className="glass-panel p-6 rounded-3xl animate-pulse space-y-3">
                         <div className="flex justify-between gap-3">
-                          <div className="h-5 w-44 bg-white/10 rounded" />
-                          <div className="h-5 w-16 bg-purple-500/20 rounded-full" />
+                          <div className="h-5 w-44 bg-slate-200 dark:bg-white/10 rounded" />
+                          <div className="h-5 w-16 bg-violet-200 dark:bg-purple-500/20 rounded-full" />
                         </div>
-                        <div className="h-3 w-32 bg-white/5 rounded" />
-                        <div className="h-10 w-full bg-white/5 rounded-xl" />
+                        <div className="h-3 w-32 bg-slate-100 dark:bg-white/5 rounded" />
+                        <div className="h-10 w-full bg-slate-100 dark:bg-white/5 rounded-xl" />
                       </div>
                     ))}
                   </div>
@@ -1162,12 +1162,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   if (matchedCards.length === 0) {
                     return (
                       <div className="glass-panel p-14 rounded-3xl text-center flex flex-col items-center gap-3">
-                        <Search size={36} className="text-gray-400" />
-                        <p className="text-gray-400 font-bold">No open opportunities loaded yet.</p>
+                        <Search size={36} className="text-slate-500 dark:text-gray-400" />
+                        <p className="text-slate-600 dark:text-gray-400 font-bold">No open opportunities loaded yet.</p>
                         <button
                           type="button"
                           onClick={() => onBrowseFunding()}
-                          className="text-purple-400 hover:underline font-black uppercase text-xs tracking-widest"
+                          className="text-violet-700 dark:text-purple-400 hover:underline font-black uppercase text-xs tracking-widest"
                         >
                           Open Funding Explorer
                         </button>
@@ -1182,35 +1182,35 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                           type="button"
                           key={opp.opportunity_id}
                           onClick={() => onBrowseFunding(opp.opportunity_id)}
-                          className="glass-panel p-5 sm:p-6 rounded-3xl border border-white/10 hover:border-purple-500/40 hover:bg-purple-500/5 transition-all text-left w-full flex flex-col justify-between gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                          className="glass-panel p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-white/10 hover:border-violet-400 dark:hover:border-purple-500/40 hover:bg-violet-50/50 dark:hover:bg-purple-500/5 transition-all text-left w-full flex flex-col justify-between gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                         >
                           <div className="space-y-2 w-full min-w-0">
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0 flex-1">
-                                <h4 className="font-bold text-base text-white group-hover:text-purple-300 transition-colors truncate">
+                                <h4 className="font-bold text-base text-slate-950 dark:text-white group-hover:text-violet-700 dark:group-hover:text-purple-300 transition-colors truncate">
                                   {opp.programme_name}
                                 </h4>
-                                <p className="text-xs text-gray-400 truncate">{opp.issuer_name}</p>
+                                <p className="text-xs text-slate-600 dark:text-gray-400 truncate">{opp.issuer_name}</p>
                               </div>
                               {match ? (
-                                <span className="px-2.5 py-1 rounded-full text-xs font-black bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                <span className="px-2.5 py-1 rounded-full text-xs font-black bg-violet-100 dark:bg-purple-500/20 text-violet-800 dark:text-purple-300 border border-violet-300 dark:border-purple-500/30 shrink-0">
                                   {Math.round(match.score)}% Match
                                 </span>
                               ) : (
-                                <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                                <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 shrink-0">
                                   {opp.funding_type}
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed">
+                            <p className="text-xs text-slate-600 dark:text-gray-400 line-clamp-2 leading-relaxed">
                               {match?.matchReason || opp.eligibility_summary}
                             </p>
                           </div>
-                          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/5 w-full">
-                            <span className="text-gray-400 font-medium truncate">
+                          <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200 dark:border-white/5 w-full">
+                            <span className="text-slate-600 dark:text-gray-400 font-medium truncate">
                               {opp.closing_date ? `Closes: ${opp.closing_date}` : opp.geo_scope || 'South Africa'}
                             </span>
-                            <span className="text-purple-400 font-bold flex items-center gap-1 shrink-0 group-hover:translate-x-0.5 transition-transform">
+                            <span className="text-violet-700 dark:text-purple-400 font-bold flex items-center gap-1 shrink-0 group-hover:translate-x-0.5 transition-transform">
                               View Details <ChevronRight size={14} />
                             </span>
                           </div>
@@ -1241,8 +1241,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
             {activeTab === 'tools' && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="mb-8">
-                  <h3 className="text-2xl font-black mb-2 flex items-center gap-2">Smart Tools <Zap size={20} className="text-amber-400" /></h3>
-                  <p className="text-gray-400 text-sm">
+                  <h3 className="text-2xl font-black text-slate-950 dark:text-white mb-2 flex items-center gap-2">Smart Tools <Zap size={20} className="text-amber-600 dark:text-amber-400" /></h3>
+                  <p className="text-slate-600 dark:text-gray-400 text-sm">
                     Drafting studios and compliance utilities built for South African SMMEs, NGOs, and community organisations.
                   </p>
                 </div>
@@ -1252,17 +1252,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   <button
                     type="button"
                     onClick={() => handleToolClick('digitizer')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-cyan-500 dark:hover:border-cyan-500/50 hover:bg-cyan-50/40 dark:hover:bg-cyan-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
-                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-cyan-500/20 rounded-full blur-[50px] group-hover:bg-cyan-500/30 transition-all"></div>
-                    <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center mb-6 shadow-lg shadow-cyan-500/10">
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-cyan-500/10 dark:bg-cyan-500/20 rounded-full blur-[50px] group-hover:bg-cyan-500/20 dark:group-hover:bg-cyan-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-cyan-100 dark:bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-cyan-500/10">
                       <ScanLine size={32} />
                     </div>
-                    <h4 className="text-xl font-black mb-2 group-hover:text-cyan-400 transition-colors">Offline Form Auto-Fill</h4>
-                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white mb-2 group-hover:text-cyan-800 dark:group-hover:text-cyan-400 transition-colors">Offline Form Auto-Fill</h4>
+                    <p className="text-slate-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
                       Scan physical municipality, DSD, or funder forms with your camera. Our AI reads them and shows you exactly what to fill in based on your profile.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest">
                        <Smartphone size={14} /> Mobile Camera Ready
                     </div>
                   </button>
@@ -1271,25 +1271,25 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   <button
                     type="button"
                     onClick={() => handleToolClick('presentation')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-amber-500/50 hover:bg-amber-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-amber-500 dark:hover:border-amber-500/50 hover:bg-amber-50/40 dark:hover:bg-amber-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     {!hasPitchDeckAccess && (
-                       <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px] z-10 flex items-center justify-center">
-                         <div className="bg-black border border-amber-500/40 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-300">
+                       <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/65 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                         <div className="bg-white dark:bg-black border border-amber-400 dark:border-amber-500/40 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-800 dark:text-amber-300 shadow-lg">
                             <Lock size={12} /> Constellation Feature
                          </div>
                        </div>
                     )}
-                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-purple-500/20 rounded-full blur-[50px] group-hover:bg-purple-500/30 transition-all"></div>
-                    <div className="w-16 h-16 rounded-2xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-6 shadow-lg shadow-purple-500/10">
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-purple-500/10 dark:bg-purple-500/20 rounded-full blur-[50px] group-hover:bg-purple-500/20 dark:group-hover:bg-purple-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-violet-100 dark:bg-purple-500/10 text-violet-700 dark:text-purple-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-purple-500/10">
                       <Presentation size={32} />
                     </div>
-                    <h4 className="text-xl font-black mb-2 group-hover:text-purple-400 transition-colors">AI Pitch Deck Designer</h4>
-                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white mb-2 group-hover:text-violet-700 dark:group-hover:text-purple-400 transition-colors">AI Pitch Deck Designer</h4>
+                    <p className="text-slate-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
                       Transform funding documents into illustrated slide decks with custom visuals and PPTX/PDF export for investor, CSI, and donor pitches.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                       <Sparkles size={14} className="text-amber-400" /> Constellation Exclusive
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest">
+                       <Sparkles size={14} className="text-amber-600 dark:text-amber-400" /> Constellation Exclusive
                     </div>
                   </button>
 
@@ -1297,25 +1297,25 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   <button
                     type="button"
                     onClick={() => handleToolClick('business_plan')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-indigo-500/50 hover:bg-indigo-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                    className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-indigo-500 dark:hover:border-indigo-500/50 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                   >
                     {!isPaid && (
-                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
-                        <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+                      <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                        <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
                           <Lock size={12} /> Orbital Feature
                         </div>
                       </div>
                     )}
-                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-indigo-500/20 rounded-full blur-[50px] group-hover:bg-indigo-500/30 transition-all"></div>
-                    <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-6 shadow-lg shadow-indigo-500/10">
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-[50px] group-hover:bg-indigo-500/20 dark:group-hover:bg-indigo-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-indigo-500/10">
                       <BookOpen size={32} />
                     </div>
-                    <h4 className="text-xl font-black mb-2 group-hover:text-indigo-400 transition-colors">AI Business Plan Studio</h4>
-                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white mb-2 group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition-colors">AI Business Plan Studio</h4>
+                    <p className="text-slate-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
                       Generate funder-ready South African business plans with built-in 3-year ZAR financials for SMMEs, development loans, and blended grants.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                      <Sparkles size={14} className="text-indigo-400" /> Built-In Financials
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest">
+                      <Sparkles size={14} className="text-indigo-700 dark:text-indigo-400" /> Built-In Financials
                     </div>
                   </button>
 
@@ -1323,24 +1323,24 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   <button
                     type="button"
                     onClick={() => handleToolClick('proposal')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-emerald-500 dark:hover:border-emerald-500/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     {!isPaid && (
-                       <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
-                         <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+                       <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                         <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
                             <Lock size={12} /> Orbital Feature
                          </div>
                        </div>
                     )}
-                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-emerald-500/20 rounded-full blur-[50px] group-hover:bg-emerald-500/30 transition-all"></div>
-                    <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-6 shadow-lg shadow-emerald-500/10">
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-emerald-500/10 dark:bg-emerald-500/20 rounded-full blur-[50px] group-hover:bg-emerald-500/20 dark:group-hover:bg-emerald-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-emerald-500/10">
                       <FileText size={32} />
                     </div>
-                    <h4 className="text-xl font-black mb-2 group-hover:text-emerald-400 transition-colors">Proposal Studio</h4>
-                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white mb-2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">Proposal Studio</h4>
+                    <p className="text-slate-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
                       Write funder-specific grant, CSI, and NGO/NPO impact proposals with line-item budgets in minutes. Export clean Word drafts or Brand Kit PDFs.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest">
                        <ShieldCheck size={14} /> Built for NGOs &amp; Grant Bids
                     </div>
                   </button>
@@ -1349,25 +1349,25 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   <button
                     type="button"
                     onClick={() => handleToolClick('logo')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-pink-500/50 hover:bg-pink-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+                    className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-pink-500 dark:hover:border-pink-500/50 hover:bg-pink-50/40 dark:hover:bg-pink-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
                   >
                     {!isPaid && (
-                       <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
-                         <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+                       <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                         <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
                             <Lock size={12} /> Orbital Feature
                          </div>
                        </div>
                     )}
-                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-pink-500/20 rounded-full blur-[50px] group-hover:bg-pink-500/30 transition-all"></div>
-                    <div className="w-16 h-16 rounded-2xl bg-pink-500/10 text-pink-400 flex items-center justify-center mb-6 shadow-lg shadow-pink-500/10">
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-pink-500/10 dark:bg-pink-500/20 rounded-full blur-[50px] group-hover:bg-pink-500/20 dark:group-hover:bg-pink-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-pink-100 dark:bg-pink-500/10 text-pink-700 dark:text-pink-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-pink-500/10">
                       <Wand2 size={32} />
                     </div>
-                    <h4 className="text-xl font-black mb-2 group-hover:text-pink-400 transition-colors">AI Logo Generator</h4>
-                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white mb-2 group-hover:text-pink-700 dark:group-hover:text-pink-400 transition-colors">AI Logo Generator</h4>
+                    <p className="text-slate-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
                       Generate professional, high-quality logos for your business or NGO instantly and save them directly to your Documents Vault.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                       <Sparkles size={14} className="text-pink-400" /> Custom Branding
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest">
+                       <Sparkles size={14} className="text-pink-700 dark:text-pink-400" /> Custom Branding
                     </div>
                   </button>
 
@@ -1375,25 +1375,25 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   <button
                     type="button"
                     onClick={() => handleToolClick('advert')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-violet-500/50 hover:bg-violet-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-violet-500 dark:hover:border-violet-500/50 hover:bg-violet-50/40 dark:hover:bg-violet-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   >
                     {!isPaid && (
-                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
-                        <div className="bg-black border border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+                      <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
+                        <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
                           <Lock size={12} /> Orbital Feature
                         </div>
                       </div>
                     )}
-                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-violet-500/20 rounded-full blur-[50px] group-hover:bg-violet-500/30 transition-all"></div>
-                    <div className="w-16 h-16 rounded-2xl bg-violet-500/10 text-violet-400 flex items-center justify-center mb-6 shadow-lg shadow-violet-500/10">
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-violet-500/10 dark:bg-violet-500/20 rounded-full blur-[50px] group-hover:bg-violet-500/20 dark:group-hover:bg-violet-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-violet-100 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-violet-500/10">
                       <Megaphone size={32} />
                     </div>
-                    <h4 className="text-xl font-black mb-2 group-hover:text-violet-400 transition-colors">AI Ad Visuals Studio</h4>
-                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white mb-2 group-hover:text-violet-700 dark:group-hover:text-violet-400 transition-colors">AI Ad Visuals Studio</h4>
+                    <p className="text-slate-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
                       Create campaign-ready product posters and marketing visuals for social media, pitches, and customer outreach.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                      <Sparkles size={14} className="text-violet-400" /> Campaign Creative
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest">
+                      <Sparkles size={14} className="text-violet-700 dark:text-violet-400" /> Campaign Creative
                     </div>
                   </button>
 
@@ -1402,18 +1402,18 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   <button
                     type="button"
                     onClick={() => handleToolClick('whatsapp')}
-                    className="glass-panel p-8 rounded-[2rem] border border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-emerald-500 dark:hover:border-emerald-500/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
-                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-emerald-500/20 rounded-full blur-[50px] group-hover:bg-emerald-500/30 transition-all"></div>
-                    <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-6 shadow-lg shadow-emerald-500/10">
+                    <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-emerald-500/10 dark:bg-emerald-500/20 rounded-full blur-[50px] group-hover:bg-emerald-500/20 dark:group-hover:bg-emerald-500/30 transition-all"></div>
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-emerald-500/10">
                       <Upload size={32} />
                     </div>
-                    <h4 className="text-xl font-black mb-2 group-hover:text-emerald-400 transition-colors">Add a Funding Opportunity</h4>
-                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white mb-2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">Add a Funding Opportunity</h4>
+                    <p className="text-slate-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
                       Upload a poster, PDF or pasted text. AI reads it, you check it, then it goes live in the directory.
                     </p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                       <CheckCircle size={14} className="text-emerald-400" /> Reviewed before publishing
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest">
+                       <CheckCircle size={14} className="text-emerald-700 dark:text-emerald-400" /> Reviewed before publishing
                     </div>
                   </button>
                   )}
@@ -1443,15 +1443,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
                 
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-base font-bold flex items-center gap-2">
-                    <Clock size={16} className="text-rose-400" /> Cutoff Radar
+                  <h3 className="text-base font-bold text-slate-950 dark:text-white flex items-center gap-2">
+                    <Clock size={16} className="text-rose-600 dark:text-rose-400" /> Cutoff Radar
                   </h3>
                   {criticalDeadlines.length > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center gap-1 animate-pulse">
-                      <Zap size={9} className="fill-rose-400" /> {criticalDeadlines.length} Critical
+                    <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 flex items-center gap-1 animate-pulse">
+                      <Zap size={9} className="fill-rose-600 dark:fill-rose-400" /> {criticalDeadlines.length} Critical
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-white/5 text-gray-400">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-gray-400 border border-slate-200 dark:border-transparent">
                       {deadlines.length} Active
                     </span>
                   )}
@@ -1459,13 +1459,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                 {nextDeadline ? (
                   <div className="space-y-3">
-                    <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-                      <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Next Cutoff</span>
-                      <h4 className="text-xs font-bold text-white truncate mb-1.5">{nextDeadline.title}</h4>
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/5">
+                      <span className="text-xs uppercase font-bold text-slate-600 dark:text-gray-400 block mb-0.5">Next Cutoff</span>
+                      <h4 className="text-xs font-bold text-slate-950 dark:text-white truncate mb-1.5">{nextDeadline.title}</h4>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-purple-400 truncate max-w-[130px]">{nextDeadline.provider}</span>
+                        <span className="text-xs font-bold text-violet-700 dark:text-purple-400 truncate max-w-[130px]">{nextDeadline.provider}</span>
                         <span className={`text-xs font-mono font-black px-2 py-0.5 rounded-md ${
-                          nextDeadline.urgency === 'critical' ? 'bg-rose-500/20 text-rose-400' : 'bg-white/10 text-white'
+                          nextDeadline.urgency === 'critical' ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400' : 'bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white'
                         }`}>
                           {nextDeadline.days > 0 ? `${nextDeadline.days}d ${nextDeadline.hours}h` : `${nextDeadline.hours}h ${nextDeadline.minutes}m`}
                         </span>
@@ -1474,13 +1474,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                     <button
                       onClick={() => onBrowseFunding(nextDeadline.opportunityId)}
-                      className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 text-xs font-bold text-gray-300 hover:text-white transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10 text-xs font-bold text-slate-800 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white transition-all flex items-center justify-center gap-1.5"
                     >
                       View Deadline Details <ChevronRight size={14} />
                     </button>
                   </div>
                 ) : (
-                  <p className="text-xs text-gray-400">No active cutoff windows right now.</p>
+                  <p className="text-xs text-slate-600 dark:text-gray-400">No active cutoff windows right now.</p>
                 )}
               </div>
             );
@@ -1491,15 +1491,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
           {/* AI Readiness Score Card */}
           <div className="glass-panel rounded-3xl p-5 sm:p-6 relative overflow-hidden group w-full min-w-0">
             <div className="absolute top-[-20%] left-[-20%] w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            <h3 className="text-lg font-bold flex items-center gap-2 mb-6">
-              <Target size={18} className="text-cyan-400" /> Readiness Score
+            <h3 className="text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-6">
+              <Target size={18} className="text-cyan-700 dark:text-cyan-400" /> Readiness Score
             </h3>
             
             {isLoadingReadiness ? (
               <div className="space-y-4 py-4">
-                <div className="h-20 bg-white/5 rounded-2xl animate-pulse"></div>
-                <div className="h-4 bg-white/5 rounded w-full animate-pulse"></div>
-                <div className="h-4 bg-white/5 rounded w-2/3 animate-pulse"></div>
+                <div className="h-20 bg-slate-200 dark:bg-white/5 rounded-2xl animate-pulse"></div>
+                <div className="h-4 bg-slate-200 dark:bg-white/5 rounded w-full animate-pulse"></div>
+                <div className="h-4 bg-slate-200 dark:bg-white/5 rounded w-2/3 animate-pulse"></div>
               </div>
             ) : readiness ? (
               <div className="space-y-6 w-full min-w-0">
@@ -1567,10 +1567,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   </div>
                 </div>
                 <div className="space-y-3 w-full min-w-0">
-                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest flex items-center gap-2"><Sparkles size={12} className="text-cyan-400 shrink-0" /> AI Coaching Tips</p>
+                  <p className="text-xs font-black text-slate-700 dark:text-gray-400 uppercase tracking-widest flex items-center gap-2"><Sparkles size={12} className="text-cyan-700 dark:text-cyan-400 shrink-0" /> AI Coaching Tips</p>
                   {(readiness.tips || []).map((tip, i) => (
-                    <div key={i} className="flex gap-2 items-start text-xs text-gray-400 w-full min-w-0">
-                      <div className="w-1 h-1 rounded-full bg-cyan-500 mt-1.5 shrink-0"></div>
+                    <div key={i} className="flex gap-2 items-start text-xs text-slate-700 dark:text-gray-400 w-full min-w-0">
+                      <div className="w-1.5 h-1.5 rounded-full bg-cyan-600 dark:bg-cyan-500 mt-1.5 shrink-0"></div>
                       <p className="flex-1 min-w-0 leading-relaxed">{tip}</p>
                     </div>
                   ))}
@@ -1578,14 +1578,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
               </div>
             ) : (
               <div className="text-center py-6">
-                <p className="text-xs text-gray-400 mb-4">Complete your profile to generate your AI score.</p>
-                <button onClick={onCompleteProfile} className="text-xs font-bold text-cyan-400 hover:underline">Complete Profile</button>
+                <p className="text-xs text-slate-600 dark:text-gray-400 mb-4">Complete your profile to generate your AI score.</p>
+                <button onClick={onCompleteProfile} className="text-xs font-bold text-cyan-700 dark:text-cyan-400 hover:underline">Complete Profile</button>
               </div>
             )}
           </div>
 
           <div className="glass-panel rounded-3xl p-5 sm:p-6 w-full min-w-0">
-            <h3 className="text-lg font-bold flex items-center gap-2 mb-6"><Star size={18} className="text-amber-400 fill-amber-400 shrink-0" /> Achievements</h3>
+            <h3 className="text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-6"><Star size={18} className="text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400 shrink-0" /> Achievements</h3>
             <div className="space-y-4 w-full min-w-0">
               {MOCK_ACHIEVEMENTS.map((achievement) => {
                 const isCompleted = achievement.completed || 
@@ -1594,18 +1594,18 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                                    (achievement.id === 'a4' && applications.some(a => a.status === ApplicationStatus.APPROVED));
                 
                 return (
-                  <div key={achievement.id} className={`p-3.5 sm:p-4 rounded-2xl border transition-all w-full min-w-0 ${isCompleted ? 'bg-amber-500/5 border-amber-500/20 shadow-inner' : 'bg-white/5 border-white/5 opacity-50'}`}>
+                  <div key={achievement.id} className={`p-3.5 sm:p-4 rounded-2xl border transition-all w-full min-w-0 ${isCompleted ? 'bg-amber-50 dark:bg-amber-500/5 border-amber-300 dark:border-amber-500/20 shadow-inner' : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/5 opacity-75 dark:opacity-50'}`}>
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`p-2 rounded-lg shrink-0 ${isCompleted ? 'bg-amber-500/20 text-amber-500' : 'bg-gray-800 text-gray-400'}`}>
+                      <div className={`p-2 rounded-lg shrink-0 ${isCompleted ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-500' : 'bg-slate-200 dark:bg-gray-800 text-slate-600 dark:text-gray-400'}`}>
                         {achievement.icon === 'trophy' ? <Trophy size={18} /> : 
                          achievement.icon === 'upload' ? <Upload size={18} /> :
                          achievement.icon === 'file-text' ? <FileText size={18} /> : <Star size={18} />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-bold truncate">{achievement.title}</h4>
-                        <p className="text-xs text-gray-400 truncate">{achievement.description}</p>
+                        <h4 className="text-sm font-bold text-slate-950 dark:text-white truncate">{achievement.title}</h4>
+                        <p className="text-xs text-slate-600 dark:text-gray-400 truncate">{achievement.description}</p>
                       </div>
-                      {isCompleted && <CheckCircle size={14} className="text-amber-500 shrink-0 ml-auto" />}
+                      {isCompleted && <CheckCircle size={14} className="text-amber-600 dark:text-amber-500 shrink-0 ml-auto" />}
                     </div>
                   </div>
                 );

@@ -146,7 +146,7 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
     <div className="fixed inset-0 z-50 flex items-end justify-center md:hidden">
       {/* Dimmed backdrop */}
       <div 
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity animate-in fade-in duration-200" 
+        className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 backdrop-blur-sm transition-opacity animate-in fade-in duration-200" 
         onClick={onClose}
         aria-hidden="true"
       />
@@ -158,29 +158,29 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
         aria-modal="true"
         aria-labelledby="mobile-quick-action-title"
         tabIndex={-1}
-        className="relative w-full bg-[#0a0a1a] border-t border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col shadow-[0_-12px_40px_rgba(0,0,0,0.8)] z-10 animate-in slide-in-from-bottom duration-300 focus:outline-none"
+        className="relative w-full bg-white dark:bg-[#0a0a1a] border-t border-slate-200 dark:border-white/15 rounded-t-3xl max-h-[85vh] flex flex-col shadow-2xl dark:shadow-[0_-12px_40px_rgba(0,0,0,0.8)] z-10 animate-in slide-in-from-bottom duration-300 focus:outline-none"
       >
         {/* Grab Handle */}
         <div className="pt-3 pb-1 flex justify-center">
-          <div className="w-12 h-1.5 bg-white/20 rounded-full" />
+          <div className="w-12 h-1.5 bg-slate-300 dark:bg-white/20 rounded-full" />
         </div>
 
         {/* Sheet Header */}
-        <div className="px-5 py-3 flex items-center justify-between border-b border-white/10">
+        <div className="px-5 py-3 flex items-center justify-between border-b border-slate-200 dark:border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-purple-900/30">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-violet-600/25">
               <Sparkles size={16} />
             </div>
             <div>
-              <h3 id="mobile-quick-action-title" className="text-base font-black text-white tracking-tight">Create & Quick Actions</h3>
-              <p className="text-xs text-gray-400">Launch workflows with one tap</p>
+              <h3 id="mobile-quick-action-title" className="text-base font-black text-slate-950 dark:text-white tracking-tight">Create & Quick Actions</h3>
+              <p className="text-xs text-slate-600 dark:text-gray-400">Launch workflows with one tap</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close action sheet"
-            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="p-2 rounded-xl text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-500"
           >
             <X size={20} />
           </button>
@@ -194,27 +194,27 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
               <button
                 key={item.id}
                 onClick={item.action}
-                className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] active:bg-white/[0.12] border border-white/5 hover:border-purple-500/30 transition-all text-left group"
+                className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 border border-slate-200 hover:border-violet-300 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:border-white/5 dark:hover:border-purple-500/30 transition-all text-left group"
               >
                 <div className={`w-11 h-11 rounded-xl bg-gradient-to-tr ${item.gradient} flex items-center justify-center text-white shrink-0 shadow-md`}>
                   <Icon size={20} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-white group-hover:text-purple-300 transition-colors truncate">
+                    <span className="font-bold text-sm text-slate-950 dark:text-white group-hover:text-violet-700 dark:group-hover:text-purple-300 transition-colors truncate">
                       {item.title}
                     </span>
                     {item.badge && (
-                      <span className="text-xs font-black uppercase tracking-wider text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded-md border border-purple-500/30 shrink-0">
+                      <span className="text-xs font-black uppercase tracking-wider text-violet-800 bg-violet-100 border-violet-300 dark:text-purple-300 dark:bg-purple-500/20 px-1.5 py-0.5 rounded-md border dark:border-purple-500/30 shrink-0">
                         {item.badge}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-400 line-clamp-1 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-gray-400 line-clamp-1 mt-0.5">
                     {item.description}
                   </p>
                 </div>
-                <ChevronRight size={18} className="text-gray-400 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+                <ChevronRight size={18} className="text-slate-500 dark:text-gray-400 group-hover:text-slate-950 dark:group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
               </button>
             );
           })}
@@ -226,9 +226,9 @@ export const MobileQuickActionSheet: React.FC<MobileQuickActionSheetProps> = ({
                   onClose();
                   onAskAI();
                 }}
-                className="w-full flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-gradient-to-r from-purple-600/30 to-indigo-600/30 border border-purple-500/40 text-purple-200 hover:text-white font-bold text-xs uppercase tracking-wider transition-all"
+                className="w-full flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-violet-100 hover:bg-violet-200/80 border border-violet-300 text-violet-900 dark:bg-gradient-to-r dark:from-purple-600/30 dark:to-indigo-600/30 dark:border-purple-500/40 dark:text-purple-200 dark:hover:text-white font-bold text-xs uppercase tracking-wider transition-all"
               >
-                <Sparkles size={16} className="text-purple-400" />
+                <Sparkles size={16} className="text-violet-700 dark:text-purple-400" />
                 Ask StacFund AI Copilot
                 <ArrowUpRight size={14} />
               </button>

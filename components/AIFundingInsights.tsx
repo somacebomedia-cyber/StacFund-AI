@@ -348,30 +348,30 @@ Return a strict, valid JSON object matching this schema:
     switch (sentiment) {
       case 'VERY HIGH':
         return {
-          bg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
-          dot: 'bg-emerald-400',
-          gauge: 'from-emerald-500 to-cyan-500',
+          bg: 'bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-400',
+          dot: 'bg-emerald-600 dark:bg-emerald-400',
+          gauge: 'from-emerald-600 to-cyan-600 dark:from-emerald-500 dark:to-cyan-500',
           label: 'Surging Capital'
         };
       case 'HIGH':
         return {
-          bg: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300',
-          dot: 'bg-cyan-400',
-          gauge: 'from-cyan-500 to-blue-500',
+          bg: 'bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-300 dark:border-cyan-500/30 text-cyan-800 dark:text-cyan-300',
+          dot: 'bg-cyan-600 dark:bg-cyan-400',
+          gauge: 'from-cyan-600 to-blue-600 dark:from-cyan-500 dark:to-blue-500',
           label: 'Strong Inflow'
         };
       case 'MODERATE':
         return {
-          bg: 'bg-amber-500/10 border-amber-500/30 text-amber-400',
-          dot: 'bg-amber-400',
-          gauge: 'from-amber-500 to-orange-500',
+          bg: 'bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-800 dark:text-amber-400',
+          dot: 'bg-amber-600 dark:bg-amber-400',
+          gauge: 'from-amber-600 to-orange-600 dark:from-amber-500 dark:to-orange-500',
           label: 'Targeted Allocation'
         };
       default:
         return {
-          bg: 'bg-purple-500/10 border-purple-500/30 text-purple-300',
-          dot: 'bg-purple-400',
-          gauge: 'from-purple-500 to-indigo-500',
+          bg: 'bg-purple-50 dark:bg-purple-500/10 border border-purple-300 dark:border-purple-500/30 text-purple-800 dark:text-purple-300',
+          dot: 'bg-purple-600 dark:bg-purple-400',
+          gauge: 'from-purple-600 to-indigo-600 dark:from-purple-500 dark:to-indigo-500',
           label: 'Niche / Selective'
         };
     }
@@ -380,34 +380,34 @@ Return a strict, valid JSON object matching this schema:
   const sentimentStyle = getSentimentColor(insightData?.marketSentiment || 'HIGH');
 
   return (
-    <div className="glass-panel p-5 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-white/10 shadow-2xl bg-[#090d16]/95 w-full min-w-0 group">
-      {/* Background ambient lighting */}
-      <div className="absolute -top-24 -right-24 w-80 h-80 bg-cyan-600/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-cyan-600/15 transition-all duration-700" />
-      <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-purple-600/15 transition-all duration-700" />
+    <div className="glass-panel p-5 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl bg-white dark:bg-[#090d16]/95 w-full min-w-0 group">
+      {/* Background ambient lighting (dark mode only) */}
+      <div className="hidden dark:block absolute -top-24 -right-24 w-80 h-80 bg-cyan-600/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-cyan-600/15 transition-all duration-700" />
+      <div className="hidden dark:block absolute -bottom-24 -left-24 w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-purple-600/15 transition-all duration-700" />
 
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/5 relative z-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-white/5 relative z-10">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-purple-500/10 border border-purple-500/30 text-purple-300">
-              <Sparkles size={11} className="text-purple-400" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-purple-800 dark:text-purple-300">
+              <Sparkles size={11} className="text-purple-700 dark:text-purple-400" />
               Gemini 3.8 Market Intelligence
             </span>
-            <span className="text-xs font-mono text-gray-400 flex items-center gap-1">
-              <Compass size={12} className="text-cyan-400" />
+            <span className="text-xs font-mono text-slate-600 dark:text-gray-400 flex items-center gap-1">
+              <Compass size={12} className="text-cyan-700 dark:text-cyan-400" />
               South Africa Capital Radar
             </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-500/20 to-cyan-500/20 border border-white/10 flex items-center justify-center text-cyan-400 shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-cyan-50 dark:bg-gradient-to-tr dark:from-purple-500/20 dark:to-cyan-500/20 border border-cyan-200 dark:border-white/10 flex items-center justify-center text-cyan-700 dark:text-cyan-400 shrink-0">
               <TrendingUp size={20} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-lg sm:text-xl font-black text-white tracking-tight flex items-center gap-2 truncate">
+              <h3 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white tracking-tight flex items-center gap-2 truncate">
                 AI Funding Insights
               </h3>
-              <p className="text-xs text-gray-400 truncate">
+              <p className="text-xs text-slate-600 dark:text-gray-400 truncate">
                 Live market trends, grant allocations & investor appetite for your sector
               </p>
             </div>
@@ -422,15 +422,15 @@ Return a strict, valid JSON object matching this schema:
               id={industrySelectId}
               value={selectedIndustry}
               onChange={(e) => handleIndustryChange(e.target.value)}
-              className="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-cyan-400 appearance-none pr-8 cursor-pointer hover:bg-white/10 transition-colors"
+              className="bg-slate-50 dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-950 dark:text-white font-semibold focus:outline-none focus:border-cyan-500 dark:focus:border-cyan-400 appearance-none pr-8 cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
             >
               {COMMON_INDUSTRIES.map((ind) => (
-                <option key={ind} value={ind} className="bg-[#0b101b] text-white">
+                <option key={ind} value={ind} className="bg-white dark:bg-[#0b101b] text-slate-950 dark:text-white">
                   {ind}
                 </option>
               ))}
             </select>
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 text-xs">
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500 dark:text-gray-400 text-xs">
               ▼
             </div>
           </div>
@@ -439,9 +439,9 @@ Return a strict, valid JSON object matching this schema:
             onClick={() => fetchIndustryInsights(selectedIndustry, true)}
             disabled={isLoading}
             title="Refresh latest trends via Gemini"
-            className="p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 hover:text-white transition-all disabled:opacity-50 flex items-center gap-1.5 text-xs font-medium"
+            className="p-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-300 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white transition-all disabled:opacity-50 flex items-center gap-1.5 text-xs font-medium"
           >
-            <RefreshCw size={13} className={isLoading ? 'animate-spin text-cyan-400' : ''} />
+            <RefreshCw size={13} className={isLoading ? 'animate-spin text-cyan-700 dark:text-cyan-400' : ''} />
             <span className="hidden md:inline">Refresh</span>
           </button>
         </div>
@@ -449,8 +449,8 @@ Return a strict, valid JSON object matching this schema:
 
       {/* Warning Notice if offline or quota limit */}
       {error && (
-        <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs flex items-center gap-2.5 relative z-10 animate-in fade-in">
-          <AlertCircle size={15} className="shrink-0 text-amber-400" />
+        <div className="mt-3 p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/20 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2.5 relative z-10 animate-in fade-in">
+          <AlertCircle size={15} className="shrink-0 text-amber-700 dark:text-amber-400" />
           <span className="flex-1 text-xs leading-relaxed">{error}</span>
         </div>
       )}
@@ -459,12 +459,12 @@ Return a strict, valid JSON object matching this schema:
       {isLoading && !insightData ? (
         // Loading Skeleton
         <div className="py-8 space-y-4 relative z-10 animate-pulse">
-          <div className="h-6 bg-white/5 rounded-xl w-3/4"></div>
-          <div className="h-16 bg-white/5 rounded-2xl w-full"></div>
+          <div className="h-6 bg-slate-200 dark:bg-white/5 rounded-xl w-3/4"></div>
+          <div className="h-16 bg-slate-200 dark:bg-white/5 rounded-2xl w-full"></div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="h-20 bg-white/5 rounded-2xl"></div>
-            <div className="h-20 bg-white/5 rounded-2xl"></div>
-            <div className="h-20 bg-white/5 rounded-2xl"></div>
+            <div className="h-20 bg-slate-200 dark:bg-white/5 rounded-2xl"></div>
+            <div className="h-20 bg-slate-200 dark:bg-white/5 rounded-2xl"></div>
+            <div className="h-20 bg-slate-200 dark:bg-white/5 rounded-2xl"></div>
           </div>
         </div>
       ) : insightData ? (
@@ -472,21 +472,21 @@ Return a strict, valid JSON object matching this schema:
           {/* Key KPI Cockpit Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {/* Appetite Gauge */}
-            <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-white/10 transition-colors">
+            <div className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-slate-100/80 dark:hover:bg-white/10 transition-colors">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-xs uppercase font-bold tracking-wider text-gray-400">Capital Appetite</span>
+                <span className="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-gray-400">Capital Appetite</span>
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${sentimentStyle.bg}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${sentimentStyle.dot} animate-pulse`} />
                   {sentimentStyle.label}
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-black text-white font-mono">
+                <span className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white font-mono">
                   {insightData.appetiteScore}%
                 </span>
-                <span className="text-xs text-gray-400 font-medium">Readiness Index</span>
+                <span className="text-xs text-slate-600 dark:text-gray-400 font-medium">Readiness Index</span>
               </div>
-              <div className="w-full bg-gray-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
+              <div className="w-full bg-slate-200 dark:bg-gray-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
                 <div 
                   className={`h-full bg-gradient-to-r ${sentimentStyle.gauge} rounded-full transition-all duration-1000`} 
                   style={{ width: `${insightData.appetiteScore}%` }}
@@ -495,42 +495,42 @@ Return a strict, valid JSON object matching this schema:
             </div>
 
             {/* Typical Grant Range */}
-            <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-white/10 transition-colors">
+            <div className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-slate-100/80 dark:hover:bg-white/10 transition-colors">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-xs uppercase font-bold tracking-wider text-gray-400">Grant / Debt Tranche</span>
-                <DollarSign size={14} className="text-emerald-400" />
+                <span className="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-gray-400">Grant / Debt Tranche</span>
+                <DollarSign size={14} className="text-emerald-700 dark:text-emerald-400" />
               </div>
               <div>
-                <p className="text-xl sm:text-2xl font-black text-emerald-400 font-mono">
+                <p className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 font-mono">
                   {insightData.typicalGrantRange}
                 </p>
-                <p className="text-xs text-gray-400 mt-1 truncate">Average ticket size for {insightData.industry}</p>
+                <p className="text-xs text-slate-600 dark:text-gray-400 mt-1 truncate">Average ticket size for {insightData.industry}</p>
               </div>
             </div>
 
             {/* Regulatory Tailwind */}
-            <div className="bg-white/5 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-white/10 transition-colors sm:col-span-1">
+            <div className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:bg-slate-100/80 dark:hover:bg-white/10 transition-colors sm:col-span-1">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-xs uppercase font-bold tracking-wider text-gray-400">Policy / Tax Advantage</span>
-                <ShieldCheck size={14} className="text-cyan-400" />
+                <span className="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-gray-400">Policy / Tax Advantage</span>
+                <ShieldCheck size={14} className="text-cyan-700 dark:text-cyan-400" />
               </div>
-              <p className="text-xs text-gray-300 font-medium line-clamp-3 leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-gray-300 font-medium line-clamp-3 leading-relaxed">
                 {insightData.regulatoryDrivers}
               </p>
             </div>
           </div>
 
           {/* Executive Trend Headline & Summary */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-950/20 via-cyan-950/20 to-transparent border border-white/10">
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-gradient-to-r dark:from-purple-950/20 dark:via-cyan-950/20 dark:to-transparent border border-slate-200 dark:border-white/10">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-8 h-8 rounded-xl bg-cyan-100 dark:bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">
                 <BarChart3 size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <h4 className="text-sm sm:text-base font-black text-white tracking-tight mb-1.5">
+                <h4 className="text-sm sm:text-base font-black text-slate-950 dark:text-white tracking-tight mb-1.5">
                   {insightData.trendHeadline}
                 </h4>
-                <p className="text-xs sm:text-sm text-gray-300 leading-relaxed font-normal">
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-gray-300 leading-relaxed font-normal">
                   {insightData.summary}
                 </p>
               </div>
@@ -538,12 +538,12 @@ Return a strict, valid JSON object matching this schema:
 
             {/* Priority Focus Badges */}
             {insightData.priorityFocusAreas && insightData.priorityFocusAreas.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs uppercase font-bold text-gray-400 tracking-wider mr-1">Hot Sub-Sectors:</span>
+              <div className="mt-3 pt-3 border-t border-slate-200 dark:border-white/5 flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs uppercase font-bold text-slate-600 dark:text-gray-400 tracking-wider mr-1">Hot Sub-Sectors:</span>
                 {insightData.priorityFocusAreas.map((focus, i) => (
                   <span
                     key={i}
-                    className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-xs font-semibold text-gray-300"
+                    className="px-2.5 py-0.5 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-gray-300"
                   >
                     {focus}
                   </span>
@@ -553,13 +553,13 @@ Return a strict, valid JSON object matching this schema:
           </div>
 
           {/* Tab Navigation for Detailed Breakdowns */}
-          <div className="flex items-center gap-1 p-1 bg-white/5 border border-white/10 rounded-xl w-fit">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl w-fit flex-wrap">
             <button
               onClick={() => setActiveTab('trends')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'trends'
                   ? 'bg-purple-600 text-white shadow-md'
-                  : 'text-gray-400 hover:text-white'
+                  : 'text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
               <TrendingUp size={13} />
@@ -570,7 +570,7 @@ Return a strict, valid JSON object matching this schema:
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'funders'
                   ? 'bg-cyan-600 text-white shadow-md'
-                  : 'text-gray-400 hover:text-white'
+                  : 'text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
               <Building2 size={13} />
@@ -581,7 +581,7 @@ Return a strict, valid JSON object matching this schema:
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'playbook'
                   ? 'bg-emerald-600 text-white shadow-md'
-                  : 'text-gray-400 hover:text-white'
+                  : 'text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
               <Lightbulb size={13} />
@@ -603,12 +603,12 @@ Return a strict, valid JSON object matching this schema:
                 {insightData.keyTrends.map((trend, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-2xl bg-white/5 border border-white/5 flex items-start gap-3 hover:border-white/10 transition-colors"
+                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 flex items-start gap-3 hover:border-slate-300 dark:hover:border-white/10 transition-colors"
                   >
-                    <div className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">
+                    <div className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-500/20 text-purple-800 dark:text-purple-400 flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">
                       {idx + 1}
                     </div>
-                    <p className="text-xs sm:text-sm text-gray-300 leading-relaxed font-normal flex-1">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-gray-300 leading-relaxed font-normal flex-1">
                       {trend}
                     </p>
                   </div>
@@ -628,20 +628,20 @@ Return a strict, valid JSON object matching this schema:
                 {insightData.activeFunders.map((funder, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col justify-between hover:bg-white/10 transition-all group/item"
+                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 flex flex-col justify-between hover:bg-slate-100 dark:hover:bg-white/10 transition-all group/item"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-xs uppercase font-bold tracking-wider text-cyan-400 font-mono">
+                        <span className="text-xs uppercase font-bold tracking-wider text-cyan-800 dark:text-cyan-400 font-mono">
                           {funder.type}
                         </span>
-                        <Building2 size={12} className="text-gray-400 group-hover/item:text-cyan-400 transition-colors" />
+                        <Building2 size={12} className="text-slate-500 dark:text-gray-400 group-hover/item:text-cyan-700 dark:group-hover/item:text-cyan-400 transition-colors" />
                       </div>
-                      <h5 className="font-bold text-xs sm:text-sm text-white mb-1.5 leading-snug">
+                      <h5 className="font-bold text-xs sm:text-sm text-slate-950 dark:text-white mb-1.5 leading-snug">
                         {funder.name}
                       </h5>
                     </div>
-                    <p className="text-xs text-gray-400 leading-relaxed border-t border-white/5 pt-2 mt-2">
+                    <p className="text-xs text-slate-600 dark:text-gray-400 leading-relaxed border-t border-slate-200 dark:border-white/5 pt-2 mt-2">
                       {funder.focus}
                     </p>
                   </div>
@@ -661,13 +661,13 @@ Return a strict, valid JSON object matching this schema:
                 {insightData.actionableFounderTips.map((tip, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/15 flex items-start gap-3 hover:bg-emerald-500/10 transition-colors"
+                    className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/5 border border-emerald-200 dark:border-emerald-500/15 flex items-start gap-3 hover:bg-emerald-100/70 dark:hover:bg-emerald-500/10 transition-colors"
                   >
-                    <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 size={13} />
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs sm:text-sm text-gray-200 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-slate-800 dark:text-gray-200 leading-relaxed">
                         {tip}
                       </p>
                     </div>
@@ -678,15 +678,15 @@ Return a strict, valid JSON object matching this schema:
           </AnimatePresence>
 
           {/* Footer Call to Action & Source Tag */}
-          <div className="pt-3 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <span className="text-xs font-mono text-gray-400">
+          <div className="pt-3 border-t border-slate-200 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <span className="text-xs font-mono text-slate-600 dark:text-gray-400">
               Source: {insightData.lastFetched}
             </span>
 
             {onExploreIndustry && (
               <button
                 onClick={() => onExploreIndustry(selectedIndustry)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg shadow-purple-950/30 transition-all hover:scale-[1.02] active:scale-[0.98] self-start sm:self-auto cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg shadow-purple-950/20 dark:shadow-purple-950/30 transition-all hover:scale-[1.02] active:scale-[0.98] self-start sm:self-auto cursor-pointer"
               >
                 <span>Browse {selectedIndustry.split('&')[0].trim()} Opportunities</span>
                 <ArrowRight size={13} />

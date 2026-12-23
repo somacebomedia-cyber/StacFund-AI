@@ -756,34 +756,34 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
 
   if (!hasAccess) {
     return (
-      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/60 dark:bg-black/90 backdrop-blur-md">
         <div
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="pitch-deck-upgrade-title"
           tabIndex={-1}
-          className="relative w-full max-w-lg bg-[#050510] rounded-3xl border border-amber-500/30 p-8 text-center shadow-2xl space-y-5 focus:outline-none"
+          className="relative w-full max-w-lg bg-white dark:bg-[#050510] rounded-3xl border border-amber-300 dark:border-amber-500/30 p-8 text-center shadow-2xl space-y-5 focus:outline-none"
         >
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Pitch Deck upgrade prompt"
-            className="absolute top-5 right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="absolute top-5 right-5 p-2 rounded-full bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:focus-visible:ring-amber-400"
           >
             <X size={20} />
           </button>
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/30 flex items-center justify-center text-amber-700 dark:text-amber-300">
             <Lock size={28} />
           </div>
-          <h2 id="pitch-deck-upgrade-title" className="text-2xl font-black text-white">Constellation Feature</h2>
-          <p className="text-sm text-gray-400 leading-relaxed">
+          <h2 id="pitch-deck-upgrade-title" className="text-2xl font-black text-slate-950 dark:text-white">Constellation Feature</h2>
+          <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed">
             The AI Pitch Deck Designer with editable slides and PowerPoint (.pptx), PDF, and Video exports is available on the Constellation plan.
           </p>
           <div className="flex gap-3 justify-center pt-2">
             <button
               onClick={onClose}
-              className="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-bold border border-white/10"
+              className="px-5 py-3 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-gray-300 text-xs font-bold border border-slate-300 dark:border-white/10"
             >
               Close
             </button>
@@ -805,7 +805,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
   }
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/60 dark:bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
       {/* Print Styles */}
       <style>{`
         @media print {
@@ -855,14 +855,14 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
         aria-modal="true"
         aria-label="AI Pitch Deck Designer"
         tabIndex={-1}
-        className="relative w-full max-w-7xl h-[90vh] bg-[#050510] rounded-[2rem] border border-white/10 shadow-2xl overflow-hidden flex no-print focus:outline-none"
+        className="relative w-full max-w-7xl h-[90vh] bg-[#f4f6fa] dark:bg-[#050510] rounded-[2rem] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden flex no-print focus:outline-none"
       >
         
         <button 
           type="button"
           onClick={onClose}
           aria-label="Close AI Pitch Deck Designer"
-          className="absolute top-6 right-6 z-50 p-2 rounded-full bg-black/50 hover:bg-white/20 text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          className="absolute top-6 right-6 z-50 p-2 rounded-full bg-white/90 dark:bg-black/50 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-800 dark:text-white border border-slate-200 dark:border-transparent transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:focus-visible:ring-cyan-400 shadow-sm"
         >
           <X size={24} />
         </button>
@@ -872,8 +872,8 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
             <div className="w-20 h-20 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-3xl flex items-center justify-center mb-5 shadow-2xl shadow-cyan-500/20 shrink-0">
               <Layout size={40} className="text-white" />
             </div>
-            <h2 className="text-3xl sm:text-4xl font-black mb-2 text-center">AI Pitch Deck Designer</h2>
-            <p className="text-gray-400 max-w-xl mb-8 text-sm sm:text-base text-center">
+            <h2 className="text-3xl sm:text-4xl font-black text-slate-950 dark:text-white mb-2 text-center">AI Pitch Deck Designer</h2>
+            <p className="text-slate-600 dark:text-gray-400 max-w-xl mb-8 text-sm sm:text-base text-center">
               Start from your saved Business Profile, a Business Plan or Proposal, a Vault document, or a quick pitch brief below.
             </p>
 
@@ -893,16 +893,16 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                       content: profileBrief,
                     })
                   }
-                  className="p-5 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/35 transition-all group text-left flex items-center gap-4"
+                  className="p-5 rounded-2xl bg-cyan-50 dark:bg-cyan-500/10 hover:bg-cyan-100/80 dark:hover:bg-cyan-500/20 border border-cyan-300 dark:border-cyan-500/35 transition-all group text-left flex items-center gap-4 shadow-sm dark:shadow-none"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-300 shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-cyan-100 dark:bg-cyan-500/20 flex items-center justify-center text-cyan-800 dark:text-cyan-300 shrink-0">
                     <Building2 size={24} />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-white group-hover:text-cyan-300 transition-colors truncate">
+                    <h4 className="font-bold text-slate-950 dark:text-white group-hover:text-cyan-800 dark:group-hover:text-cyan-300 transition-colors truncate">
                       Use My Business Profile
                     </h4>
-                    <p className="text-xs text-cyan-200/70">Instant deck from your saved profile</p>
+                    <p className="text-xs text-cyan-900/80 dark:text-cyan-200/70">Instant deck from your saved profile</p>
                   </div>
                 </button>
               )}
@@ -912,16 +912,16 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                   key={`plan-${plan.id}`}
                   type="button"
                   onClick={() => void startFromSavedPlan(plan)}
-                  className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-indigo-400/50 transition-all group text-left flex items-center gap-4"
+                  className="p-5 rounded-2xl bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 hover:border-indigo-500 dark:hover:border-indigo-400/50 transition-all group text-left flex items-center gap-4 shadow-sm dark:shadow-none"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-indigo-500/15 flex items-center justify-center text-indigo-300 shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 flex items-center justify-center text-indigo-700 dark:text-indigo-300 shrink-0">
                     <BookOpen size={22} />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-white group-hover:text-indigo-300 transition-colors truncate">
+                    <h4 className="font-bold text-slate-950 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors truncate">
                       {plan.title}
                     </h4>
-                    <p className="text-xs text-gray-400">Saved Business Plan · ~{plan.pagesEst} pages</p>
+                    <p className="text-xs text-slate-600 dark:text-gray-400">Saved Business Plan · ~{plan.pagesEst} pages</p>
                   </div>
                 </button>
               ))}
@@ -931,16 +931,16 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                   key={`prop-${proposal.id}`}
                   type="button"
                   onClick={() => void startFromSavedProposal(proposal)}
-                  className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-emerald-400/50 transition-all group text-left flex items-center gap-4"
+                  className="p-5 rounded-2xl bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 hover:border-emerald-500 dark:hover:border-emerald-400/50 transition-all group text-left flex items-center gap-4 shadow-sm dark:shadow-none"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-300 shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
                     <FileText size={22} />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-white group-hover:text-emerald-300 transition-colors truncate">
+                    <h4 className="font-bold text-slate-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors truncate">
                       {proposal.title}
                     </h4>
-                    <p className="text-xs text-gray-400">Saved Funding Proposal · ~{proposal.pagesEst} pages</p>
+                    <p className="text-xs text-slate-600 dark:text-gray-400">Saved Funding Proposal · ~{proposal.pagesEst} pages</p>
                   </div>
                 </button>
               ))}
@@ -950,35 +950,35 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                   key={docItem.id}
                   type="button"
                   onClick={() => void startOutlineGeneration(docItem)}
-                  className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-cyan-500/50 transition-all group text-left flex items-center gap-4"
+                  className="p-5 rounded-2xl bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 hover:border-cyan-600 dark:hover:border-cyan-500/50 transition-all group text-left flex items-center gap-4 shadow-sm dark:shadow-none"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 group-hover:text-cyan-400 shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-gray-400 group-hover:text-cyan-800 dark:group-hover:text-cyan-400 shrink-0">
                     <ListChecks size={22} />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-white group-hover:text-cyan-400 transition-colors truncate">
+                    <h4 className="font-bold text-slate-950 dark:text-white group-hover:text-cyan-800 dark:group-hover:text-cyan-400 transition-colors truncate">
                       {docItem.name}
                     </h4>
-                    <p className="text-xs text-gray-400">Vault Document · Outline-first</p>
+                    <p className="text-xs text-slate-600 dark:text-gray-400">Vault Document · Outline-first</p>
                   </div>
                 </button>
               ))}
             </div>
 
             {/* Always-available Quick Pitch Brief */}
-            <div className="w-full max-w-3xl p-5 sm:p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-left space-y-3">
+            <div className="w-full max-w-3xl p-5 sm:p-6 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 text-left space-y-3 shadow-sm dark:shadow-none">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Sparkles size={15} className="text-amber-400" /> Or start from a quick pitch brief
+                <h4 className="text-sm font-bold text-slate-950 dark:text-white flex items-center gap-2">
+                  <Sparkles size={15} className="text-amber-600 dark:text-amber-400" /> Or start from a quick pitch brief
                 </h4>
-                <span className="text-xs uppercase tracking-wider font-bold text-gray-400">No document required</span>
+                <span className="text-xs uppercase tracking-wider font-bold text-slate-600 dark:text-gray-400">No document required</span>
               </div>
               <textarea
                 value={customBrief}
                 onChange={(e) => setCustomBrief(e.target.value)}
                 rows={3}
                 placeholder={`Describe ${user?.businessName || 'your business'}, the problem you solve, traction so far, and how much funding (in ZAR) you are raising...`}
-                className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-cyan-500/50 resize-none"
+                className="w-full rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-300 dark:border-white/10 px-4 py-3 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-600 focus:outline-none focus:border-cyan-600 dark:focus:border-cyan-500/50 resize-none"
               />
               <button
                 type="button"
@@ -995,7 +995,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                     content: customBrief.trim(),
                   })
                 }
-                className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:bg-white/5 disabled:text-gray-400 text-black font-black text-xs inline-flex items-center gap-2 transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-cyan-600 dark:bg-cyan-500 hover:bg-cyan-700 dark:hover:bg-cyan-400 disabled:bg-slate-200 dark:disabled:bg-white/5 disabled:text-slate-500 dark:disabled:text-gray-400 text-white dark:text-black font-black text-xs inline-flex items-center gap-2 transition-colors"
               >
                 <Sparkles size={14} /> Draft Pitch Deck Outline
               </button>
@@ -1005,27 +1005,27 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
 
         {step === 'generating' && (
           <div className="flex-1 flex flex-col items-center justify-center p-10">
-            <Loader2 size={64} className="text-cyan-400 animate-spin mb-8" />
-            <h3 className="text-2xl font-black animate-pulse">{loadingMessage}</h3>
-            <p className="text-gray-400 mt-2">Building slides from your outline and generating visuals...</p>
+            <Loader2 size={64} className="text-cyan-700 dark:text-cyan-400 animate-spin mb-8" />
+            <h3 className="text-2xl font-black text-slate-950 dark:text-white animate-pulse">{loadingMessage}</h3>
+            <p className="text-slate-600 dark:text-gray-400 mt-2">Building slides from your outline and generating visuals...</p>
           </div>
         )}
 
         {step === 'outline-loading' && (
           <div className="flex-1 flex flex-col items-center justify-center p-10">
-            <Loader2 size={64} className="text-cyan-400 animate-spin mb-8" />
-            <h3 className="text-2xl font-black animate-pulse">{outlineLoadingMessage}</h3>
-            <p className="text-gray-400 mt-2">Drafting your pitch deck outline...</p>
+            <Loader2 size={64} className="text-cyan-700 dark:text-cyan-400 animate-spin mb-8" />
+            <h3 className="text-2xl font-black text-slate-950 dark:text-white animate-pulse">{outlineLoadingMessage}</h3>
+            <p className="text-slate-600 dark:text-gray-400 mt-2">Drafting your pitch deck outline...</p>
           </div>
         )}
 
         {step === 'editor' && (
           <div className="flex-1 flex flex-col md:flex-row h-full">
             {/* Sidebar Controls */}
-            <div className="w-full md:w-80 bg-[#0a0a1a] border-r border-white/10 p-6 flex flex-col h-full overflow-y-auto custom-scrollbar z-20">
+            <div className="w-full md:w-80 bg-white dark:bg-[#0a0a1a] border-r border-slate-200 dark:border-white/10 p-6 flex flex-col h-full overflow-y-auto custom-scrollbar z-20">
               <div className="mb-8">
-                <h3 className="text-lg font-black mb-4 flex items-center gap-2">
-                  <Palette size={18} className="text-cyan-400" /> Theme
+                <h3 className="text-lg font-black text-slate-950 dark:text-white mb-4 flex items-center gap-2">
+                  <Palette size={18} className="text-cyan-700 dark:text-cyan-400" /> Theme
                 </h3>
                 {/* Theme picker — redesigned to show gradient swatches + names.
                     Each button shows a mini gradient preview using the theme's
@@ -1036,7 +1036,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                     <button
                       key={t.id}
                       onClick={() => setTheme(t)}
-                      className={`relative flex flex-col items-start gap-1.5 p-2 rounded-xl border-2 transition-all overflow-hidden ${t.id === theme.id ? 'border-white scale-[1.02] shadow-lg' : 'border-white/10 opacity-60 hover:opacity-100'}`}
+                      className={`relative flex flex-col items-start gap-1.5 p-2 rounded-xl border-2 transition-all overflow-hidden ${t.id === theme.id ? 'border-slate-950 dark:border-white scale-[1.02] shadow-lg bg-slate-50 dark:bg-transparent' : 'border-slate-200 dark:border-white/10 opacity-80 dark:opacity-60 hover:opacity-100'}`}
                     >
                       {/* Gradient preview bar */}
                       <div
@@ -1048,14 +1048,14 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                       >
                         <div className="w-4 h-4 rounded-full" style={{ background: t.swatch[2], boxShadow: `0 0 6px ${t.swatch[2]}` }} />
                       </div>
-                      <span className="text-xs font-bold text-white/80 truncate w-full text-left">{t.name}</span>
+                      <span className="text-xs font-bold text-slate-800 dark:text-white/80 truncate w-full text-left">{t.name}</span>
                     </button>
                   ))}
                 </div>
                 <button
                   onClick={handleBrandSync}
                   disabled={syncingBrand}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl font-bold text-sm text-cyan-400 border border-cyan-500/30 transition-colors"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-cyan-50 dark:bg-white/5 hover:bg-cyan-100 dark:hover:bg-white/10 rounded-xl font-bold text-sm text-cyan-800 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-500/30 transition-colors"
                 >
                   {syncingBrand ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
                   {syncingBrand ? 'Syncing...' : 'Brand Sync (URL)'}
@@ -1068,9 +1068,9 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                   Affects NEW image generation — existing slides keep their images.
                   To re-generate with a different mode, click the refresh icon
                   on the slide in the slides list (TODO — not yet implemented). */}
-              <div className="mt-6 pt-6 border-t border-white/10">
-                <h3 className="text-sm font-black mb-3 flex items-center gap-2">
-                  <ImageIcon size={16} className="text-cyan-400" /> Image Source
+              <div className="mt-6 pt-6 border-t border-slate-200 dark:border-white/10">
+                <h3 className="text-sm font-black text-slate-950 dark:text-white mb-3 flex items-center gap-2">
+                  <ImageIcon size={16} className="text-cyan-700 dark:text-cyan-400" /> Image Source
                 </h3>
                 <div className="grid grid-cols-3 gap-1.5 mb-2">
                   {(['auto', 'ai', 'stock'] as ImageSourceMode[]).map(m => (
@@ -1080,25 +1080,25 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                       title={getImageSourceModeDescription(m)}
                       className={`px-2 py-2 rounded-lg text-xs font-bold transition-all ${
                         imageSourceMode === m
-                          ? 'bg-cyan-500/20 border border-cyan-500/50 text-cyan-400'
-                          : 'bg-white/5 border border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
+                          ? 'bg-cyan-50 dark:bg-cyan-500/20 border border-cyan-600 dark:border-cyan-500/50 text-cyan-800 dark:text-cyan-400'
+                          : 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10'
                       }`}
                     >
                       {m === 'auto' ? 'Auto' : m === 'ai' ? 'AI' : 'Stock'}
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-gray-400 leading-tight">
+                <p className="text-xs text-slate-600 dark:text-gray-400 leading-tight">
                   {getImageSourceModeDescription(imageSourceMode)}
                 </p>
-                <p className="text-xs text-gray-400 mt-1.5 leading-tight">
+                <p className="text-xs text-slate-600 dark:text-gray-400 mt-1.5 leading-tight">
                   Applies to new image generation. Existing slides keep their images.
                 </p>
               </div>
 
-              <div className="flex-1">
-                <h3 className="text-lg font-black mb-4 flex items-center gap-2">
-                  <Layout size={18} className="text-cyan-400" /> Slides
+              <div className="flex-1 mt-6">
+                <h3 className="text-lg font-black text-slate-950 dark:text-white mb-4 flex items-center gap-2">
+                  <Layout size={18} className="text-cyan-700 dark:text-cyan-400" /> Slides
                 </h3>
                 <div className="space-y-3">
                   {slides.map((slide, idx) => (
@@ -1107,15 +1107,15 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                       onClick={() => setCurrentSlideIndex(idx)}
                       className={`w-full p-3 rounded-xl text-left border transition-all relative overflow-hidden ${
                         currentSlideIndex === idx 
-                          ? 'bg-white/10 border-cyan-500/50 text-white' 
-                          : 'bg-white/5 border-transparent text-gray-400 hover:bg-white/10'
+                          ? 'bg-cyan-50 dark:bg-white/10 border-cyan-600 dark:border-cyan-500/50 text-slate-950 dark:text-white' 
+                          : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-transparent text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/10'
                       }`}
                     >
-                      <p className="text-xs font-bold uppercase tracking-wider mb-1 opacity-70">Slide {idx + 1} • {slide.type}</p>
+                      <p className="text-xs font-bold uppercase tracking-wider mb-1 opacity-75">Slide {idx + 1} • {slide.type}</p>
                       <p className="text-sm font-medium truncate">{slide.title}</p>
                       {slide.isGeneratingImage && (
                         <div className="absolute top-2 right-2">
-                          <Loader2 size={12} className="animate-spin text-cyan-400" />
+                          <Loader2 size={12} className="animate-spin text-cyan-700 dark:text-cyan-400" />
                         </div>
                       )}
                     </button>
@@ -1123,7 +1123,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                 </div>
               </div>
 
-              <div className="mt-8 pt-8 border-t border-white/10 space-y-3">
+              <div className="mt-8 pt-8 border-t border-slate-200 dark:border-white/10 space-y-3">
                 <button
                   onClick={() => void handlePptxExport()}
                   disabled={pptxExporting}
@@ -1135,27 +1135,27 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                 <button
                   onClick={handlePdfExport}
                   disabled={!!pdfExportProgress}
-                  className="w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 text-black font-black rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20"
+                  className="w-full py-3.5 bg-cyan-600 dark:bg-cyan-500 hover:bg-cyan-700 dark:hover:bg-cyan-400 disabled:opacity-60 text-white dark:text-black font-black rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20"
                 >
                   {pdfExportProgress ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
                   {pdfExportProgress ? 'Generating PDF...' : 'Export PDF'}
                 </button>
                 {pdfExportProgress && (
                   <div className="mt-2 px-2">
-                    <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-cyan-500 to-cyan-300 transition-all duration-300"
+                        className="h-full bg-gradient-to-r from-cyan-600 to-cyan-400 dark:from-cyan-500 dark:to-cyan-300 transition-all duration-300"
                         style={{ width: `${(pdfExportProgress.current / pdfExportProgress.total) * 100}%` }}
                       />
                     </div>
-                    <p className="text-xs text-gray-400 mt-1.5 text-center">
+                    <p className="text-xs text-slate-600 dark:text-gray-400 mt-1.5 text-center">
                       Rendering slide {pdfExportProgress.current} of {pdfExportProgress.total}...
                     </p>
                   </div>
                 )}
                 {pdfExportError && (
-                  <div className="mt-2 px-3 py-2 bg-red-950/60 border border-red-500/40 rounded-lg text-red-200 text-xs flex items-start gap-2">
-                    <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
+                  <div className="mt-2 px-3 py-2 bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-500/40 rounded-lg text-red-900 dark:text-red-200 text-xs flex items-start gap-2">
+                    <AlertTriangle size={14} className="flex-shrink-0 mt-0.5 text-red-700 dark:text-red-300" />
                     <span>{pdfExportError}</span>
                   </div>
                 )}
@@ -1168,7 +1168,7 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                     onClick={videoProgress ? handleCancelVideoExport : handleVideoExport}
                     className={`w-full mt-3 py-4 font-black rounded-xl flex items-center justify-center gap-2 transition-all ${
                       videoProgress
-                        ? 'bg-red-600/30 hover:bg-red-600/50 text-red-300 border border-red-500/50'
+                        ? 'bg-red-50 dark:bg-red-600/30 hover:bg-red-100 dark:hover:bg-red-600/50 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-500/50'
                         : 'bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white shadow-lg shadow-pink-600/20'
                     }`}
                   >
@@ -1185,37 +1185,37 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                 )}
                 {videoProgress && (
                   <div className="mt-2 px-2">
-                    <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-gradient-to-r from-pink-500 to-rose-500 transition-all duration-300"
                         style={{ width: `${(videoProgress.current / videoProgress.total) * 100}%` }}
                       />
                     </div>
-                    <p className="text-xs text-gray-400 mt-1.5 text-center">
+                    <p className="text-xs text-slate-600 dark:text-gray-400 mt-1.5 text-center">
                       Recording slide {videoProgress.current} of {videoProgress.total}...
                     </p>
                   </div>
                 )}
-                <p className="text-xs text-gray-400 text-center mt-3">
+                <p className="text-xs text-slate-600 dark:text-gray-400 text-center mt-3">
                   PDF: includes all AI-generated graphics. Video: WebM (Chrome/Firefox) or MP4 (Safari), 3s per slide.
                 </p>
               </div>
             </div>
 
             {/* Canvas Area */}
-            <div className="flex-1 bg-[#1a1a2e] relative flex items-center justify-center p-8 overflow-hidden">
+            <div className="flex-1 bg-slate-200/80 dark:bg-[#1a1a2e] relative flex items-center justify-center p-8 overflow-hidden">
                {/* Previous/Next Overlays */}
                <button 
                  onClick={() => setCurrentSlideIndex(Math.max(0, currentSlideIndex - 1))}
                  disabled={currentSlideIndex === 0}
-                 className="absolute left-4 top-1/2 -translate-y-1/2 p-4 rounded-full bg-black/50 hover:bg-white/20 text-white disabled:opacity-0 transition-all z-30"
+                 className="absolute left-4 top-1/2 -translate-y-1/2 p-4 rounded-full bg-white/90 dark:bg-black/50 hover:bg-white dark:hover:bg-white/20 text-slate-900 dark:text-white border border-slate-300 dark:border-transparent shadow-md disabled:opacity-0 transition-all z-30"
                >
                  <ChevronLeft size={24} />
                </button>
                <button 
                  onClick={() => setCurrentSlideIndex(Math.min(slides.length - 1, currentSlideIndex + 1))}
                  disabled={currentSlideIndex === slides.length - 1}
-                 className="absolute right-4 top-1/2 -translate-y-1/2 p-4 rounded-full bg-black/50 hover:bg-white/20 text-white disabled:opacity-0 transition-all z-30"
+                 className="absolute right-4 top-1/2 -translate-y-1/2 p-4 rounded-full bg-white/90 dark:bg-black/50 hover:bg-white dark:hover:bg-white/20 text-slate-900 dark:text-white border border-slate-300 dark:border-transparent shadow-md disabled:opacity-0 transition-all z-30"
                >
                  <ChevronRight size={24} />
                </button>
@@ -1225,8 +1225,8 @@ Output MUST be valid JSON matching the responseSchema. Array length must equal i
                  {slides[currentSlideIndex] ? (
                    <SlideRenderer slide={slides[currentSlideIndex]} theme={theme} index={currentSlideIndex} total={slides.length} />
                  ) : (
-                   <div className="flex flex-col items-center justify-center h-full text-gray-400">
-                     <Loader2 size={32} className="animate-spin text-cyan-400" />
+                   <div className="flex flex-col items-center justify-center h-full text-slate-600 dark:text-gray-400">
+                     <Loader2 size={32} className="animate-spin text-cyan-700 dark:text-cyan-400" />
                    </div>
                  )}
                </div>

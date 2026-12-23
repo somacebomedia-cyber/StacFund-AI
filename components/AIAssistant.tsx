@@ -660,15 +660,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
             animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20, rotateX: 10 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="mb-6 w-[90vw] sm:w-[420px] h-[500px] sm:h-[580px] glass-panel rounded-[32px] border border-white/20 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden pointer-events-auto origin-bottom-right"
+            className="mb-6 w-[90vw] sm:w-[420px] h-[500px] sm:h-[580px] bg-white dark:bg-[#0c0d1c]/95 backdrop-blur-2xl rounded-[32px] border border-slate-200 dark:border-white/20 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.22)] dark:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden pointer-events-auto origin-bottom-right"
             style={{ 
               perspective: '1000px',
-              boxShadow: '0 0 0 1px rgba(255,255,255,0.1), 0 20px 50px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.05)'
             }}
           >
             {/* Premium Header */}
-            <div className="p-5 border-b border-white/5 bg-white/5 backdrop-blur-3xl flex justify-between items-center relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-600/10 via-blue-600/10 to-transparent pointer-none" />
+            <div className="p-5 border-b border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/5 backdrop-blur-3xl flex justify-between items-center relative overflow-hidden">
+              <div className="hidden dark:block absolute inset-0 bg-gradient-to-r from-purple-600/10 via-blue-600/10 to-transparent pointer-events-none" />
               <div className="flex items-center gap-4 relative z-10">
                 <div className="relative">
                   <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center shadow-[0_8px_16px_rgba(139,92,246,0.3)]">
@@ -677,15 +676,15 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                   <motion.div 
                     animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
                     transition={{ duration: 2, repeat: Infinity }}
-                    className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-[#050510] rounded-full" 
+                    className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-[#050510] rounded-full" 
                   />
                 </div>
                 <div>
-                  <h3 className="font-black text-base tracking-tight flex items-center gap-2">
-                    StacFund AI <span className="text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest border border-purple-500/30 font-mono">Agent v2.4</span>
+                  <h3 className="font-black text-base tracking-tight text-slate-950 dark:text-white flex items-center gap-2">
+                    StacFund AI <span className="text-xs bg-purple-100 dark:bg-purple-500/20 text-purple-800 dark:text-purple-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest border border-purple-200 dark:border-purple-500/30 font-mono">Agent v2.4</span>
                   </h3>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-gray-400 font-bold uppercase tracking-[0.15em]">
+                    <span className="text-xs text-slate-600 dark:text-gray-400 font-bold uppercase tracking-[0.15em]">
                       {isActing ? 'Synchronizing Data...' : isListening ? 'Processing Voice...' : 'Ready for Commands'}
                     </span>
                   </div>
@@ -697,7 +696,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                   onClick={clearChat}
                   title="Reset conversation"
                   aria-label="Reset conversation"
-                  className="p-2.5 hover:bg-white/10 rounded-xl text-gray-400 hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                  className="p-2.5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                 >
                   <RotateCcw size={18} />
                 </button>
@@ -706,7 +705,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                   onClick={() => setIsOpen(false)}
                   title="Minimize assistant"
                   aria-label="Minimize StacFund AI assistant"
-                  className="p-2.5 hover:bg-white/10 rounded-xl text-gray-400 hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                  className="p-2.5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                 >
                   <Minimize2 size={20} />
                 </button>
@@ -719,7 +718,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
               aria-live="polite"
               aria-relevant="additions text"
               aria-label="StacFund AI conversation"
-              className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-gradient-to-b from-transparent to-black/20"
+              className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-[#f4f6fa] dark:bg-gradient-to-b dark:from-transparent dark:to-black/20"
             >
               {messages.map((msg, i) => (
                 <motion.div 
@@ -731,10 +730,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                   <div className={`max-w-[88%] p-4 rounded-3xl text-[13px] leading-relaxed relative ${
                     msg.role === 'user' 
                       ? 'bg-gradient-to-br from-purple-600 to-indigo-700 text-white rounded-tr-none shadow-[0_10px_30px_-5px_rgba(139,92,246,0.3)]' 
-                      : 'bg-white/[0.03] border border-white/10 text-gray-200 rounded-tl-none backdrop-blur-md'
+                      : 'bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-gray-200 rounded-tl-none shadow-sm dark:shadow-none backdrop-blur-md'
                   }`}>
                     {msg.attachment && (
-                      <div className="mb-2.5 p-2 rounded-2xl bg-black/40 border border-white/10 overflow-hidden">
+                      <div className={`mb-2.5 p-2 rounded-2xl border overflow-hidden ${msg.role === 'user' ? 'bg-black/25 border-white/20' : 'bg-slate-100 dark:bg-black/40 border-slate-200 dark:border-white/10'}`}>
                         {msg.attachment.isImage && msg.attachment.previewUrl ? (
                           <img 
                             src={msg.attachment.previewUrl} 
@@ -749,7 +748,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                             <FileText size={14} className="text-rose-400 shrink-0" />
                           )}
                           <span className="font-bold truncate text-xs max-w-[160px]">{msg.attachment.name}</span>
-                          <span className="text-xs text-gray-400 font-mono ml-auto">
+                          <span className={`text-xs font-mono ml-auto ${msg.role === 'user' ? 'text-white/80' : 'text-slate-600 dark:text-gray-400'}`}>
                             {(msg.attachment.size / 1024).toFixed(0)} KB
                           </span>
                         </div>
@@ -757,7 +756,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                     )}
                     {msg.text}
                     {msg.role === 'model' && (
-                      <div className="absolute -left-2 top-0 w-2 h-2 text-white/10">
+                      <div className="absolute -left-2 top-0 w-2 h-2 text-slate-200 dark:text-white/10">
                         <svg width="8" height="8" viewBox="0 0 8 8"><path d="M8 0 C8 0 0 0 0 8 L0 0 Z" fill="currentColor"/></svg>
                       </div>
                     )}
@@ -766,14 +765,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
               ))}
               {(isTyping || isActing) && (
                 <div className="flex justify-start" role="status" aria-live="polite">
-                  <div className="bg-white/[0.03] border border-white/10 p-4 rounded-3xl rounded-tl-none flex items-center gap-3 backdrop-blur-md">
+                  <div className="bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4 rounded-3xl rounded-tl-none flex items-center gap-3 shadow-sm dark:shadow-none backdrop-blur-md">
                     <div className="flex gap-1" aria-hidden="true">
-                      <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity }} className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                      <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity, delay: 0.2 }} className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                      <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity, delay: 0.4 }} className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                      <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity }} className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-500" />
+                      <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity, delay: 0.2 }} className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-500" />
+                      <motion.div animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity, delay: 0.4 }} className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-500" />
                     </div>
                     {isActing ? (
-                      <span className="text-xs font-black uppercase text-cyan-400 tracking-[0.2em] animate-pulse">Neural Task In-Progress</span>
+                      <span className="text-xs font-black uppercase text-cyan-800 dark:text-cyan-400 tracking-[0.2em] animate-pulse">Neural Task In-Progress</span>
                     ) : (
                       <span className="sr-only">StacFund AI is typing a reply</span>
                     )}
@@ -784,28 +783,28 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
             </div>
 
             {/* Input Area */}
-            <div className="p-5 border-t border-white/5 bg-black/40 backdrop-blur-3xl">
+            <div className="p-5 border-t border-slate-200 dark:border-white/5 bg-white dark:bg-black/40 backdrop-blur-3xl">
               {/* Attachment Preview Card */}
               {attachment && (
-                <div className="mb-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2">
+                <div className="mb-3 p-2.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {attachment.isImage && attachment.previewUrl ? (
-                      <img src={attachment.previewUrl} alt={attachment.name} className="w-9 h-9 rounded-lg object-cover border border-white/10 shrink-0" />
+                      <img src={attachment.previewUrl} alt={attachment.name} className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-white/10 shrink-0" />
                     ) : (
-                      <div className="w-9 h-9 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
                         <FileText size={18} />
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate max-w-[200px]">{attachment.name}</p>
-                      <p className="text-xs text-gray-400 font-mono">{(attachment.size / 1024).toFixed(0)} KB • Ready for AI review</p>
+                      <p className="text-xs font-bold text-slate-950 dark:text-white truncate max-w-[200px]">{attachment.name}</p>
+                      <p className="text-xs text-slate-600 dark:text-gray-400 font-mono">{(attachment.size / 1024).toFixed(0)} KB • Ready for AI review</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setAttachment(null)}
                     aria-label="Remove attachment"
-                    className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                    className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     title="Remove attachment"
                   >
                     <X size={15} />
@@ -828,10 +827,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Attach image or PDF document"
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-sm dark:shadow-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                     attachment 
                       ? 'bg-purple-600 text-white shadow-purple-600/30' 
-                      : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                      : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10'
                   }`}
                   title="Attach image or PDF document"
                 >
@@ -845,10 +844,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                   aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
                   aria-pressed={isListening}
                   title={isListening ? 'Stop voice input' : 'Voice input'}
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all shadow-sm dark:shadow-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                     isListening 
-                      ? 'bg-red-500 text-white animate-pulse' 
-                      : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                      ? 'bg-red-600 dark:bg-red-500 text-white animate-pulse' 
+                      : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10'
                   }`}
                 >
                   {isListening ? <MicOff size={18} /> : <Mic size={18} />}
@@ -860,7 +859,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
                     placeholder={attachment ? `Ask AI about ${attachment.name}...` : isActing ? "Performing task..." : isListening ? "Listening..." : "How can I assist your business today?"}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all placeholder:text-gray-400"
+                    className="w-full bg-slate-50 dark:bg-white/[0.03] border border-slate-300 dark:border-white/10 rounded-2xl py-3 pl-4 pr-12 text-sm text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all placeholder:text-slate-500 dark:placeholder:text-gray-400"
                   />
                   <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center">
                     <motion.button 
@@ -899,15 +898,15 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ user, onNavigate, onProfileUp
         whileHover={{ scale: 1.08, rotate: 3, y: -4 }}
         whileTap={{ scale: 0.94 }}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-16 h-16 rounded-[24px] flex items-center justify-center transition-all duration-500 pointer-events-auto relative overflow-visible focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050510] ${
+        className={`w-16 h-16 rounded-[24px] flex items-center justify-center transition-all duration-500 pointer-events-auto relative overflow-visible focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4f6fa] dark:focus-visible:ring-offset-[#050510] ${
           isOpen 
-            ? 'bg-white text-black border border-white/40' 
-            : 'bg-gradient-to-b from-purple-400 via-indigo-500 to-indigo-800 text-white'
+            ? 'bg-slate-950 text-white dark:bg-white dark:text-black border border-slate-700 dark:border-white/40' 
+            : 'bg-gradient-to-b from-purple-500 via-indigo-600 to-indigo-800 text-white'
         }`}
         style={{
           boxShadow: isOpen 
-            ? '0 10px 30px rgba(0,0,0,0.5), inset 0 2px 5px rgba(255,255,255,1), 0 0 0 1px rgba(0,0,0,0.05)' 
-            : '0 20px 40px -5px rgba(139,92,246,0.6), inset 0 2px 4px rgba(255,255,255,0.7), inset 0 -4px 8px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.15)'
+            ? '0 10px 30px rgba(0,0,0,0.35)' 
+            : '0 20px 40px -5px rgba(139,92,246,0.5), inset 0 2px 4px rgba(255,255,255,0.6), inset 0 -4px 8px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.15)'
         }}
       >
         {/* Under-Glow */}

@@ -248,7 +248,7 @@ const renderText = (text: string | undefined) => {
       role="dialog"
       aria-modal="true"
       aria-label="Business plan document"
-      className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-black/95 overflow-y-auto w-full custom-scrollbar"
+      className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-slate-200/95 dark:bg-black/95 overflow-y-auto w-full custom-scrollbar"
     >
       <style>{`
         @media print {
@@ -275,14 +275,14 @@ const renderText = (text: string | undefined) => {
           <button 
             onClick={handlePrint}
             disabled={isExporting}
-            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black flex flex-col items-center rounded-xl transition-all shadow-[0_0_20px_rgba(79,70,229,0.4)]"
+            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black flex flex-col items-center rounded-xl transition-all shadow-lg dark:shadow-[0_0_20px_rgba(79,70,229,0.4)]"
           >
             <span className="flex items-center gap-2">
               {isExporting ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
               {isExporting ? 'Generating PDF...' : 'Export High Quality PDF'}
             </span>
             {isExporting && exportProgress && (
-              <span className="text-[10px] text-indigo-200 uppercase tracking-widest font-bold mt-0.5">
+              <span className="text-[10px] text-indigo-100 dark:text-indigo-200 uppercase tracking-widest font-bold mt-0.5">
                 Page {exportProgress.current} of {exportProgress.total}
               </span>
             )}
@@ -291,13 +291,13 @@ const renderText = (text: string | undefined) => {
             type="button"
             onClick={onClose}
             aria-label="Close business plan document"
-            className="p-3 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all backdrop-blur-md"
+            className="p-3 rounded-xl bg-white/95 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 text-slate-900 dark:text-white border border-slate-300 dark:border-transparent shadow-sm dark:shadow-none transition-all backdrop-blur-md"
           >
             <X size={24} />
           </button>
         </div>
         {exportError && (
-          <div className="max-w-sm px-4 py-3 bg-red-950/90 border border-red-500/40 rounded-xl text-red-200 text-sm flex items-start gap-2 backdrop-blur-md">
+          <div className="max-w-sm px-4 py-3 bg-red-50 dark:bg-red-950/90 border border-red-300 dark:border-red-500/40 rounded-xl text-red-800 dark:text-red-200 text-sm flex items-start gap-2 backdrop-blur-md shadow-md">
             <AlertTriangle size={16} className="flex-shrink-0 mt-0.5" />
             <span>{exportError}</span>
           </div>

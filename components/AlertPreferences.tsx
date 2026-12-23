@@ -157,7 +157,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
 
   if (!user) {
     return (
-      <div className="glass-panel p-6 rounded-2xl text-sm text-gray-400">
+      <div className="glass-panel p-6 rounded-2xl text-sm text-slate-600 dark:text-gray-400">
         Sign in to manage your alert preferences.
       </div>
     );
@@ -165,20 +165,20 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
 
   if (!hasAlertsAccess) {
     return (
-      <div className="glass-panel p-6 rounded-2xl border border-purple-500/25 bg-gradient-to-br from-purple-950/25 to-white/[0.02] space-y-4">
+      <div className="glass-panel p-6 rounded-2xl border border-purple-200 dark:border-purple-500/25 bg-purple-50/70 dark:bg-gradient-to-br dark:from-purple-950/25 dark:to-white/[0.02] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-500/15 border border-purple-200 dark:border-purple-400/30 flex items-center justify-center text-purple-700 dark:text-purple-300 shrink-0">
               <Bell size={18} />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-white">Multi-Channel Funding Alerts</h3>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/30 text-xs font-bold uppercase tracking-wider text-purple-200">
+                <h3 className="text-base font-bold text-slate-950 dark:text-white">Multi-Channel Funding Alerts</h3>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-500/15 border border-purple-200 dark:border-purple-400/30 text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-200">
                   <Lock size={10} /> Orbital &amp; Constellation
                 </span>
               </div>
-              <p className="text-xs text-gray-400 mt-1 max-w-xl leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-gray-400 mt-1 max-w-xl leading-relaxed">
                 Get instant Email, Browser Push, and WhatsApp alerts the moment a South African grant, loan, or tender matches your business profile.
               </p>
             </div>
@@ -188,7 +188,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             <button
               type="button"
               onClick={onUpgrade}
-              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-200 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+              className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
             >
               <Sparkles size={14} /> Upgrade to Orbital
             </button>
@@ -200,7 +200,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
 
   if (loading) {
     return (
-      <div className="glass-panel p-6 rounded-2xl flex items-center gap-2 text-sm text-gray-400">
+      <div className="glass-panel p-6 rounded-2xl flex items-center gap-2 text-sm text-slate-600 dark:text-gray-400">
         <Loader2 size={16} className="animate-spin" /> Loading alert preferences…
       </div>
     );
@@ -209,20 +209,20 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
   return (
     <div className="glass-panel p-6 rounded-2xl space-y-5">
       <div className="flex items-center gap-2 mb-1">
-        <Bell size={18} className="text-cyan-400" />
-        <h3 className="text-base font-bold">Funding Alerts</h3>
+        <Bell size={18} className="text-cyan-700 dark:text-cyan-400" />
+        <h3 className="text-base font-bold text-slate-950 dark:text-white">Funding Alerts</h3>
         {saved && (
-          <span className="ml-auto text-xs text-emerald-400 inline-flex items-center gap-1">
+          <span className="ml-auto text-xs text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
             <CheckCircle2 size={12} /> Saved
           </span>
         )}
       </div>
-      <p className="text-xs text-gray-400 -mt-3 mb-3">
+      <p className="text-xs text-slate-600 dark:text-gray-400 -mt-3 mb-3">
         Choose how StacFund should reach you when a new funding opportunity matches your profile.
       </p>
 
       {/* Email */}
-      <div className="rounded-xl border border-white/10 p-4 space-y-2.5">
+      <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-transparent p-4 space-y-2.5">
         <div className="flex items-start gap-3">
           <input
             id="alert-email-optin"
@@ -230,13 +230,13 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             checked={prefs.emailOptIn}
             onChange={(e) => void save({ ...prefs, emailOptIn: e.target.checked })}
             disabled={saving}
-            className="mt-1 h-4 w-4 accent-cyan-500 cursor-pointer"
+            className="mt-1 h-4 w-4 accent-cyan-600 dark:accent-cyan-500 cursor-pointer"
           />
           <div className="flex-1 min-w-0">
-            <label htmlFor="alert-email-optin" className="flex items-center gap-2 font-bold text-sm cursor-pointer">
-              <Mail size={14} className="text-cyan-400" /> Email alerts
+            <label htmlFor="alert-email-optin" className="flex items-center gap-2 font-bold text-sm text-slate-950 dark:text-white cursor-pointer">
+              <Mail size={14} className="text-cyan-700 dark:text-cyan-400" /> Email alerts
             </label>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-gray-400 mt-0.5">
               Sent directly to your preferred inbox. We never share your email address.
             </p>
           </div>
@@ -254,13 +254,13 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             placeholder={user.email || 'you@example.com'}
             disabled={saving || !prefs.emailOptIn}
             aria-describedby={error ? 'alert-prefs-error' : undefined}
-            className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+            className="w-full rounded-lg bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 px-3 py-2 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
           />
         </div>
       </div>
 
       {/* WhatsApp */}
-      <div className="rounded-xl border border-white/10 p-4 space-y-2.5">
+      <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-transparent p-4 space-y-2.5">
         <div className="flex items-start gap-3">
           <input
             id="alert-whatsapp-optin"
@@ -268,13 +268,13 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             checked={prefs.whatsappOptIn}
             onChange={(e) => void save({ ...prefs, whatsappOptIn: e.target.checked })}
             disabled={saving}
-            className="mt-1 h-4 w-4 accent-emerald-500 cursor-pointer"
+            className="mt-1 h-4 w-4 accent-emerald-600 dark:accent-emerald-500 cursor-pointer"
           />
           <div className="flex-1 min-w-0">
-            <label htmlFor="alert-whatsapp-optin" className="flex items-center gap-2 font-bold text-sm cursor-pointer">
-              <MessageCircle size={14} className="text-emerald-400" /> WhatsApp alerts
+            <label htmlFor="alert-whatsapp-optin" className="flex items-center gap-2 font-bold text-sm text-slate-950 dark:text-white cursor-pointer">
+              <MessageCircle size={14} className="text-emerald-700 dark:text-emerald-400" /> WhatsApp alerts
             </label>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-gray-400 mt-0.5">
               Receive matched funding deadlines and calls on WhatsApp (South African international format).
             </p>
           </div>
@@ -292,13 +292,13 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             placeholder="+27 82 123 4567"
             disabled={saving || !prefs.whatsappOptIn}
             aria-describedby={error ? 'alert-prefs-error' : undefined}
-            className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            className="w-full rounded-lg bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 px-3 py-2 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
           />
         </div>
       </div>
 
       {/* Push */}
-      <div className="rounded-xl border border-white/10 p-4">
+      <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-transparent p-4">
         <div className="flex items-start gap-3">
           <input
             id="alert-push-optin"
@@ -306,26 +306,26 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             checked={prefs.pushOptIn}
             onChange={(e) => void save({ ...prefs, pushOptIn: e.target.checked })}
             disabled={saving}
-            className="mt-1 h-4 w-4 accent-purple-500 cursor-pointer"
+            className="mt-1 h-4 w-4 accent-purple-600 dark:accent-purple-500 cursor-pointer"
           />
           <div className="flex-1">
-            <label htmlFor="alert-push-optin" className="flex items-center gap-2 font-bold text-sm cursor-pointer">
-              <Smartphone size={14} className="text-purple-400" /> Browser push notifications
+            <label htmlFor="alert-push-optin" className="flex items-center gap-2 font-bold text-sm text-slate-950 dark:text-white cursor-pointer">
+              <Smartphone size={14} className="text-purple-700 dark:text-purple-400" /> Browser push notifications
             </label>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-gray-400 mt-0.5">
               Instant desktop and mobile browser notifications when new matching grants go live.
             </p>
             {pushPermission !== 'granted' && prefs.pushOptIn && (
               <button
                 type="button"
                 onClick={() => void requestPushPermission()}
-                className="mt-2 text-xs font-bold rounded-lg bg-purple-500 hover:bg-purple-400 text-white px-3 py-1.5"
+                className="mt-2 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5"
               >
                 Allow browser notifications
               </button>
             )}
             {pushPermission === 'granted' && prefs.pushOptIn && (
-              <p className="text-xs text-emerald-400 mt-2 inline-flex items-center gap-1">
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-2 inline-flex items-center gap-1">
                 <CheckCircle2 size={12} /> Browser notifications enabled
               </p>
             )}
@@ -334,9 +334,9 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
       </div>
 
       {/* Digest mode */}
-      <div className="rounded-xl border border-white/10 p-4">
-        <div className="flex items-center gap-2 font-bold text-sm mb-2">
-          <Bell size={14} className="text-amber-400" /> Frequency
+      <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-transparent p-4">
+        <div className="flex items-center gap-2 font-bold text-sm text-slate-950 dark:text-white mb-2">
+          <Bell size={14} className="text-amber-700 dark:text-amber-400" /> Frequency
         </div>
         <div className="flex gap-2" role="group" aria-label="Alert delivery frequency">
           <button
@@ -346,8 +346,8 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             disabled={saving}
             className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
               prefs.digest === 'immediate'
-                ? 'bg-amber-500 text-black'
-                : 'bg-white/5 text-gray-400 border border-white/10 hover:text-white'
+                ? 'bg-amber-600 dark:bg-amber-500 text-white dark:text-black'
+                : 'bg-white dark:bg-white/5 text-slate-700 dark:text-gray-400 border border-slate-300 dark:border-white/10 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
             Immediate match alerts
@@ -359,8 +359,8 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
             disabled={saving}
             className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
               prefs.digest === 'daily'
-                ? 'bg-amber-500 text-black'
-                : 'bg-white/5 text-gray-400 border border-white/10 hover:text-white'
+                ? 'bg-amber-600 dark:bg-amber-500 text-white dark:text-black'
+                : 'bg-white dark:bg-white/5 text-slate-700 dark:text-gray-400 border border-slate-300 dark:border-white/10 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
             Daily digest
@@ -373,7 +373,7 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
           id="alert-prefs-error"
           role="alert"
           aria-live="assertive"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300 flex items-center gap-2"
+          className="rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2"
         >
           <AlertTriangle size={14} /> {error}
         </div>

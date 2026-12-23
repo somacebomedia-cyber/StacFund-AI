@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useOpportunities } from '../services/opportunitiesStore';
 import { FundingType, FundingOpportunityDb } from '../types';
+import { useTheme } from '../src/context/ThemeContext';
 import { 
   SOUTH_AFRICA_VIEWBOX, 
   SOUTH_AFRICA_OUTLINE_PATH, 
@@ -60,6 +61,8 @@ const SECTOR_OPTIONS = [
 ];
 
 export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportunity }) => {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(null);
   const [hoveredProvinceId, setHoveredProvinceId] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<string>('ALL');
@@ -289,60 +292,60 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
   }, [filteredDots]);
 
   return (
-    <div className="glass-panel p-4 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-white/10 shadow-2xl bg-[#090d16]/95 w-full min-w-0">
+    <div className="glass-panel p-4 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl bg-white dark:bg-[#090d16]/95 w-full min-w-0">
       {/* Ambient background glow accents */}
-      <div className="absolute -top-24 -left-24 w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.03)_0%,transparent_70%)] pointer-events-none" />
+      <div className="hidden dark:block absolute -top-24 -left-24 w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
+      <div className="hidden dark:block absolute -bottom-24 -right-24 w-96 h-96 bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="hidden dark:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.03)_0%,transparent_70%)] pointer-events-none" />
 
       {/* Top Header & Mission Control HUD */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 z-10 border-b border-white/5 pb-5 w-full min-w-0">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 z-10 border-b border-slate-200 dark:border-white/5 pb-5 w-full min-w-0">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wider uppercase bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wider uppercase bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
               Live South Africa Capital Grid
             </span>
-            <span className="text-xs text-gray-400">·</span>
-            <span className="text-xs font-mono text-gray-400">RSA RADAR HUD</span>
+            <span className="text-xs text-slate-400 dark:text-gray-400">·</span>
+            <span className="text-xs font-mono text-slate-600 dark:text-gray-400">RSA RADAR HUD</span>
           </div>
-          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2 truncate">
+          <h3 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white tracking-tight flex items-center gap-2 truncate">
             Funding Landscape
           </h3>
-          <p className="text-xs sm:text-sm text-gray-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-gray-400 mt-0.5">
             Active grants, loans, and venture capital mapped within South Africa's physical landmass.
           </p>
         </div>
 
         {/* Live Metrics Cockpit */}
         <div className="flex items-center gap-2 sm:gap-3 self-start lg:self-auto flex-wrap min-w-0">
-          <div className="bg-white/5 border border-white/10 rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-sm shrink-0">
+          <div className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-violet-100 dark:bg-purple-500/20 text-violet-700 dark:text-purple-400 flex items-center justify-center font-bold text-sm shrink-0">
               <Radio size={16} />
             </div>
             <div>
-              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-gray-400">Active Capital</p>
-              <p className="text-xs sm:text-sm font-black text-white font-mono tabular-nums">{filteredDots.length} Funds</p>
+              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-gray-400">Active Capital</p>
+              <p className="text-xs sm:text-sm font-black text-slate-950 dark:text-white font-mono tabular-nums">{filteredDots.length} Funds</p>
             </div>
           </div>
 
-          <div className="bg-white/5 border border-white/10 rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-sm shrink-0">
+          <div className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shrink-0">
               <DollarSign size={16} />
             </div>
             <div>
-              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-gray-400">Available Pool</p>
-              <p className="text-xs sm:text-sm font-black text-emerald-400 font-mono tabular-nums">{totalCapitalPool}</p>
+              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-gray-400">Available Pool</p>
+              <p className="text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{totalCapitalPool}</p>
             </div>
           </div>
 
-          <div className="bg-white/5 border border-white/10 rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 hidden xl:flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-sm shrink-0">
+          <div className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 hidden xl:flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-cyan-100 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-400 flex items-center justify-center font-bold text-sm shrink-0">
               <Compass size={16} />
             </div>
             <div>
-              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-gray-400">Coverage</p>
-              <p className="text-xs sm:text-sm font-black text-cyan-300 font-mono">9/9 Provinces</p>
+              <p className="text-xs sm:text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-gray-400">Coverage</p>
+              <p className="text-xs sm:text-sm font-black text-cyan-800 dark:text-cyan-300 font-mono">9/9 Provinces</p>
             </div>
           </div>
         </div>
@@ -352,18 +355,18 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4 z-10 w-full min-w-0">
         {/* Search */}
         <div className="md:col-span-4 min-w-0 relative">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-gray-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search funder, grant, or city..."
-            className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 transition-colors"
+            className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none focus:border-violet-600 dark:focus:border-purple-500/50 transition-colors"
           />
           {searchQuery && (
             <button 
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white"
             >
               <X size={13} />
             </button>
@@ -371,13 +374,13 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
         </div>
 
         {/* Funding Type Filter Tabs */}
-        <div className="md:col-span-5 min-w-0 flex items-center gap-1 p-1 bg-white/5 border border-white/10 rounded-xl overflow-x-auto scrollbar-none">
+        <div className="md:col-span-5 min-w-0 flex items-center gap-1 p-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl overflow-x-auto scrollbar-none">
           <button
             onClick={() => setSelectedType('ALL')}
             className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
               selectedType === 'ALL'
-                ? 'bg-white/15 text-white shadow-sm'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-white dark:bg-white/15 text-slate-950 dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
             All Types
@@ -386,33 +389,33 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
             onClick={() => setSelectedType('GRANT')}
             className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               selectedType === 'GRANT'
-                ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-emerald-100 dark:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30'
+                : 'text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981]" />
+            <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 dark:shadow-[0_0_6px_#10b981]" />
             Grants
           </button>
           <button
             onClick={() => setSelectedType('LOAN')}
             className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               selectedType === 'LOAN'
-                ? 'bg-amber-500/25 text-amber-300 border border-amber-500/30'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-amber-100 dark:bg-amber-500/25 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30'
+                : 'text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]" />
+            <span className="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400 dark:shadow-[0_0_6px_#f59e0b]" />
             Loans
           </button>
           <button
             onClick={() => setSelectedType('EQUITY')}
             className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               selectedType === 'EQUITY'
-                ? 'bg-purple-500/25 text-purple-300 border border-purple-500/30'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-violet-100 dark:bg-purple-500/25 text-violet-800 dark:text-purple-300 border border-violet-300 dark:border-purple-500/30'
+                : 'text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_6px_#c084fc]" />
+            <span className="w-2 h-2 rounded-full bg-purple-500 dark:bg-purple-400 dark:shadow-[0_0_6px_#c084fc]" />
             Equity
           </button>
         </div>
@@ -422,10 +425,10 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
           <select
             value={selectedSector}
             onChange={(e) => setSelectedSector(e.target.value)}
-            className="w-full bg-[#111622] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500/50 transition-colors"
+            className="w-full bg-white dark:bg-[#111622] border border-slate-300 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-950 dark:text-white focus:outline-none focus:border-violet-600 dark:focus:border-purple-500/50 transition-colors"
           >
             {SECTOR_OPTIONS.map(s => (
-              <option key={s} value={s} className="bg-[#0b0f19] text-white">
+              <option key={s} value={s} className="bg-white dark:bg-[#0b0f19] text-slate-950 dark:text-white">
                 {s}
               </option>
             ))}
@@ -434,13 +437,13 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
       </div>
 
       {/* Province Selector Bar */}
-      <div className="flex items-center gap-1.5 mb-4 z-10 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-white/10 w-full min-w-0 max-w-full">
+      <div className="flex items-center gap-1.5 mb-4 z-10 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-white/10 w-full min-w-0 max-w-full">
         <button
           onClick={() => setSelectedProvinceId(null)}
           className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap uppercase tracking-wider shrink-0 ${
             selectedProvinceId === null
-              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-              : 'bg-white/5 text-gray-400 hover:text-white border border-transparent'
+              ? 'bg-cyan-100 dark:bg-cyan-500/20 text-cyan-900 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-500/30'
+              : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white border border-transparent'
           }`}
         >
           All 9 Provinces
@@ -456,12 +459,12 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               onMouseLeave={() => setHoveredProvinceId(null)}
               className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
                 isSelected
-                  ? 'bg-purple-600 text-white shadow-[0_0_12px_rgba(168,85,247,0.5)]'
-                  : 'bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 border border-white/5'
+                  ? 'bg-purple-600 text-white shadow-[0_0_12px_rgba(168,85,247,0.35)]'
+                  : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/5'
               }`}
             >
               <span>{prov.name}</span>
-              <span className="text-xs font-mono px-1 py-0.2 rounded bg-black/40 text-gray-400">
+              <span className={`text-xs font-mono px-1 py-0.2 rounded ${isSelected ? 'bg-black/25 text-white' : 'bg-white dark:bg-black/40 text-slate-700 dark:text-gray-400'}`}>
                 {stat?.count || 0}
               </span>
             </button>
@@ -470,27 +473,27 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
       </div>
 
       {/* Main Map Container */}
-      <div className="relative w-full flex-1 min-h-[380px] sm:min-h-[460px] lg:min-h-[500px] flex items-center justify-center rounded-2xl bg-[#070b12] border border-white/5 overflow-hidden p-2 sm:p-4 min-w-0 max-w-full">
+      <div className="relative w-full flex-1 min-h-[380px] sm:min-h-[460px] lg:min-h-[500px] flex items-center justify-center rounded-2xl bg-[#eaf0f8] dark:bg-[#070b12] border border-slate-200 dark:border-white/5 overflow-hidden p-2 sm:p-4 min-w-0 max-w-full">
         {/* Radar & Tactical Grid Background */}
-        <div className="absolute inset-0 pointer-events-none opacity-40">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.06)_0%,transparent_65%)]" />
-          <div className="w-full h-full bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px]" />
+        <div className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-40">
+          <div className="hidden dark:block absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.06)_0%,transparent_65%)]" />
+          <div className="w-full h-full bg-[linear-gradient(to_right,rgba(15,23,42,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.05)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px]" />
           
           {/* Radar Circles */}
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full border border-cyan-500/10 pointer-events-none" />
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] rounded-full border border-cyan-500/5 pointer-events-none" />
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full border border-slate-400/25 dark:border-cyan-500/10 pointer-events-none" />
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] rounded-full border border-slate-400/20 dark:border-cyan-500/5 pointer-events-none" />
           
           {/* Crosshairs & Geographic Coordinates */}
-          <div className="absolute top-4 left-4 text-xs font-mono text-gray-500/70 tracking-widest">
+          <div className="absolute top-4 left-4 text-xs font-mono text-slate-600 dark:text-gray-500/70 tracking-widest">
             LAT -22°S → -35°S · LON 16°E → 33°E
           </div>
-          <div className="absolute bottom-4 left-4 text-xs font-mono text-gray-500/70 tracking-widest flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400/80" />
+          <div className="absolute bottom-4 left-4 text-xs font-mono text-slate-600 dark:text-gray-500/70 tracking-widest flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-600 dark:bg-cyan-400/80" />
             SOUTH ATLANTIC BASIN
           </div>
-          <div className="absolute bottom-4 right-4 text-xs font-mono text-gray-500/70 tracking-widest flex items-center gap-1.5">
+          <div className="absolute bottom-4 right-4 text-xs font-mono text-slate-600 dark:text-gray-500/70 tracking-widest flex items-center gap-1.5">
             AGULHAS CURRENT · INDIAN OCEAN
-            <span className="w-1.5 h-1.5 rounded-full bg-purple-400/80" />
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400/80" />
           </div>
         </div>
 
@@ -498,7 +501,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
         <svg
           viewBox={SOUTH_AFRICA_VIEWBOX}
           className="w-full h-auto max-h-[540px] select-none"
-          style={{ filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.7))' }}
+          style={{ filter: isDark ? 'drop-shadow(0 20px 30px rgba(0,0,0,0.7))' : 'drop-shadow(0 12px 20px rgba(15,23,42,0.12))' }}
         >
           <defs>
             {/* Glow Filter for Coastline Silhouette */}
@@ -523,23 +526,23 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
 
             {/* Subtle Topographic Hatch Pattern for Landmass */}
             <pattern id="landmass-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(255, 255, 255, 0.03)" strokeWidth="0.8" />
-              <circle cx="12" cy="12" r="0.7" fill="rgba(56, 189, 248, 0.15)" />
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke={isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(15, 23, 42, 0.05)'} strokeWidth="0.8" />
+              <circle cx="12" cy="12" r="0.7" fill={isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(109, 40, 217, 0.18)'} />
             </pattern>
 
             {/* Landmass Linear Gradient */}
             <linearGradient id="sa-land-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#101826" />
-              <stop offset="50%" stopColor="#0c121d" />
-              <stop offset="100%" stopColor="#080e18" />
+              <stop offset="0%" stopColor={isDark ? '#101826' : '#ffffff'} />
+              <stop offset="50%" stopColor={isDark ? '#0c121d' : '#f8fafc'} />
+              <stop offset="100%" stopColor={isDark ? '#080e18' : '#f1f5f9'} />
             </linearGradient>
 
             {/* Neon Perimeter Glow Gradient */}
             <linearGradient id="sa-border-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.8" />
-              <stop offset="40%" stopColor="#a855f7" stopOpacity="0.7" />
-              <stop offset="80%" stopColor="#10b981" stopOpacity="0.8" />
-              <stop offset="100%" stopColor="#ec4899" stopOpacity="0.8" />
+              <stop offset="0%" stopColor={isDark ? '#38bdf8' : '#0284c7'} stopOpacity="0.9" />
+              <stop offset="40%" stopColor={isDark ? '#a855f7' : '#7c3aed'} stopOpacity="0.85" />
+              <stop offset="80%" stopColor={isDark ? '#10b981' : '#059669'} stopOpacity="0.9" />
+              <stop offset="100%" stopColor={isDark ? '#ec4899' : '#db2777'} stopOpacity="0.85" />
             </linearGradient>
           </defs>
 
@@ -550,7 +553,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               d={SOUTH_AFRICA_FULL_SILHOUETTE}
               fillRule="evenodd"
               fill="none"
-              stroke="rgba(56, 189, 248, 0.25)"
+              stroke={isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(124, 58, 237, 0.18)'}
               strokeWidth="5"
               filter="url(#sa-border-glow)"
               className="opacity-70"
@@ -562,7 +565,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               fillRule="evenodd"
               fill="url(#sa-land-gradient)"
               stroke="url(#sa-border-gradient)"
-              strokeWidth="1.8"
+              strokeWidth="2"
               className="transition-colors duration-500"
             />
 
@@ -579,8 +582,8 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
           <g id="lesotho-enclave" className="pointer-events-none">
             <path
               d={LESOTHO_CUTOUT_PATH}
-              fill="#06090f"
-              stroke="rgba(255, 255, 255, 0.15)"
+              fill={isDark ? '#06090f' : '#e2e8f0'}
+              stroke={isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(71, 85, 105, 0.45)'}
               strokeWidth="1"
               strokeDasharray="3,3"
             />
@@ -588,7 +591,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               x="530"
               y="385"
               textAnchor="middle"
-              className="fill-gray-500/70 text-xs font-mono tracking-widest font-semibold"
+              className="fill-slate-600 dark:fill-gray-500/70 text-xs font-mono tracking-widest font-semibold"
             >
               LESOTHO
             </text>
@@ -615,17 +618,17 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                       d={prov.path}
                       fill={
                         isSelected 
-                          ? `${prov.color}35` 
+                          ? `${prov.color}30` 
                           : isHovered 
-                          ? `${prov.color}20` 
+                          ? `${prov.color}18` 
                           : 'transparent'
                       }
                       stroke={
                         isSelected 
                           ? prov.color 
                           : isHovered 
-                          ? 'rgba(255, 255, 255, 0.35)' 
-                          : 'rgba(255, 255, 255, 0.08)'
+                          ? (isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.45)')
+                          : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.18)')
                       }
                       strokeWidth={isSelected ? 1.8 : isHovered ? 1.2 : 0.8}
                       strokeDasharray={isSelected ? 'none' : '3,4'}
@@ -639,10 +642,10 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                       textAnchor="middle"
                       className={`text-xs font-mono font-bold tracking-wider pointer-events-none transition-all duration-300 ${
                         isSelected 
-                          ? 'fill-white text-xs' 
+                          ? 'fill-slate-950 dark:fill-white text-xs' 
                           : isHovered 
-                          ? 'fill-cyan-300' 
-                          : 'fill-gray-400/70'
+                          ? 'fill-violet-700 dark:fill-cyan-300' 
+                          : 'fill-slate-700 dark:fill-gray-400/70'
                       }`}
                     >
                       {prov.code}
@@ -652,7 +655,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                       y={prov.labelY + 10}
                       textAnchor="middle"
                       className={`text-[7px] font-mono pointer-events-none transition-all duration-300 ${
-                        isSelected || isHovered ? 'fill-gray-300' : 'fill-gray-500/60'
+                        isSelected || isHovered ? 'fill-slate-900 dark:fill-gray-300' : 'fill-slate-600 dark:fill-gray-500/60'
                       }`}
                     >
                       {stat?.count || 0} funds
@@ -667,19 +670,19 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
           {showCities && (
             <g id="cities-layer" className="pointer-events-none">
               {SOUTH_AFRICA_CITIES.slice(0, 16).map((city) => (
-                <g key={city.name} transform={`translate(${city.x}, ${city.y})`} className="opacity-60">
+                <g key={city.name} transform={`translate(${city.x}, ${city.y})`} className="opacity-80 dark:opacity-60">
                   <rect
                     x="-2"
                     y="-2"
                     width="4"
                     height="4"
                     transform="rotate(45)"
-                    className="fill-cyan-400/80"
+                    className="fill-cyan-700 dark:fill-cyan-400/80"
                   />
                   <text
                     x="5"
                     y="2"
-                    className="fill-gray-400 text-[6.5px] font-mono font-medium tracking-tight"
+                    className="fill-slate-700 dark:fill-gray-400 text-[6.5px] font-mono font-semibold dark:font-medium tracking-tight"
                   >
                     {city.name}
                   </text>
@@ -720,8 +723,10 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                   <circle
                     r={isSelected ? 7 : isHovered ? 6 : 4}
                     fill={dot.color}
-                    opacity="0.8"
-                    filter="url(#dot-intense-glow)"
+                    opacity={isDark ? '0.85' : '0.95'}
+                    filter={isDark ? 'url(#dot-intense-glow)' : undefined}
+                    stroke={isDark ? 'none' : '#ffffff'}
+                    strokeWidth={isDark ? 0 : 1}
                     className="transition-all duration-200"
                   />
 
@@ -751,16 +756,16 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 width="210"
                 height="85"
                 rx="10"
-                fill="#0b101c"
-                stroke="rgba(255, 255, 255, 0.2)"
-                strokeWidth="1"
-                filter="url(#sa-border-glow)"
+                fill={isDark ? '#0b101c' : '#ffffff'}
+                stroke={isDark ? 'rgba(255, 255, 255, 0.2)' : '#cbd5e1'}
+                strokeWidth="1.2"
+                filter={isDark ? 'url(#sa-border-glow)' : undefined}
               />
               {/* Header: Title */}
               <text
                 x="12"
                 y="18"
-                className="fill-white font-bold text-xs"
+                className="fill-slate-950 dark:fill-white font-bold text-xs"
                 lengthAdjust="spacingAndGlyphs"
               >
                 {hoveredDot.opportunity.programme_name.length > 25
@@ -768,13 +773,13 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                   : hoveredDot.opportunity.programme_name}
               </text>
               {/* Issuer */}
-              <text x="12" y="32" className="fill-gray-400 text-xs font-medium">
+              <text x="12" y="32" className="fill-slate-600 dark:fill-gray-400 text-xs font-medium">
                 {hoveredDot.opportunity.issuer_name.length > 32
                   ? hoveredDot.opportunity.issuer_name.slice(0, 32) + '...'
                   : hoveredDot.opportunity.issuer_name}
               </text>
               {/* Location Badge */}
-              <text x="12" y="47" className="fill-cyan-300 text-xs font-mono font-semibold">
+              <text x="12" y="47" className="fill-cyan-800 dark:fill-cyan-300 text-xs font-mono font-semibold">
                 📍 {hoveredDot.province} · {hoveredDot.cityName}
               </text>
               {/* Funding Type & Max Value */}
@@ -784,7 +789,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 width="65"
                 height="18"
                 rx="4"
-                fill={hoveredDot.glowColor}
+                fill={hoveredDot.color}
               />
               <text
                 x="44"
@@ -797,7 +802,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
               <text
                 x="88"
                 y="67"
-                className="fill-emerald-400 font-bold text-xs font-mono"
+                className="fill-emerald-700 dark:fill-emerald-400 font-bold text-xs font-mono"
               >
                 {hoveredDot.opportunity.amount_max 
                   ? `Up to ${formatZAR(hoveredDot.opportunity.amount_max)}` 
@@ -809,9 +814,9 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
 
         {/* Active Province Floating HUD Badge */}
         {activeProvince && (
-          <div className="absolute top-4 right-4 z-20 bg-[#0d1424]/90 backdrop-blur-md border border-white/10 rounded-2xl p-3 shadow-xl max-w-[210px] animate-in fade-in duration-200">
+          <div className="absolute top-4 right-4 z-20 bg-white/95 dark:bg-[#0d1424]/90 backdrop-blur-md border border-slate-200 dark:border-white/10 rounded-2xl p-3 shadow-xl max-w-[210px] animate-in fade-in duration-200">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-gray-400">
+              <span className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-gray-400">
                 Province Focus
               </span>
               <span 
@@ -819,16 +824,16 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 style={{ backgroundColor: activeProvince.color }} 
               />
             </div>
-            <h4 className="text-sm font-black text-white">{activeProvince.name}</h4>
-            <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-between text-xs font-mono">
-              <span className="text-gray-400">Active Funds:</span>
-              <span className="text-cyan-300 font-bold">
+            <h4 className="text-sm font-black text-slate-950 dark:text-white">{activeProvince.name}</h4>
+            <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-600 dark:text-gray-400">Active Funds:</span>
+              <span className="text-cyan-800 dark:text-cyan-300 font-bold">
                 {provinceStats[activeProvince.name]?.count || 0}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs font-mono mt-0.5">
-              <span className="text-gray-400">Capital Pool:</span>
-              <span className="text-emerald-400 font-bold">
+              <span className="text-slate-600 dark:text-gray-400">Capital Pool:</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                 {formatZAR(provinceStats[activeProvince.name]?.totalMax || 0)}
               </span>
             </div>
@@ -837,44 +842,44 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
 
         {/* Selected Opportunity Floating Modal Drawer */}
         {selectedDot && (
-          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-30 bg-[#0f172a]/95 backdrop-blur-xl border border-white/20 rounded-2xl p-4 shadow-2xl animate-in slide-in-from-bottom-3 duration-300">
+          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-30 bg-white dark:bg-[#0f172a]/95 backdrop-blur-xl border border-slate-300 dark:border-white/20 rounded-2xl p-4 shadow-2xl animate-in slide-in-from-bottom-3 duration-300">
             <div className="flex items-start justify-between gap-3 mb-2">
               <div className="flex items-center gap-2">
                 <div 
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shadow-md"
-                  style={{ backgroundColor: `${selectedDot.color}25`, color: selectedDot.color }}
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shadow-sm"
+                  style={{ backgroundColor: `${selectedDot.color}22`, color: selectedDot.color }}
                 >
                   <DollarSign size={16} />
                 </div>
                 <div>
-                  <span className="text-xs font-mono uppercase tracking-widest text-cyan-400 font-bold">
+                  <span className="text-xs font-mono uppercase tracking-widest text-cyan-800 dark:text-cyan-400 font-bold">
                     {selectedDot.province} · {selectedDot.cityName}
                   </span>
-                  <h4 className="text-sm font-black text-white leading-tight">
+                  <h4 className="text-sm font-black text-slate-950 dark:text-white leading-tight">
                     {selectedDot.opportunity.programme_name}
                   </h4>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedDot(null)}
-                className="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
+                className="text-slate-500 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
               >
                 <X size={15} />
               </button>
             </div>
 
-            <p className="text-xs text-gray-300 font-medium mb-3">
+            <p className="text-xs text-slate-700 dark:text-gray-300 font-medium mb-3">
               {selectedDot.opportunity.issuer_name} ({selectedDot.opportunity.issuer_type})
             </p>
 
-            <div className="grid grid-cols-2 gap-2 mb-3 text-xs bg-white/5 p-2.5 rounded-xl border border-white/5">
+            <div className="grid grid-cols-2 gap-2 mb-3 text-xs bg-slate-50 dark:bg-white/5 p-2.5 rounded-xl border border-slate-200 dark:border-white/5">
               <div>
-                <span className="text-xs text-gray-400 uppercase font-mono block">Funding Type</span>
-                <span className="font-bold text-white uppercase">{selectedDot.fundingType}</span>
+                <span className="text-xs text-slate-600 dark:text-gray-400 uppercase font-mono block">Funding Type</span>
+                <span className="font-bold text-slate-950 dark:text-white uppercase">{selectedDot.fundingType}</span>
               </div>
               <div>
-                <span className="text-xs text-gray-400 uppercase font-mono block">Max Allocation</span>
-                <span className="font-bold text-emerald-400 font-mono">
+                <span className="text-xs text-slate-600 dark:text-gray-400 uppercase font-mono block">Max Allocation</span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono">
                   {selectedDot.opportunity.amount_max 
                     ? formatZAR(selectedDot.opportunity.amount_max) 
                     : 'Discretionary'}
@@ -887,7 +892,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 {selectedDot.opportunity.sector_tags.slice(0, 2).map((tag) => (
                   <span
                     key={tag}
-                    className="text-xs bg-white/5 border border-white/10 px-2 py-0.5 rounded-md text-gray-300 truncate"
+                    className="text-xs bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-2 py-0.5 rounded-md text-slate-700 dark:text-gray-300 truncate"
                   >
                     {tag}
                   </span>
@@ -906,7 +911,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                   href={selectedDot.opportunity.application_url || '#'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0"
+                  className="px-3 py-1.5 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-900 dark:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0"
                 >
                   Portal <ExternalLink size={12} />
                 </a>
@@ -917,21 +922,21 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
       </div>
 
       {/* Bottom Mission Control Footer: Legend & Map View Toggles */}
-      <div className="mt-4 pt-3 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs z-10 w-full min-w-0">
+      <div className="mt-4 pt-3 border-t border-slate-200 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs z-10 w-full min-w-0">
         {/* Color Legend */}
-        <div className="flex items-center gap-3 sm:gap-4 flex-wrap text-gray-400 min-w-0">
-          <span className="text-xs uppercase font-mono tracking-wider text-gray-400 font-bold shrink-0">Legend:</span>
+        <div className="flex items-center gap-3 sm:gap-4 flex-wrap text-slate-600 dark:text-gray-400 min-w-0">
+          <span className="text-xs uppercase font-mono tracking-wider text-slate-600 dark:text-gray-400 font-bold shrink-0">Legend:</span>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]" />
-            <span className="text-gray-300 font-medium">Grants (Non-repayable)</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 dark:shadow-[0_0_8px_#10b981]" />
+            <span className="text-slate-700 dark:text-gray-300 font-medium">Grants (Non-repayable)</span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
-            <span className="text-gray-300 font-medium">Debt & Loans</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 dark:bg-amber-400 dark:shadow-[0_0_8px_#f59e0b]" />
+            <span className="text-slate-700 dark:text-gray-300 font-medium">Debt & Loans</span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-400 shadow-[0_0_8px_#c084fc]" />
-            <span className="text-gray-300 font-medium">Equity & Hybrid</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-purple-500 dark:bg-purple-400 dark:shadow-[0_0_8px_#c084fc]" />
+            <span className="text-slate-700 dark:text-gray-300 font-medium">Equity & Hybrid</span>
           </div>
         </div>
 
@@ -941,8 +946,8 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
             onClick={() => setShowProvinces(!showProvinces)}
             className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
               showProvinces
-                ? 'bg-white/10 text-white'
-                : 'bg-white/5 text-gray-400 hover:text-gray-300'
+                ? 'bg-slate-900 dark:bg-white/10 text-white'
+                : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-gray-300'
             }`}
           >
             Provinces: {showProvinces ? 'ON' : 'OFF'}
@@ -951,8 +956,8 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
             onClick={() => setShowCities(!showCities)}
             className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
               showCities
-                ? 'bg-white/10 text-white'
-                : 'bg-white/5 text-gray-400 hover:text-gray-300'
+                ? 'bg-slate-900 dark:bg-white/10 text-white'
+                : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-gray-300'
             }`}
           >
             Hubs: {showCities ? 'ON' : 'OFF'}
@@ -965,7 +970,7 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
                 setSelectedSector('All Sectors');
                 setSearchQuery('');
               }}
-              className="text-xs text-purple-400 hover:text-purple-300 font-semibold underline underline-offset-2 ml-1"
+              className="text-xs text-violet-700 dark:text-purple-400 hover:text-violet-900 dark:hover:text-purple-300 font-semibold underline underline-offset-2 ml-1"
             >
               Reset Filters
             </button>

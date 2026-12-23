@@ -219,12 +219,12 @@ export const FeedbackHost: React.FC = () => {
         {toasts.map((t) => {
           const styles =
             t.tone === 'success'
-              ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-100'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-950 dark:bg-emerald-950/95 dark:border-emerald-500/40 dark:text-emerald-100'
               : t.tone === 'error'
-                ? 'bg-red-950/95 border-red-500/40 text-red-100'
+                ? 'bg-red-50 border-red-300 text-red-950 dark:bg-red-950/95 dark:border-red-500/40 dark:text-red-100'
                 : t.tone === 'warning'
-                  ? 'bg-amber-950/95 border-amber-500/40 text-amber-100'
-                  : 'bg-[#0d0d20]/95 border-purple-500/35 text-white';
+                  ? 'bg-amber-50 border-amber-300 text-amber-950 dark:bg-amber-950/95 dark:border-amber-500/40 dark:text-amber-100'
+                  : 'bg-white border-violet-300 text-slate-950 dark:bg-[#0d0d20]/95 dark:border-purple-500/35 dark:text-white';
           const Icon =
             t.tone === 'success'
               ? CheckCircle2
@@ -233,18 +233,18 @@ export const FeedbackHost: React.FC = () => {
                 : Info;
           const iconColor =
             t.tone === 'success'
-              ? 'text-emerald-400'
+              ? 'text-emerald-700 dark:text-emerald-400'
               : t.tone === 'error'
-                ? 'text-red-400'
+                ? 'text-red-700 dark:text-red-400'
                 : t.tone === 'warning'
-                  ? 'text-amber-400'
-                  : 'text-purple-400';
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-violet-700 dark:text-purple-400';
 
           return (
             <div
               key={t.id}
               role={t.tone === 'error' ? 'alert' : 'status'}
-              className={`pointer-events-auto backdrop-blur-xl border px-4 py-3.5 rounded-2xl shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 ${styles}`}
+              className={`pointer-events-auto backdrop-blur-xl border px-4 py-3.5 rounded-2xl shadow-xl dark:shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 ${styles}`}
             >
               <Icon size={18} className={`${iconColor} shrink-0 mt-0.5`} aria-hidden="true" />
               <div className="flex-1 min-w-0">
@@ -257,7 +257,7 @@ export const FeedbackHost: React.FC = () => {
                       t.action?.onClick();
                       dismissToast(t.id);
                     }}
-                    className="mt-2 inline-flex items-center px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="mt-2 inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900/10 hover:bg-slate-900/15 text-slate-950 dark:bg-white/15 dark:hover:bg-white/25 dark:text-white font-bold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-white"
                   >
                     {t.action.label}
                   </button>
@@ -267,7 +267,7 @@ export const FeedbackHost: React.FC = () => {
                 type="button"
                 onClick={() => dismissToast(t.id)}
                 aria-label="Dismiss notification"
-                className="text-white/60 hover:text-white transition-colors shrink-0 p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="text-slate-500 hover:text-slate-950 dark:text-white/60 dark:hover:text-white transition-colors shrink-0 p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-white/60"
               >
                 <X size={15} />
               </button>
@@ -279,7 +279,7 @@ export const FeedbackHost: React.FC = () => {
       {/* Confirmation Modal */}
       {confirmState && (
         <div
-          className="fixed inset-0 z-[320] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-[320] flex items-center justify-center p-4 bg-slate-950/50 dark:bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
           onClick={() => handleConfirmClose(false)}
         >
           <div
@@ -289,39 +289,39 @@ export const FeedbackHost: React.FC = () => {
             aria-labelledby="stacfund-confirm-title"
             aria-describedby="stacfund-confirm-desc"
             tabIndex={-1}
-            className="w-full max-w-md rounded-3xl bg-[#0b0b1c] border border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200 focus:outline-none"
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0b0b1c] border border-slate-200 dark:border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3 mb-4">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   confirmState.destructive
-                    ? 'bg-red-500/15 text-red-400 border border-red-500/30'
-                    : 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
+                    ? 'bg-red-100 text-red-700 border border-red-300 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30'
+                    : 'bg-violet-100 text-violet-700 border border-violet-300 dark:bg-purple-500/15 dark:text-purple-400 dark:border-purple-500/30'
                 }`}
               >
                 {confirmState.destructive ? <AlertTriangle size={20} /> : <HelpCircle size={20} />}
               </div>
               <div className="min-w-0">
-                <h3 id="stacfund-confirm-title" className="text-base font-black text-white">{confirmState.title}</h3>
-                <p id="stacfund-confirm-desc" className="text-sm text-gray-300 mt-1 leading-relaxed">{confirmState.message}</p>
+                <h3 id="stacfund-confirm-title" className="text-base font-black text-slate-950 dark:text-white">{confirmState.title}</h3>
+                <p id="stacfund-confirm-desc" className="text-sm text-slate-700 dark:text-gray-300 mt-1 leading-relaxed">{confirmState.message}</p>
               </div>
             </div>
             <div className="flex items-center justify-end gap-3 mt-6">
               <button
                 type="button"
                 onClick={() => handleConfirmClose(false)}
-                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 dark:border-transparent dark:bg-white/5 dark:hover:bg-white/10 dark:text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-500"
               >
                 {confirmState.cancelLabel}
               </button>
               <button
                 type="button"
                 onClick={() => handleConfirmClose(true)}
-                className={`px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                className={`px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-white ${
                   confirmState.destructive
-                    ? 'bg-red-600 hover:bg-red-500 text-white'
-                    : 'bg-purple-600 hover:bg-purple-500 text-white'
+                    ? 'bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white'
+                    : 'bg-violet-700 hover:bg-violet-800 dark:bg-purple-600 dark:hover:bg-purple-500 text-white'
                 }`}
               >
                 {confirmState.confirmLabel}
@@ -334,7 +334,7 @@ export const FeedbackHost: React.FC = () => {
       {/* Prompt Modal */}
       {promptState && (
         <div
-          className="fixed inset-0 z-[320] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-[320] flex items-center justify-center p-4 bg-slate-950/50 dark:bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
           onClick={() => handlePromptClose(null)}
         >
           <form
@@ -344,16 +344,16 @@ export const FeedbackHost: React.FC = () => {
             aria-labelledby="stacfund-prompt-title"
             aria-describedby={promptState.message ? 'stacfund-prompt-desc' : undefined}
             tabIndex={-1}
-            className="w-full max-w-md rounded-3xl bg-[#0b0b1c] border border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200 focus:outline-none"
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0b0b1c] border border-slate-200 dark:border-white/15 p-6 shadow-2xl animate-in zoom-in-95 duration-200 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               handlePromptClose(promptValue.trim() ? promptValue.trim() : null);
             }}
           >
-            <h3 id="stacfund-prompt-title" className="text-base font-black text-white mb-1">{promptState.title}</h3>
+            <h3 id="stacfund-prompt-title" className="text-base font-black text-slate-950 dark:text-white mb-1">{promptState.title}</h3>
             {promptState.message && (
-              <p id="stacfund-prompt-desc" className="text-xs text-gray-400 mb-4 leading-relaxed">{promptState.message}</p>
+              <p id="stacfund-prompt-desc" className="text-xs text-slate-600 dark:text-gray-400 mb-4 leading-relaxed">{promptState.message}</p>
             )}
             <input
               type={promptState.inputType || 'text'}
@@ -362,19 +362,19 @@ export const FeedbackHost: React.FC = () => {
               onChange={(e) => setPromptValue(e.target.value)}
               placeholder={promptState.placeholder}
               autoFocus
-              className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
+              className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 rounded-xl px-4 py-3 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-600 dark:focus:ring-purple-500/60"
             />
             <div className="flex items-center justify-end gap-3 mt-5">
               <button
                 type="button"
                 onClick={() => handlePromptClose(null)}
-                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 dark:border-transparent dark:bg-white/5 dark:hover:bg-white/10 dark:text-gray-300 font-bold text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-500"
               >
                 {promptState.cancelLabel}
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                className="px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 dark:bg-purple-600 dark:hover:bg-purple-500 text-white font-black text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-300"
               >
                 {promptState.confirmLabel}
               </button>

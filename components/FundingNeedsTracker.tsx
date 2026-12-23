@@ -266,57 +266,57 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h3 className="text-2xl font-black flex items-center gap-2">Funding Needs Tracker</h3>
-          <p className="text-gray-400 text-sm">List specific assets or capital needs, attach quotations, and generate tailored documents.</p>
+          <h3 className="text-2xl font-black text-slate-950 dark:text-white flex items-center gap-2">Funding Needs Tracker</h3>
+          <p className="text-slate-600 dark:text-gray-400 text-sm">List specific assets or capital needs, attach quotations, and generate tailored documents.</p>
         </div>
         <button
           onClick={() => setIsAdding(!isAdding)}
-          className="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all"
+          className="flex items-center gap-2 bg-indigo-600 dark:bg-indigo-500 hover:bg-indigo-500 dark:hover:bg-indigo-400 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all"
         >
           {isAdding ? <X size={16} /> : <Plus size={16} />} {isAdding ? 'Cancel' : 'Add New Need'}
         </button>
       </div>
 
       {isAdding && (
-        <div className="glass-panel p-6 rounded-3xl border border-indigo-500/30 animate-in fade-in slide-in-from-top-4">
+        <div className="glass-panel p-6 rounded-3xl border border-indigo-300 dark:border-indigo-500/30 animate-in fade-in slide-in-from-top-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Item Name</label>
+              <label className="text-xs font-bold text-slate-700 dark:text-gray-400 uppercase tracking-widest">Item Name</label>
               <input
                 type="text"
                 autoFocus
                 placeholder="e.g. Industrial Printer, Cold Room, Delivery Van"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                 value={newItem.itemName}
                 onChange={(e) => setNewItem({ ...newItem, itemName: e.target.value })}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Estimated Cost (ZAR)</label>
+              <label className="text-xs font-bold text-slate-700 dark:text-gray-400 uppercase tracking-widest">Estimated Cost (ZAR)</label>
               <input
                 type="number"
                 placeholder="e.g. 50000"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                 value={newItem.estimatedCost}
                 onChange={(e) => setNewItem({ ...newItem, estimatedCost: e.target.value })}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Applying To (Optional)</label>
+              <label className="text-xs font-bold text-slate-700 dark:text-gray-400 uppercase tracking-widest">Applying To (Optional)</label>
               <input
                 type="text"
                 placeholder="e.g. NYDA, NEF, SEDFA"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                 value={newItem.appliedTo}
                 onChange={(e) => setNewItem({ ...newItem, appliedTo: e.target.value })}
               />
             </div>
           </div>
           <div className="space-y-1 mb-6">
-            <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Reason / Business Impact</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-gray-400 uppercase tracking-widest">Reason / Business Impact</label>
             <textarea
               placeholder="Briefly explain why this asset is needed and how it grows revenue or creates jobs"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-none h-20"
+              className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-none h-20"
               value={newItem.reason}
               onChange={(e) => setNewItem({ ...newItem, reason: e.target.value })}
             />
@@ -333,22 +333,22 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
 
       {isLoading ? (
         <div className="py-12 flex justify-center">
-          <Loader2 className="animate-spin text-indigo-400" size={32} />
+          <Loader2 className="animate-spin text-indigo-600 dark:text-indigo-400" size={32} />
         </div>
       ) : needs.length === 0 && !isAdding ? (
-        <div className="glass-panel p-16 rounded-3xl text-center border-dashed border-2 border-white/10 opacity-70">
-          <Camera size={48} className="mx-auto text-gray-400 mb-4" />
-          <p className="text-gray-400 font-bold">No funding needs added yet. Add your equipment or capital requirements to get started.</p>
+        <div className="glass-panel p-16 rounded-3xl text-center border-dashed border-2 border-slate-300 dark:border-white/10">
+          <Camera size={48} className="mx-auto text-slate-500 dark:text-gray-400 mb-4" />
+          <p className="text-slate-600 dark:text-gray-400 font-bold">No funding needs added yet. Add your equipment or capital requirements to get started.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 mt-6">
           {needs.map((need) => (
-            <div key={need.id} className="glass-panel p-6 rounded-3xl relative overflow-hidden group border border-white/5">
-              <div className="absolute top-0 right-0 p-3 rounded-bl-3xl bg-white/5 flex gap-2">
+            <div key={need.id} className="glass-panel p-6 rounded-3xl relative overflow-hidden group border border-slate-200 dark:border-white/5">
+              <div className="absolute top-0 right-0 p-3 rounded-bl-3xl bg-slate-100 dark:bg-white/5 flex gap-2">
                 <button
                   onClick={() => handleRemoveNeed(need.id)}
                   aria-label={`Remove ${need.itemName}`}
-                  className="text-gray-400 hover:text-red-400 transition-colors"
+                  className="text-slate-600 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 transition-colors"
                 >
                   <Trash2 size={16} />
                 </button>
@@ -357,40 +357,40 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
               <div className="flex flex-col lg:flex-row gap-6">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
-                    <h4 className="text-xl font-black">{need.itemName}</h4>
+                    <h4 className="text-xl font-black text-slate-950 dark:text-white">{need.itemName}</h4>
                     <button
                       type="button"
                       onClick={() => handleToggleStatus(need.id, need.status)}
                       title="Click to cycle status"
                       className={`text-xs font-black uppercase tracking-widest px-2.5 py-0.5 rounded cursor-pointer ${
                         need.status === 'received'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                          ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30'
                           : need.status === 'applied'
-                            ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                            : 'bg-gray-500/20 text-gray-400 border border-gray-500/30'
+                            ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-amber-300 dark:border-amber-500/30'
+                            : 'bg-slate-100 dark:bg-gray-500/20 text-slate-700 dark:text-gray-400 border border-slate-300 dark:border-gray-500/30'
                       }`}
                     >
                       {need.status === 'received' ? 'Received ✓' : need.status === 'applied' ? 'Applied' : 'Pending'}
                     </button>
                   </div>
 
-                  <div className="text-cyan-400 font-black text-2xl mb-4">R{need.estimatedCost.toLocaleString()}</div>
+                  <div className="text-cyan-800 dark:text-cyan-400 font-black text-2xl mb-4">R{need.estimatedCost.toLocaleString()}</div>
 
                   {need.reason && (
-                    <div className="bg-white/5 p-4 rounded-xl border border-white/5 mb-4">
-                      <p className="text-sm font-medium text-gray-300 italic">&ldquo;{need.reason}&rdquo;</p>
+                    <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-xl border border-slate-200 dark:border-white/5 mb-4">
+                      <p className="text-sm font-medium text-slate-700 dark:text-gray-300 italic">&ldquo;{need.reason}&rdquo;</p>
                     </div>
                   )}
 
                   {need.appliedTo && (
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">
-                      Applying to: <span className="text-white">{need.appliedTo}</span>
+                    <p className="text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest mb-4">
+                      Applying to: <span className="text-slate-950 dark:text-white">{need.appliedTo}</span>
                     </p>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 border-t border-white/5 pt-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 border-t border-slate-200 dark:border-white/5 pt-4">
                     <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                      <p className="text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-2">
                         <LinkIcon size={12} /> Product Link
                       </p>
                       {editingLinkFor === need.id ? (
@@ -398,15 +398,15 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                           <input
                             type="url"
                             autoFocus
-                            className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-sm focus:outline-none"
+                            className="flex-1 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded px-2 py-1 text-sm text-slate-950 dark:text-white focus:outline-none"
                             value={tempLink}
                             onChange={(e) => setTempLink(e.target.value)}
                             placeholder="https://"
                           />
-                          <button onClick={() => handleSaveLink(need.id)} className="bg-emerald-500 hover:bg-emerald-400 text-white rounded p-1">
+                          <button onClick={() => handleSaveLink(need.id)} className="bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-500 dark:hover:bg-emerald-400 text-white rounded p-1">
                             <Check size={16} />
                           </button>
-                          <button onClick={() => setEditingLinkFor(null)} className="bg-gray-700 hover:bg-gray-600 rounded p-1">
+                          <button onClick={() => setEditingLinkFor(null)} className="bg-slate-200 dark:bg-gray-700 hover:bg-slate-300 dark:hover:bg-gray-600 text-slate-800 dark:text-white rounded p-1">
                             <X size={16} />
                           </button>
                         </div>
@@ -417,19 +417,19 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                               href={need.productLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-sm text-cyan-400 hover:underline truncate max-w-[200px]"
+                              className="text-sm text-cyan-800 dark:text-cyan-400 hover:underline truncate max-w-[200px]"
                             >
                               {need.productLink}
                             </a>
                           ) : (
-                            <span className="text-sm text-gray-400 italic">No link added</span>
+                            <span className="text-sm text-slate-600 dark:text-gray-400 italic">No link added</span>
                           )}
                           <button
                             onClick={() => {
                               setTempLink(need.productLink || '');
                               setEditingLinkFor(need.id);
                             }}
-                            className="text-gray-400 hover:text-white text-xs ml-2 underline"
+                            className="text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white text-xs ml-2 underline"
                           >
                             Edit
                           </button>
@@ -438,21 +438,21 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                     </div>
 
                     <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                      <p className="text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-2">
                         <FileText size={12} /> Quotation PDF
                       </p>
                       {need.quotationDocName ? (
-                        <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded px-3 py-1.5 w-fit">
-                          <FileText size={14} className="text-emerald-400" />
-                          <span className="text-sm font-bold truncate max-w-[150px]">{need.quotationDocName}</span>
-                          <span className="text-xs bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded ml-1">Vault</span>
+                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded px-3 py-1.5 w-fit">
+                          <FileText size={14} className="text-emerald-700 dark:text-emerald-400" />
+                          <span className="text-sm font-bold text-slate-950 dark:text-white truncate max-w-[150px]">{need.quotationDocName}</span>
+                          <span className="text-xs bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 px-1.5 py-0.5 rounded ml-1">Vault</span>
                         </div>
                       ) : (
                         <div>
                           {uploadingQuotationFor === need.id ? (
                             <div className="flex items-center gap-2">
-                              <Loader2 size={16} className="animate-spin text-gray-400" />
-                              <span className="text-xs text-gray-400">Uploading &amp; scanning...</span>
+                              <Loader2 size={16} className="animate-spin text-slate-600 dark:text-gray-400" />
+                              <span className="text-xs text-slate-600 dark:text-gray-400">Uploading &amp; scanning...</span>
                             </div>
                           ) : (
                             <button
@@ -460,7 +460,7 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                                 setUploadingQuotationFor(need.id);
                                 fileInputRef.current?.click();
                               }}
-                              className="text-xs flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded transition-colors text-gray-300"
+                              className="text-xs flex items-center gap-2 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 px-3 py-1.5 rounded transition-colors text-slate-800 dark:text-gray-300 border border-slate-200 dark:border-transparent"
                             >
                               <Upload size={14} /> Upload PDF to Vault
                             </button>
@@ -472,7 +472,7 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                 </div>
 
                 <div className="w-full lg:w-72 space-y-3">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest text-center">Generate Document</p>
+                  <p className="text-xs font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest text-center">Generate Document</p>
                   <button
                     onClick={() => {
                       if (!canUsePaidDraftingTools(user?.subscriptionPlan)) {
@@ -481,13 +481,13 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                       }
                       setActiveProposalNeed(need);
                     }}
-                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-cyan-500/10 hover:border-cyan-500/30 transition-all text-left"
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 hover:border-cyan-400 dark:hover:border-cyan-500/30 transition-all text-left text-slate-900 dark:text-white"
                   >
                     <div className="flex items-center gap-3">
-                      <PenTool size={16} className="text-cyan-400" />
+                      <PenTool size={16} className="text-cyan-700 dark:text-cyan-400" />
                       <span className="text-xs font-bold">Funding Proposal</span>
                     </div>
-                    <ChevronRight size={14} className="text-gray-400" />
+                    <ChevronRight size={14} className="text-slate-500 dark:text-gray-400" />
                   </button>
 
                   <button
@@ -498,13 +498,13 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                       }
                       setActivePlanNeed(need);
                     }}
-                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all text-left"
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 hover:border-indigo-400 dark:hover:border-indigo-500/30 transition-all text-left text-slate-900 dark:text-white"
                   >
                     <div className="flex items-center gap-3">
-                      <BarChart3 size={16} className="text-indigo-400" />
+                      <BarChart3 size={16} className="text-indigo-700 dark:text-indigo-400" />
                       <span className="text-xs font-bold">Business Plan</span>
                     </div>
-                    <ChevronRight size={14} className="text-gray-400" />
+                    <ChevronRight size={14} className="text-slate-500 dark:text-gray-400" />
                   </button>
 
                   <button
@@ -515,16 +515,16 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                       }
                       setShowPitchDeckStudio(true);
                     }}
-                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-purple-500/10 hover:border-purple-500/30 transition-all text-left"
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-violet-50 dark:hover:bg-purple-500/10 hover:border-violet-400 dark:hover:border-purple-500/30 transition-all text-left text-slate-900 dark:text-white"
                   >
                     <div className="flex items-center gap-3">
-                      <Presentation size={16} className="text-purple-400" />
+                      <Presentation size={16} className="text-violet-700 dark:text-purple-400" />
                       <span className="text-xs font-bold">AI Pitch Deck</span>
                     </div>
                     {!hasPitchDeck ? (
-                      <Crown size={14} className="text-amber-400" />
+                      <Crown size={14} className="text-amber-600 dark:text-amber-400" />
                     ) : (
-                      <ChevronRight size={14} className="text-gray-400" />
+                      <ChevronRight size={14} className="text-slate-500 dark:text-gray-400" />
                     )}
                   </button>
 
@@ -532,13 +532,13 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
                     href={`https://www.google.com/search?q=${encodeURIComponent(need.itemName + ' price South Africa')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 transition-all text-left mt-2"
+                    className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 hover:border-emerald-400 dark:hover:border-emerald-500/30 transition-all text-left mt-2 text-slate-900 dark:text-white"
                   >
                     <div className="flex items-center gap-3">
-                      <Search size={16} className="text-emerald-400" />
+                      <Search size={16} className="text-emerald-700 dark:text-emerald-400" />
                       <span className="text-xs font-bold">Find SA Quotations</span>
                     </div>
-                    <ChevronRight size={14} className="text-gray-400" />
+                    <ChevronRight size={14} className="text-slate-500 dark:text-gray-400" />
                   </a>
                 </div>
               </div>

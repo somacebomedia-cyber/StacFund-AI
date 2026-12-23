@@ -28,7 +28,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#070714]/95 backdrop-blur-xl border-t border-white/10 shadow-[0_-8px_30px_rgba(0,0,0,0.6)] px-3 pb-safe"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#070714]/95 backdrop-blur-xl border-t border-slate-200 dark:border-white/10 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.6)] px-3 pb-safe"
     >
       <div className="relative flex items-center justify-between h-16 max-w-lg mx-auto">
         {/* Tab 1: Launchpad (Home) */}
@@ -37,8 +37,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => onNavigate('dashboard')}
           aria-label="Go to Launchpad"
           aria-current={isDashboardActive ? 'page' : undefined}
-          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 rounded-xl ${
-            isDashboardActive ? 'text-purple-400' : 'text-gray-400 hover:text-white'
+          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-400 rounded-xl ${
+            isDashboardActive
+              ? 'text-violet-700 dark:text-purple-400'
+              : 'text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white'
           }`}
         >
           <div className="relative">
@@ -47,12 +49,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className={`transition-transform duration-200 ${isDashboardActive ? 'scale-110 stroke-[2.2]' : 'group-hover:scale-105'}`}
             />
             {isDashboardActive && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-purple-400 rounded-full shadow-[0_0_6px_#a855f7]" />
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-violet-700 dark:bg-purple-400 rounded-full shadow-[0_0_6px_#7c3aed]" />
             )}
           </div>
           <span
             className={`text-xs mt-1 tracking-tight transition-colors ${
-              isDashboardActive ? 'font-extrabold text-white' : 'font-medium'
+              isDashboardActive ? 'font-extrabold text-violet-800 dark:text-white' : 'font-medium'
             }`}
           >
             Launchpad
@@ -65,8 +67,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => onNavigate('funding')}
           aria-label="Explore Funding"
           aria-current={isFundingActive ? 'page' : undefined}
-          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 rounded-xl ${
-            isFundingActive ? 'text-purple-400' : 'text-gray-400 hover:text-white'
+          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-400 rounded-xl ${
+            isFundingActive
+              ? 'text-violet-700 dark:text-purple-400'
+              : 'text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white'
           }`}
         >
           <div className="relative">
@@ -75,12 +79,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className={`transition-transform duration-200 ${isFundingActive ? 'scale-110 stroke-[2.2]' : 'group-hover:scale-105'}`}
             />
             {isFundingActive && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-purple-400 rounded-full shadow-[0_0_6px_#a855f7]" />
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-violet-700 dark:bg-purple-400 rounded-full shadow-[0_0_6px_#7c3aed]" />
             )}
           </div>
           <span
             className={`text-xs mt-1 tracking-tight transition-colors ${
-              isFundingActive ? 'font-extrabold text-white' : 'font-medium'
+              isFundingActive ? 'font-extrabold text-violet-800 dark:text-white' : 'font-medium'
             }`}
           >
             Funding
@@ -95,16 +99,16 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={onOpenQuickAction}
             aria-label="Open AI Quick Actions"
             title="Create & AI Actions"
-            className="w-14 h-14 rounded-full bg-gradient-to-tr from-purple-600 via-indigo-600 to-pink-500 p-[2px] shadow-lg shadow-purple-900/50 hover:shadow-purple-700/60 transition-all duration-200 active:scale-95 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+            className="w-14 h-14 rounded-full bg-gradient-to-tr from-violet-700 via-indigo-600 to-fuchsia-600 p-[2px] shadow-lg shadow-violet-600/35 dark:shadow-purple-900/50 hover:shadow-violet-700/50 transition-all duration-200 active:scale-95 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-400"
           >
-            <div className="w-full h-full rounded-full bg-[#070714]/40 backdrop-blur-sm flex items-center justify-center group-hover:bg-transparent transition-colors">
+            <div className="w-full h-full rounded-full bg-violet-700/15 dark:bg-[#070714]/40 backdrop-blur-sm flex items-center justify-center group-hover:bg-transparent transition-colors">
               <Plus
                 size={24}
                 className="text-white drop-shadow-md transition-transform duration-300 group-hover:rotate-90 stroke-[2.5]"
               />
             </div>
           </button>
-          <span className="text-xs font-extrabold text-purple-300 tracking-tight mt-0.5">
+          <span className="text-xs font-extrabold text-violet-800 dark:text-purple-300 tracking-tight mt-0.5">
             Create
           </span>
         </div>
@@ -115,8 +119,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => onNavigate('needs')}
           aria-label="Funding Needs & Compliance"
           aria-current={isNeedsActive ? 'page' : undefined}
-          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 rounded-xl ${
-            isNeedsActive ? 'text-purple-400' : 'text-gray-400 hover:text-white'
+          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-400 rounded-xl ${
+            isNeedsActive
+              ? 'text-violet-700 dark:text-purple-400'
+              : 'text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white'
           }`}
         >
           <div className="relative">
@@ -125,12 +131,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className={`transition-transform duration-200 ${isNeedsActive ? 'scale-110 stroke-[2.2]' : 'group-hover:scale-105'}`}
             />
             {isNeedsActive && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-purple-400 rounded-full shadow-[0_0_6px_#a855f7]" />
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-violet-700 dark:bg-purple-400 rounded-full shadow-[0_0_6px_#7c3aed]" />
             )}
           </div>
           <span
             className={`text-xs mt-1 tracking-tight transition-colors ${
-              isNeedsActive ? 'font-extrabold text-white' : 'font-medium'
+              isNeedsActive ? 'font-extrabold text-violet-800 dark:text-white' : 'font-medium'
             }`}
           >
             Needs
@@ -144,8 +150,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           aria-label="More Options & Tools"
           aria-current={isMoreActive ? 'page' : undefined}
           aria-expanded={isMoreOpen}
-          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 rounded-xl ${
-            isMoreActive ? 'text-purple-400' : 'text-gray-400 hover:text-white'
+          className={`flex-1 flex flex-col items-center justify-center py-1 min-h-[44px] min-w-[44px] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-400 rounded-xl ${
+            isMoreActive
+              ? 'text-violet-700 dark:text-purple-400'
+              : 'text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white'
           }`}
         >
           <div className="relative">
@@ -154,12 +162,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className={`transition-transform duration-200 ${isMoreActive ? 'scale-110 stroke-[2.2]' : 'group-hover:scale-105'}`}
             />
             {isMoreActive && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-purple-400 rounded-full shadow-[0_0_6px_#a855f7]" />
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-violet-700 dark:bg-purple-400 rounded-full shadow-[0_0_6px_#7c3aed]" />
             )}
           </div>
           <span
             className={`text-xs mt-1 tracking-tight transition-colors ${
-              isMoreActive ? 'font-extrabold text-white' : 'font-medium'
+              isMoreActive ? 'font-extrabold text-violet-800 dark:text-white' : 'font-medium'
             }`}
           >
             More

@@ -202,17 +202,17 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
     <div className="space-y-6 w-full min-w-0">
       {/* Dynamic Toast for newly triggered 48h deadline */}
       {notificationToast && (
-        <div className="fixed bottom-6 right-6 z-[100] max-w-md p-4 rounded-2xl bg-[#130d1f] border border-amber-500/40 shadow-2xl flex items-start gap-3 animate-in slide-in-from-bottom-4">
-          <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 animate-pulse">
+        <div className="fixed bottom-6 right-6 z-[100] max-w-md p-4 rounded-2xl bg-white dark:bg-[#130d1f] border border-amber-400 dark:border-amber-500/40 shadow-2xl flex items-start gap-3 animate-in slide-in-from-bottom-4">
+          <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 shrink-0 animate-pulse">
             <Zap size={20} />
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="text-sm font-bold text-white mb-0.5">Deadline Alert Triggered</h4>
-            <p className="text-xs text-amber-200/90 leading-relaxed">{notificationToast.message}</p>
+            <h4 className="text-sm font-bold text-slate-950 dark:text-white mb-0.5">Deadline Alert Triggered</h4>
+            <p className="text-xs text-amber-900 dark:text-amber-200/90 leading-relaxed">{notificationToast.message}</p>
           </div>
           <button 
             onClick={() => setNotificationToast(null)} 
-            className="text-gray-400 hover:text-white p-1"
+            className="text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white p-1"
           >
             <X size={14} />
           </button>
@@ -221,11 +221,11 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
 
       {/* 48-Hour Urgent Cutoff Top Hero Banner (Show if at least 1 deadline is < 48 hours) */}
       {earliestCritical && !dismissedBanner && (
-        <div className="relative overflow-hidden rounded-3xl border border-rose-500/40 bg-gradient-to-r from-rose-950/40 via-[#180e22]/90 to-purple-950/40 p-5 sm:p-6 shadow-[0_0_30px_rgba(244,63,94,0.15)] backdrop-blur-xl animate-in fade-in duration-500">
+        <div className="relative overflow-hidden rounded-3xl border border-rose-300 dark:border-rose-500/40 bg-gradient-to-r from-rose-50 via-white to-violet-50 dark:from-rose-950/40 dark:via-[#180e22]/90 dark:to-purple-950/40 p-5 sm:p-6 shadow-md dark:shadow-[0_0_30px_rgba(244,63,94,0.15)] backdrop-blur-xl animate-in fade-in duration-500">
           <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/10 rounded-full blur-[70px] pointer-events-none"></div>
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 relative z-10">
             <div className="flex items-start sm:items-center gap-4 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0 relative">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/20 border border-rose-300 dark:border-rose-500/30 flex items-center justify-center text-rose-700 dark:text-rose-400 shrink-0 relative">
                 <span className="absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full animate-ping"></span>
                 <span className="absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full"></span>
                 <Clock size={24} className="animate-pulse" />
@@ -233,17 +233,17 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-rose-500 text-white shadow-sm flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-rose-600 dark:bg-rose-500 text-white shadow-sm flex items-center gap-1">
                     <Zap size={10} className="fill-white" /> Cutoff In Under 48 Hours
                   </span>
-                  <span className="text-xs text-rose-300 font-bold">
+                  <span className="text-xs text-rose-700 dark:text-rose-300 font-bold">
                     {earliestCritical.provider}
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-black text-white truncate">
+                <h3 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white truncate">
                   {earliestCritical.title}
                 </h3>
-                <p className="text-xs text-gray-300/80 mt-0.5 truncate">
+                <p className="text-xs text-slate-700 dark:text-gray-300/80 mt-0.5 truncate">
                   {earliestCritical.amountText} • Cutoff on {new Date(earliestCritical.cutoffDate).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' })}
                 </p>
               </div>
@@ -251,26 +251,26 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
 
             {/* Live Ticking Countdown Pill */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full lg:w-auto shrink-0">
-              <div className="bg-black/60 border border-rose-500/30 rounded-2xl p-2.5 px-4 flex items-center gap-3">
+              <div className="bg-white dark:bg-black/60 border border-rose-300 dark:border-rose-500/30 rounded-2xl p-2.5 px-4 flex items-center gap-3 shadow-sm">
                 <div className="text-center">
-                  <span className="text-xl sm:text-2xl font-black text-white font-mono">
+                  <span className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white font-mono">
                     {String(earliestCritical.hours).padStart(2, '0')}
                   </span>
-                  <p className="text-xs uppercase font-bold text-rose-400 tracking-wider">Hours</p>
+                  <p className="text-xs uppercase font-bold text-rose-700 dark:text-rose-400 tracking-wider">Hours</p>
                 </div>
-                <span className="text-rose-400 font-bold text-xl mb-3">:</span>
+                <span className="text-rose-600 dark:text-rose-400 font-bold text-xl mb-3">:</span>
                 <div className="text-center">
-                  <span className="text-xl sm:text-2xl font-black text-white font-mono">
+                  <span className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white font-mono">
                     {String(earliestCritical.minutes).padStart(2, '0')}
                   </span>
-                  <p className="text-xs uppercase font-bold text-rose-400 tracking-wider">Mins</p>
+                  <p className="text-xs uppercase font-bold text-rose-700 dark:text-rose-400 tracking-wider">Mins</p>
                 </div>
-                <span className="text-rose-400 font-bold text-xl mb-3">:</span>
+                <span className="text-rose-600 dark:text-rose-400 font-bold text-xl mb-3">:</span>
                 <div className="text-center">
-                  <span className="text-xl sm:text-2xl font-black text-rose-400 font-mono">
+                  <span className="text-xl sm:text-2xl font-black text-rose-700 dark:text-rose-400 font-mono">
                     {String(earliestCritical.seconds).padStart(2, '0')}
                   </span>
-                  <p className="text-xs uppercase font-bold text-rose-400 tracking-wider">Secs</p>
+                  <p className="text-xs uppercase font-bold text-rose-700 dark:text-rose-400 tracking-wider">Secs</p>
                 </div>
               </div>
 
@@ -288,7 +288,7 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                 </button>
                 <button
                   onClick={() => setDismissedBanner(true)}
-                  className="p-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                  className="p-3 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors"
                   title="Minimize urgent banner"
                 >
                   <X size={16} />
@@ -307,17 +307,17 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 relative z-10">
           <div>
             <div className="flex items-center gap-2.5 mb-1">
-              <div className="p-2 rounded-xl bg-purple-500/20 text-purple-400">
+              <div className="p-2 rounded-xl bg-violet-100 dark:bg-purple-500/20 text-violet-700 dark:text-purple-400">
                 <Clock size={20} />
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white">Funding Countdown</h2>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">Funding Countdown</h2>
               {criticalDeadlines.length > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1 animate-pulse">
-                  <Zap size={10} className="fill-rose-400" /> {criticalDeadlines.length} Cutoff{criticalDeadlines.length > 1 ? 's' : ''} &lt; 48h
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/30 flex items-center gap-1 animate-pulse">
+                  <Zap size={10} className="fill-rose-600 dark:fill-rose-400" /> {criticalDeadlines.length} Cutoff{criticalDeadlines.length > 1 ? 's' : ''} &lt; 48h
                 </span>
               )}
             </div>
-            <p className="text-xs sm:text-sm text-gray-400">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-gray-400">
               Live countdown clocks for upcoming grant cohort deadlines and active applications.
             </p>
           </div>
@@ -326,7 +326,7 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
             {'Notification' in window && Notification.permission !== 'granted' && (
               <button
                 onClick={handleEnablePush}
-                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-purple-300 hover:text-white transition-all flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 text-xs font-bold text-violet-800 dark:text-purple-300 hover:text-slate-950 dark:hover:text-white transition-all flex items-center gap-1.5"
                 title="Enable browser notifications for upcoming cutoff deadlines"
               >
                 <BellRing size={14} /> Enable Cutoff Alerts
@@ -342,13 +342,13 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-white/5 mb-6 text-xs font-bold hide-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-white/5 mb-6 text-xs font-bold hide-scrollbar">
           <button
             onClick={() => setFilter('all')}
             className={`px-3.5 py-2 rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
               filter === 'all' 
-                ? 'bg-purple-500 text-white shadow-md shadow-purple-500/20' 
-                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+                ? 'bg-violet-700 dark:bg-purple-500 text-white shadow-md shadow-purple-500/20' 
+                : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10'
             }`}
           >
             All Deadlines ({allDeadlines.length})
@@ -357,19 +357,19 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
             onClick={() => setFilter('urgent')}
             className={`px-3.5 py-2 rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
               filter === 'urgent' 
-                ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20' 
-                : 'bg-white/5 text-rose-400 hover:bg-white/10'
+                ? 'bg-rose-600 dark:bg-rose-500 text-white shadow-md shadow-rose-500/20' 
+                : 'bg-rose-50 dark:bg-white/5 text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-white/10'
             }`}
           >
-            <Zap size={13} className={filter === 'urgent' ? 'fill-white' : 'fill-rose-400'} />
+            <Zap size={13} className={filter === 'urgent' ? 'fill-white' : 'fill-rose-600 dark:fill-rose-400'} />
             Urgent &lt; 48 Hours ({criticalDeadlines.length})
           </button>
           <button
             onClick={() => setFilter('my_apps')}
             className={`px-3.5 py-2 rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
               filter === 'my_apps' 
-                ? 'bg-purple-500 text-white shadow-md shadow-purple-500/20' 
-                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+                ? 'bg-violet-700 dark:bg-purple-500 text-white shadow-md shadow-purple-500/20' 
+                : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10'
             }`}
           >
             <FileText size={13} />
@@ -379,8 +379,8 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
             onClick={() => setFilter('grants')}
             className={`px-3.5 py-2 rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
               filter === 'grants' 
-                ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20' 
-                : 'bg-white/5 text-emerald-400 hover:bg-white/10'
+                ? 'bg-emerald-600 dark:bg-emerald-500 text-white shadow-md shadow-emerald-500/20' 
+                : 'bg-emerald-50 dark:bg-white/5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-white/10'
             }`}
           >
             <Sparkles size={13} />
@@ -391,10 +391,10 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
         {/* Deadlines List */}
         <div className="space-y-4 relative z-10">
           {filteredDeadlines.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl bg-white/[0.02] border border-white/5">
-              <Clock size={36} className="mx-auto text-gray-400 mb-3 opacity-40" />
-              <p className="text-gray-400 font-bold text-sm">No deadlines match this filter.</p>
-              <p className="text-xs text-gray-400 mt-1">Check back later or add a custom tender/grant cutoff to track.</p>
+            <div className="p-12 text-center rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5">
+              <Clock size={36} className="mx-auto text-slate-500 dark:text-gray-400 mb-3 opacity-60" />
+              <p className="text-slate-700 dark:text-gray-400 font-bold text-sm">No deadlines match this filter.</p>
+              <p className="text-xs text-slate-600 dark:text-gray-400 mt-1">Check back later or add a custom tender/grant cutoff to track.</p>
             </div>
           ) : (
             filteredDeadlines.map((item) => {
@@ -407,17 +407,17 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                   key={item.id}
                   className={`rounded-2xl border transition-all duration-300 relative overflow-hidden ${
                     isCritical 
-                      ? 'bg-gradient-to-r from-rose-950/20 to-[#0e0918]/80 border-rose-500/30 hover:border-rose-500/50 shadow-[0_0_15px_rgba(244,63,94,0.08)]' 
+                      ? 'bg-gradient-to-r from-rose-50 to-white dark:from-rose-950/20 dark:to-[#0e0918]/80 border-rose-300 dark:border-rose-500/30 hover:border-rose-400 dark:hover:border-rose-500/50 shadow-sm dark:shadow-[0_0_15px_rgba(244,63,94,0.08)]' 
                       : isImminent
-                        ? 'bg-gradient-to-r from-amber-950/20 to-[#0e0918]/80 border-amber-500/30 hover:border-amber-500/50'
-                        : 'bg-[#0f0f1c]/70 border-white/10 hover:border-white/20'
+                        ? 'bg-gradient-to-r from-amber-50 to-white dark:from-amber-950/20 dark:to-[#0e0918]/80 border-amber-300 dark:border-amber-500/30 hover:border-amber-400 dark:hover:border-amber-500/50'
+                        : 'bg-white dark:bg-[#0f0f1c]/70 border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
                   <div className="p-5 sm:p-6">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                       {/* Left Side: Program info & urgency badge */}
                       <div className="flex items-start gap-4 min-w-0 flex-1">
-                        <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-[#111] overflow-hidden flex items-center justify-center text-xl border border-white/10 shrink-0 p-1.5 shadow-inner">
+                        <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl bg-slate-100 dark:bg-[#111] overflow-hidden flex items-center justify-center text-xl border border-slate-200 dark:border-white/10 shrink-0 p-1.5 shadow-inner">
                           {item.logoUrl ? (
                             <img 
                               src={item.logoUrl} 
@@ -428,7 +428,7 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                               }}
                             />
                           ) : (
-                            <span className="text-gray-400 font-bold text-xs uppercase">
+                            <span className="text-slate-600 dark:text-gray-400 font-bold text-xs uppercase">
                               {item.provider.substring(0, 3)}
                             </span>
                           )}
@@ -438,41 +438,41 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                           <div className="flex items-center gap-2 flex-wrap mb-1">
                             {/* Urgency Badge */}
                             {isCritical ? (
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center gap-1 animate-pulse">
-                                <Zap size={10} className="fill-rose-400" /> &lt; 48H Cutoff
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/40 flex items-center gap-1 animate-pulse">
+                                <Zap size={10} className="fill-rose-600 dark:fill-rose-400" /> &lt; 48H Cutoff
                               </span>
                             ) : isImminent ? (
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center gap-1">
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-amber-300 dark:border-amber-500/40 flex items-center gap-1">
                                 <Clock size={10} /> &lt; 7 Days
                               </span>
                             ) : (
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-cyan-100 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-500/30">
                                 Open Window
                               </span>
                             )}
 
                             {item.isApplication && (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-violet-100 dark:bg-purple-500/20 text-violet-800 dark:text-purple-300 border border-violet-300 dark:border-purple-500/30">
                                 My Draft Application
                               </span>
                             )}
 
-                            <span className="text-xs text-gray-400 font-bold">
+                            <span className="text-xs text-slate-600 dark:text-gray-400 font-bold">
                               {item.provider}
                             </span>
                           </div>
 
-                          <h4 className="text-base sm:text-lg font-bold text-white group-hover:text-purple-300 transition-colors truncate">
+                          <h4 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white group-hover:text-violet-700 dark:group-hover:text-purple-300 transition-colors truncate">
                             {item.title}
                           </h4>
 
-                          <p className="text-xs text-emerald-400 font-semibold mt-0.5">
+                          <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
                             {item.amountText}
                           </p>
 
-                          <p className="text-xs text-gray-400 mt-1 flex items-center gap-1.5">
-                            <Calendar size={12} className="text-purple-400 shrink-0" />
-                            Cutoff: <span className="text-gray-200 font-medium">
+                          <p className="text-xs text-slate-600 dark:text-gray-400 mt-1 flex items-center gap-1.5">
+                            <Calendar size={12} className="text-violet-700 dark:text-purple-400 shrink-0" />
+                            Cutoff: <span className="text-slate-900 dark:text-gray-200 font-medium">
                               {new Date(item.cutoffDate).toLocaleString('en-ZA', { 
                                 weekday: 'short', 
                                 day: 'numeric', 
@@ -489,34 +489,34 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                       {/* Right Side: Live Ticking Countdown Badges & Actions */}
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
                         {/* Countdown Digits Matrix */}
-                        <div className="flex items-center gap-2 p-2 bg-black/40 border border-white/10 rounded-2xl">
+                        <div className="flex items-center gap-2 p-2 bg-slate-100 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-2xl">
                           {item.days > 0 && (
-                            <div className="px-3 py-1.5 rounded-xl bg-white/5 text-center min-w-[50px]">
-                              <span className="text-base sm:text-lg font-black text-white font-mono">
+                            <div className="px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 text-center min-w-[50px] shadow-sm dark:shadow-none">
+                              <span className="text-base sm:text-lg font-black text-slate-950 dark:text-white font-mono">
                                 {item.days}
                               </span>
-                              <span className="block text-xs font-black uppercase text-gray-400 tracking-wider">Days</span>
+                              <span className="block text-xs font-black uppercase text-slate-600 dark:text-gray-400 tracking-wider">Days</span>
                             </div>
                           )}
-                          <div className={`px-3 py-1.5 rounded-xl text-center min-w-[50px] ${isCritical ? 'bg-rose-500/20 border border-rose-500/30' : 'bg-white/5'}`}>
-                            <span className={`text-base sm:text-lg font-black font-mono ${isCritical ? 'text-rose-400' : 'text-white'}`}>
+                          <div className={`px-3 py-1.5 rounded-xl text-center min-w-[50px] shadow-sm dark:shadow-none ${isCritical ? 'bg-rose-100 dark:bg-rose-500/20 border border-rose-300 dark:border-rose-500/30' : 'bg-white dark:bg-white/5'}`}>
+                            <span className={`text-base sm:text-lg font-black font-mono ${isCritical ? 'text-rose-700 dark:text-rose-400' : 'text-slate-950 dark:text-white'}`}>
                               {String(item.hours).padStart(2, '0')}
                             </span>
-                            <span className="block text-xs font-black uppercase text-gray-400 tracking-wider">Hrs</span>
+                            <span className="block text-xs font-black uppercase text-slate-600 dark:text-gray-400 tracking-wider">Hrs</span>
                           </div>
-                          <span className="text-gray-400 font-bold">:</span>
-                          <div className="px-3 py-1.5 rounded-xl bg-white/5 text-center min-w-[50px]">
-                            <span className="text-base sm:text-lg font-black text-white font-mono">
+                          <span className="text-slate-500 dark:text-gray-400 font-bold">:</span>
+                          <div className="px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 text-center min-w-[50px] shadow-sm dark:shadow-none">
+                            <span className="text-base sm:text-lg font-black text-slate-950 dark:text-white font-mono">
                               {String(item.minutes).padStart(2, '0')}
                             </span>
-                            <span className="block text-xs font-black uppercase text-gray-400 tracking-wider">Min</span>
+                            <span className="block text-xs font-black uppercase text-slate-600 dark:text-gray-400 tracking-wider">Min</span>
                           </div>
-                          <span className="text-gray-400 font-bold">:</span>
-                          <div className="px-3 py-1.5 rounded-xl bg-white/5 text-center min-w-[50px]">
-                            <span className="text-base sm:text-lg font-black text-purple-400 font-mono">
+                          <span className="text-slate-500 dark:text-gray-400 font-bold">:</span>
+                          <div className="px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 text-center min-w-[50px] shadow-sm dark:shadow-none">
+                            <span className="text-base sm:text-lg font-black text-violet-700 dark:text-purple-400 font-mono">
                               {String(item.seconds).padStart(2, '0')}
                             </span>
-                            <span className="block text-xs font-black uppercase text-purple-400/80 tracking-wider">Sec</span>
+                            <span className="block text-xs font-black uppercase text-violet-700/80 dark:text-purple-400/80 tracking-wider">Sec</span>
                           </div>
                         </div>
 
@@ -543,7 +543,7 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Add cutoff reminder to Google Calendar"
-                            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors inline-flex items-center justify-center"
+                            className="p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors inline-flex items-center justify-center"
                           >
                             <CalendarPlus size={16} />
                           </a>
@@ -551,14 +551,14 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                           <button
                             onClick={(e) => handleDownloadIcs(item, e)}
                             title="Download iCal (.ics) file"
-                            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors text-xs font-bold"
+                            className="p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors text-xs font-bold"
                           >
                             .ICS
                           </button>
 
                           <button
                             onClick={() => setExpandedId(isExpanded ? null : item.id)}
-                            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            className="p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors"
                             title="Toggle Checklist & Details"
                           >
                             {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -569,25 +569,25 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
 
                     {/* Expandable Checklist & Eligibility Drawer */}
                     {isExpanded && (
-                      <div className="mt-5 pt-4 border-t border-white/5 space-y-4 animate-in slide-in-from-top-2 duration-200">
+                      <div className="mt-5 pt-4 border-t border-slate-200 dark:border-white/5 space-y-4 animate-in slide-in-from-top-2 duration-200">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="bg-black/40 p-4 rounded-xl border border-white/5">
-                            <h5 className="text-xs font-bold text-gray-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                              <Info size={14} className="text-purple-400" /> Eligibility Summary
+                          <div className="bg-slate-50 dark:bg-black/40 p-4 rounded-xl border border-slate-200 dark:border-white/5">
+                            <h5 className="text-xs font-bold text-slate-800 dark:text-gray-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                              <Info size={14} className="text-violet-700 dark:text-purple-400" /> Eligibility Summary
                             </h5>
-                            <p className="text-xs text-gray-400 leading-relaxed">
+                            <p className="text-xs text-slate-700 dark:text-gray-400 leading-relaxed">
                               {item.eligibilitySummary || 'Standard South African SMME eligibility criteria apply.'}
                             </p>
                           </div>
 
-                          <div className="bg-black/40 p-4 rounded-xl border border-white/5">
-                            <h5 className="text-xs font-bold text-gray-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                              <FileText size={14} className="text-emerald-400" /> Mandatory Checklist Before Cutoff
+                          <div className="bg-slate-50 dark:bg-black/40 p-4 rounded-xl border border-slate-200 dark:border-white/5">
+                            <h5 className="text-xs font-bold text-slate-800 dark:text-gray-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                              <FileText size={14} className="text-emerald-700 dark:text-emerald-400" /> Mandatory Checklist Before Cutoff
                             </h5>
                             <div className="space-y-1.5">
                               {(item.requiredDocs || ['Business Plan', 'CIPC Docs', 'Tax Clearance']).map((doc, idx) => (
-                                <div key={idx} className="flex items-center gap-2 text-xs text-gray-400">
-                                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                                <div key={idx} className="flex items-center gap-2 text-xs text-slate-700 dark:text-gray-400">
+                                  <CheckCircle2 size={13} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                                   <span className="truncate">{doc}</span>
                                 </div>
                               ))}
@@ -596,15 +596,15 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                         </div>
 
                         <div className="flex justify-between items-center text-xs pt-1">
-                          <span className="text-xs text-gray-400">
-                            Opportunity ID: <span className="font-mono text-gray-400">{item.opportunityId}</span>
+                          <span className="text-xs text-slate-600 dark:text-gray-400">
+                            Opportunity ID: <span className="font-mono text-slate-700 dark:text-gray-400">{item.opportunityId}</span>
                           </span>
                           {item.applicationUrl && (
                             <a
                               href={item.applicationUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-purple-400 hover:text-purple-300 inline-flex items-center gap-1 font-bold text-xs"
+                              className="text-violet-700 dark:text-purple-400 hover:text-violet-900 dark:hover:text-purple-300 inline-flex items-center gap-1 font-bold text-xs"
                             >
                               Official Portal <ExternalLink size={12} />
                             </a>
@@ -623,7 +623,7 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
       {/* Modal: Track Custom Cutoff */}
       {customDeadlineModal && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm animate-in fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setCustomDeadlineModal(false);
           }}
@@ -634,30 +634,30 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
             aria-modal="true"
             aria-labelledby="custom-cutoff-modal-title"
             tabIndex={-1}
-            className="bg-[#0f0f1f] border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative focus:outline-none"
+            className="bg-white dark:bg-[#0f0f1f] border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative focus:outline-none"
           >
             <button
               type="button"
               onClick={() => setCustomDeadlineModal(false)}
               aria-label="Close custom cutoff modal"
-              className="absolute top-6 right-6 text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              className="absolute top-6 right-6 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
               <X size={20} />
             </button>
 
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2.5 rounded-xl bg-purple-500/20 text-purple-400">
+              <div className="p-2.5 rounded-xl bg-violet-100 dark:bg-purple-500/20 text-violet-700 dark:text-purple-400">
                 <CalendarPlus size={22} />
               </div>
               <div>
-                <h3 id="custom-cutoff-modal-title" className="text-lg font-black text-white">Track Custom Cutoff</h3>
-                <p className="text-xs text-gray-400">Add an external grant, municipal RFP, or tender deadline.</p>
+                <h3 id="custom-cutoff-modal-title" className="text-lg font-black text-slate-950 dark:text-white">Track Custom Cutoff</h3>
+                <p className="text-xs text-slate-600 dark:text-gray-400">Add an external grant, municipal RFP, or tender deadline.</p>
               </div>
             </div>
 
             <form onSubmit={handleAddCustomDeadline} className="space-y-4">
               <div>
-                <label htmlFor="cutoff-title" className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="cutoff-title" className="block text-xs font-bold text-slate-800 dark:text-gray-300 uppercase tracking-wider mb-1.5">
                   Opportunity or Tender Name
                 </label>
                 <input
@@ -667,12 +667,12 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
                   placeholder="e.g. City of Joburg Youth SMME Grant"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
+                  className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-950 dark:text-white placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="cutoff-issuer" className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="cutoff-issuer" className="block text-xs font-bold text-slate-800 dark:text-gray-300 uppercase tracking-wider mb-1.5">
                   Funding Institution / Issuer
                 </label>
                 <input
@@ -681,12 +681,12 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                   value={customIssuer}
                   onChange={(e) => setCustomIssuer(e.target.value)}
                   placeholder="e.g. City of Johannesburg"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
+                  className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-950 dark:text-white placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="cutoff-amount" className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="cutoff-amount" className="block text-xs font-bold text-slate-800 dark:text-gray-300 uppercase tracking-wider mb-1.5">
                   Grant / Funding Amount
                 </label>
                 <input
@@ -695,12 +695,12 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
                   placeholder="e.g. Up to R250,000"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
+                  className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-950 dark:text-white placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="cutoff-date" className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="cutoff-date" className="block text-xs font-bold text-slate-800 dark:text-gray-300 uppercase tracking-wider mb-1.5">
                   Cutoff Date & Time (SAST)
                 </label>
                 <input
@@ -709,9 +709,9 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                   required
                   value={customDate}
                   onChange={(e) => setCustomDate(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
+                  className="w-full bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-950 dark:text-white placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500"
                 />
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-slate-600 dark:text-gray-400 mt-1">
                   If set within 48 hours, an urgent notification will be automatically triggered!
                 </p>
               </div>
@@ -720,7 +720,7 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
                 <button
                   type="button"
                   onClick={() => setCustomDeadlineModal(false)}
-                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-gray-400 hover:text-white"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-xs font-bold text-slate-700 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white"
                 >
                   Cancel
                 </button>

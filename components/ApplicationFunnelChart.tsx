@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Application, ApplicationStatus } from '../types';
+import { useTheme } from '../src/context/ThemeContext';
 
 interface ApplicationFunnelChartProps {
   applications: Application[];
@@ -21,6 +22,8 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
   onBrowseFunding,
   onNavigateToApplications
 }) => {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   // Aggregate counts per stage
   const stageStats = useMemo(() => {
     let drafts = 0;
@@ -122,12 +125,12 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden group w-full min-w-0 border border-white/10 flex flex-col justify-between"
+      className="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden group w-full min-w-0 border border-slate-200 dark:border-white/10 flex flex-col justify-between"
     >
       <motion.div 
         animate={{ opacity: [0.35, 0.65, 0.35], scale: [1, 1.05, 1] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-0 right-0 w-72 h-72 bg-blue-500/10 blur-[80px] pointer-events-none" 
+        className="hidden dark:block absolute top-0 right-0 w-72 h-72 bg-blue-500/10 blur-[80px] pointer-events-none" 
       />
 
       <div>
@@ -135,12 +138,12 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="p-2 rounded-xl bg-blue-500/20 text-blue-400">
+              <div className="p-2 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400">
                 <Layers size={18} />
               </div>
-              <h3 className="text-lg sm:text-xl font-black text-white">Application Stage Funnel</h3>
+              <h3 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white">Application Stage Funnel</h3>
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-slate-600 dark:text-gray-400">
               Pipeline conversion velocity from draft to awarded capital
             </p>
           </div>
@@ -151,11 +154,11 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             transition={{ duration: 0.4, delay: 0.15 }}
             className="flex items-center gap-2"
           >
-            <span className="px-3 py-1 rounded-xl bg-white/5 border border-white/10 text-xs font-mono font-bold text-gray-300">
+            <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono font-bold text-slate-800 dark:text-gray-300">
               {stageStats.totalStarted} Total Apps
             </span>
             {stageStats.rejected > 0 && (
-              <span className="px-2.5 py-1 rounded-xl bg-red-500/10 border border-red-500/20 text-xs font-mono font-bold text-red-400 flex items-center gap-1">
+              <span className="px-2.5 py-1 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-xs font-mono font-bold text-red-700 dark:text-red-400 flex items-center gap-1">
                 <XCircle size={12} /> {stageStats.rejected} Needs Rework
               </span>
             )}
@@ -180,15 +183,15 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
                   ];
                 }}
                 contentStyle={{
-                  backgroundColor: 'rgba(10, 10, 24, 0.95)',
-                  borderColor: 'rgba(255, 255, 255, 0.15)',
+                  backgroundColor: isDark ? 'rgba(10, 10, 24, 0.95)' : '#ffffff',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#cbd5e1',
                   borderRadius: '1rem',
-                  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+                  boxShadow: isDark ? '0 20px 25px -5px rgba(0, 0, 0, 0.5)' : '0 10px 25px -5px rgba(15, 23, 42, 0.12)',
                   backdropFilter: 'blur(12px)',
                   fontSize: '12px'
                 }}
-                itemStyle={{ color: '#fff' }}
-                labelStyle={{ color: '#94a3b8', fontWeight: 'bold' }}
+                itemStyle={{ color: isDark ? '#ffffff' : '#0b1120', fontWeight: 600 }}
+                labelStyle={{ color: isDark ? '#94a3b8' : '#475569', fontWeight: 'bold' }}
               />
               <Funnel
                 dataKey="value"
@@ -202,7 +205,7 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
                 ))}
                 <LabelList 
                   position="right" 
-                  fill="#ffffff" 
+                  fill={isDark ? '#ffffff' : '#0b1120'} 
                   stroke="none" 
                   dataKey="name" 
                   fontSize={11}
@@ -220,11 +223,11 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.28, ease: "easeOut" }}
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
-            className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-purple-500/10"
+            className="p-3 rounded-2xl bg-violet-50 dark:bg-purple-500/10 border border-violet-200 dark:border-purple-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-purple-500/10"
           >
-            <span className="text-xs uppercase font-black text-purple-400 block tracking-wider mb-0.5">1. In Draft</span>
-            <span className="text-base font-mono font-black text-white">{stageStats.drafts}</span>
-            <span className="text-xs text-gray-400 block mt-0.5">Preparing Docs</span>
+            <span className="text-xs uppercase font-black text-violet-700 dark:text-purple-400 block tracking-wider mb-0.5">1. In Draft</span>
+            <span className="text-base font-mono font-black text-slate-950 dark:text-white">{stageStats.drafts}</span>
+            <span className="text-xs text-slate-600 dark:text-gray-400 block mt-0.5">Preparing Docs</span>
           </motion.div>
 
           <motion.div 
@@ -232,11 +235,11 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.35, ease: "easeOut" }}
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
-            className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-blue-500/10"
+            className="p-3 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-blue-500/10"
           >
-            <span className="text-xs uppercase font-black text-blue-400 block tracking-wider mb-0.5">2. Submitted</span>
-            <span className="text-base font-mono font-black text-white">{stageStats.submitted}</span>
-            <span className="text-xs text-blue-400/80 font-bold block mt-0.5">{stageStats.submissionRate}% rate</span>
+            <span className="text-xs uppercase font-black text-blue-700 dark:text-blue-400 block tracking-wider mb-0.5">2. Submitted</span>
+            <span className="text-base font-mono font-black text-slate-950 dark:text-white">{stageStats.submitted}</span>
+            <span className="text-xs text-blue-700 dark:text-blue-400/80 font-bold block mt-0.5">{stageStats.submissionRate}% rate</span>
           </motion.div>
 
           <motion.div 
@@ -244,11 +247,11 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.42, ease: "easeOut" }}
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
-            className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-amber-500/10"
+            className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-amber-500/10"
           >
-            <span className="text-xs uppercase font-black text-amber-400 block tracking-wider mb-0.5">3. In Review</span>
-            <span className="text-base font-mono font-black text-white">{stageStats.underReview}</span>
-            <span className="text-xs text-amber-400/80 font-bold block mt-0.5">Due Diligence</span>
+            <span className="text-xs uppercase font-black text-amber-800 dark:text-amber-400 block tracking-wider mb-0.5">3. In Review</span>
+            <span className="text-base font-mono font-black text-slate-950 dark:text-white">{stageStats.underReview}</span>
+            <span className="text-xs text-amber-800 dark:text-amber-400/80 font-bold block mt-0.5">Due Diligence</span>
           </motion.div>
 
           <motion.div 
@@ -256,11 +259,11 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.49, ease: "easeOut" }}
             whileHover={{ y: -2, transition: { duration: 0.15 } }}
-            className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-emerald-500/10"
+            className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-center transition-shadow hover:shadow-lg hover:shadow-emerald-500/10"
           >
-            <span className="text-xs uppercase font-black text-emerald-400 block tracking-wider mb-0.5">4. Awarded</span>
-            <span className="text-base font-mono font-black text-white">{stageStats.approved}</span>
-            <span className="text-xs text-emerald-400/80 font-bold block mt-0.5">{stageStats.approvalRate}% success</span>
+            <span className="text-xs uppercase font-black text-emerald-700 dark:text-emerald-400 block tracking-wider mb-0.5">4. Awarded</span>
+            <span className="text-base font-mono font-black text-slate-950 dark:text-white">{stageStats.approved}</span>
+            <span className="text-xs text-emerald-700 dark:text-emerald-400/80 font-bold block mt-0.5">{stageStats.approvalRate}% success</span>
           </motion.div>
         </div>
       </div>
@@ -270,9 +273,9 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.4, delay: 0.55 }}
-        className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-xs relative z-10"
+        className="mt-5 pt-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs relative z-10"
       >
-        <span className="text-gray-400">
+        <span className="text-slate-600 dark:text-gray-400">
           {stageStats.totalStarted === 0 
             ? 'No applications started yet. Cohort benchmarks shown.' 
             : `${stageStats.approved} approved out of ${stageStats.totalStarted} total submissions`}
@@ -280,14 +283,14 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
         {onNavigateToApplications ? (
           <button 
             onClick={onNavigateToApplications}
-            className="text-blue-400 hover:text-blue-300 font-bold inline-flex items-center gap-1 group"
+            className="text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-bold inline-flex items-center gap-1 group"
           >
             Manage Applications <ChevronRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
           </button>
         ) : onBrowseFunding ? (
           <button 
             onClick={onBrowseFunding}
-            className="text-blue-400 hover:text-blue-300 font-bold inline-flex items-center gap-1 group"
+            className="text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-bold inline-flex items-center gap-1 group"
           >
             Explore Grants <ChevronRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
           </button>

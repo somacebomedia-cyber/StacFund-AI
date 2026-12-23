@@ -78,6 +78,50 @@ const INJECTED_STYLES = `
       drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.5));
   }
 
+  /* Daylight High-Contrast Overrides for Outdoor Readability */
+  html:not(.dark) .sf-cinematic {
+    --dh-bg: #f4f6fa;
+    --dh-fg: #0b1120;
+    --dh-accent: #6d28d9;
+    --dh-accent-deep: #4c1d95;
+    --dh-raised: #ffffff;
+    --dh-edge: rgba(15, 23, 42, 0.14);
+    --dh-faint: #6d28d9;
+  }
+
+  html:not(.dark) .sf-cinematic .film-grain {
+    opacity: 0.02;
+  }
+
+  html:not(.dark) .sf-cinematic .bg-grid-theme {
+    background-image:
+      linear-gradient(to right, rgba(15, 23, 42, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+  }
+
+  html:not(.dark) .sf-cinematic .text-3d-matte {
+    color: #0b1120;
+    text-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  html:not(.dark) .sf-cinematic .text-silver-matte {
+    background: linear-gradient(180deg, #0b1120 0%, #4c1d95 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0px 4px 12px rgba(109, 40, 217, 0.14));
+  }
+
+  html:not(.dark) .sf-cinematic .dh-wave {
+    --dh-bg: #f4f6fa;
+    --dh-wave-colour: #6d28d9;
+  }
+
+  html:not(.dark) .sf-cinematic .dh-wave--phone {
+    --dh-bg: #070917;
+    --dh-wave-colour: #7c5cff;
+  }
+
   .sf-cinematic .text-card-silver-matte {
     background: linear-gradient(180deg, #ffffff 0%, #a5b4fc 100%);
     -webkit-background-clip: text;
@@ -1405,13 +1449,13 @@ export function CinematicHero({
   return (
     <div
       ref={trackRef}
-      className={cn('sf-cinematic relative w-full bg-[#050510]', className)}
+      className={cn('sf-cinematic relative w-full bg-[#f4f6fa] dark:bg-[#050510]', className)}
       style={{ height: `calc(100vh + ${scrollDistancePx}px)` }}
       {...props}
     >
       <div
         ref={containerRef}
-        className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center bg-[#050510] text-white antialiased"
+        className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white antialiased"
         style={{ perspective: '1500px' }}
       >
         <style dangerouslySetInnerHTML={{ __html: INJECTED_STYLES }} />

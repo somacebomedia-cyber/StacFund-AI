@@ -44,8 +44,8 @@ interface FormAutofillWizardProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:border-cyan-400/60 focus:outline-none';
-const LABEL_CLASS = 'mb-1 block text-xs font-bold uppercase tracking-widest text-gray-400';
+  'w-full rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2.5 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:border-cyan-600 dark:focus:border-cyan-400/60 focus:outline-none';
+const LABEL_CLASS = 'mb-1 block text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-gray-400';
 
 interface Generated {
   kind: 'pdf' | 'json';
@@ -260,15 +260,15 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
     const label = (
       <span className={LABEL_CLASS}>
         {q.label}
-        {q.required && <span className="text-red-300"> *</span>}
-        {profileChip && <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs normal-case tracking-normal text-emerald-300">from your profile</span>}
+        {q.required && <span className="text-red-700 dark:text-red-300"> *</span>}
+        {profileChip && <span className="ml-2 rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-2 py-0.5 text-xs normal-case tracking-normal text-emerald-800 dark:text-emerald-300">from your profile</span>}
       </span>
     );
     let control: React.ReactNode;
     if (q.type === 'check') {
       return (
-        <label key={q.key} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-gray-200">
-          <input type="checkbox" className="mt-1" checked={value === 'yes'} onChange={(e) => setAnswer(q.key, e.target.checked ? 'yes' : '')} />
+        <label key={q.key} className="flex items-start gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] p-3 text-sm text-slate-800 dark:text-gray-200">
+          <input type="checkbox" className="mt-1 accent-cyan-600" checked={value === 'yes'} onChange={(e) => setAnswer(q.key, e.target.checked ? 'yes' : '')} />
           <span>{q.label}</span>
         </label>
       );
@@ -277,9 +277,9 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
       control =
         q.options.length > 4 ? (
           <select className={INPUT_CLASS} value={value} onChange={(e) => setAnswer(q.key, e.target.value)}>
-            <option value="">Choose…</option>
+            <option value="" className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">Choose…</option>
             {q.options.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+              <option key={o.value} value={o.value} className="bg-white dark:bg-[#0a0a1a] text-slate-950 dark:text-white">{o.label}</option>
             ))}
           </select>
         ) : (
@@ -290,7 +290,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
                 type="button"
                 onClick={() => setAnswer(q.key, o.value)}
                 aria-pressed={value === o.value}
-                className={`w-full rounded-xl border px-3 py-3 text-left text-sm transition ${value === o.value ? 'border-cyan-400 bg-cyan-500/15 text-white' : 'border-white/10 bg-white/5 text-gray-300'}`}
+                className={`w-full rounded-xl border px-3 py-3 text-left text-sm transition ${value === o.value ? 'border-cyan-600 dark:border-cyan-400 bg-cyan-50 dark:bg-cyan-500/15 text-slate-950 dark:text-white font-semibold' : 'border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-white/10'}`}
               >
                 {o.label}
               </button>
@@ -301,7 +301,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
       control = (
         <>
           <textarea rows={5} className={INPUT_CLASS} value={value} maxLength={q.maxLength} onChange={(e) => setAnswer(q.key, e.target.value)} />
-          {q.maxLength && <span className="mt-1 block text-right text-xs text-gray-400">{value.length}/{q.maxLength}</span>}
+          {q.maxLength && <span className="mt-1 block text-right text-xs text-slate-600 dark:text-gray-400">{value.length}/{q.maxLength}</span>}
         </>
       );
     } else {
@@ -322,9 +322,9 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
           {label}
           {control}
         </label>
-        {q.help && <p className="mt-1 text-xs text-gray-400">{q.help}</p>}
-        {err && <p className="mt-1 text-xs text-red-300">{err}</p>}
-        {!err && warn && <p className="mt-1 text-xs text-amber-300">{warn}</p>}
+        {q.help && <p className="mt-1 text-xs text-slate-600 dark:text-gray-400">{q.help}</p>}
+        {err && <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">{err}</p>}
+        {!err && warn && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300 font-medium">{warn}</p>}
       </div>
     );
   };
@@ -334,11 +334,11 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
     const shown = rowsShown[g.id] ?? 1;
     return (
       <div key={g.id} className="space-y-3">
-        <h4 className="text-xs font-black uppercase tracking-widest text-cyan-300">{g.title}</h4>
-        {g.help && <p className="text-xs text-gray-400">{g.help}</p>}
+        <h4 className="text-xs font-black uppercase tracking-widest text-cyan-800 dark:text-cyan-300">{g.title}</h4>
+        {g.help && <p className="text-xs text-slate-600 dark:text-gray-400">{g.help}</p>}
         {Array.from({ length: shown }, (_, i) => i + 1).map((row) => (
-          <div key={row} className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-            <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Row {row}</p>
+          <div key={row} className="space-y-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] p-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-gray-400">Row {row}</p>
             <div className="grid grid-cols-2 gap-2">
               {g.columns.map((c) => {
                 const key = g.keyFor(row, c.field);
@@ -348,7 +348,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
                   <label key={key} className="block">
                     <span className={LABEL_CLASS}>
                       {c.label}
-                      {profileChip && <span className="ml-1 text-xs normal-case tracking-normal text-emerald-300">(profile)</span>}
+                      {profileChip && <span className="ml-1 text-xs normal-case tracking-normal text-emerald-700 dark:text-emerald-300">(profile)</span>}
                     </span>
                     <input
                       className={INPUT_CLASS}
@@ -358,7 +358,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
                       placeholder={c.placeholder}
                       onChange={(e) => setAnswer(key, c.type === 'number' ? digitsOnly(e.target.value, c.maxLength) : e.target.value)}
                     />
-                    {err && <span className="mt-1 block text-xs text-red-300">{err}</span>}
+                    {err && <span className="mt-1 block text-xs text-red-700 dark:text-red-300 font-medium">{err}</span>}
                   </label>
                 );
               })}
@@ -366,7 +366,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
           </div>
         ))}
         {shown < g.maxRows && (
-          <button type="button" onClick={() => setRowsShown((p) => ({ ...p, [g.id]: shown + 1 }))} className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-cyan-300">
+          <button type="button" onClick={() => setRowsShown((p) => ({ ...p, [g.id]: shown + 1 }))} className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-cyan-700 dark:text-cyan-300 hover:underline">
             <Plus size={14} /> Add another row
           </button>
         )}
@@ -380,35 +380,35 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
   // ── Layout ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/90 backdrop-blur-md sm:p-4">
+    <div className="fixed inset-0 z-[210] flex items-center justify-center bg-slate-950/60 dark:bg-black/90 backdrop-blur-md sm:p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="autofill-wizard-title"
         tabIndex={-1}
-        className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-white/10 bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem] focus:outline-none"
+        className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden border border-slate-200 dark:border-white/10 bg-[#f4f6fa] dark:bg-[#0a0a1a] shadow-2xl sm:h-[92vh] sm:rounded-[2rem] focus:outline-none"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
+        <header className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a] px-5 py-4">
           <div>
-            <h2 id="autofill-wizard-title" className="text-lg font-black text-white">{isPortal ? 'Prepare your online application' : 'Fill the official form'}</h2>
-            <p className="text-xs text-gray-400">{template.title}</p>
+            <h2 id="autofill-wizard-title" className="text-lg font-black text-slate-950 dark:text-white">{isPortal ? 'Prepare your online application' : 'Fill the official form'}</h2>
+            <p className="text-xs text-slate-600 dark:text-gray-400">{template.title}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400" aria-label="Close official form wizard">
+          <button type="button" onClick={onClose} className="rounded-full bg-slate-100 dark:bg-white/10 p-2 text-slate-700 dark:text-white transition hover:bg-slate-200 dark:hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:focus-visible:ring-cyan-400" aria-label="Close official form wizard">
             <X size={20} />
           </button>
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
           {loading ? (
-            <p className="flex items-center gap-2 text-sm text-gray-400">
+            <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-gray-400">
               <Loader2 size={16} className="animate-spin" /> Getting your details…
             </p>
           ) : result ? (
             result.kind === 'json' ? (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm text-emerald-100">
-                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} /> Your portal answers are ready</p>
+                <div className="rounded-2xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-5 text-sm text-emerald-950 dark:text-emerald-100">
+                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-400" /> Your portal answers are ready</p>
                   <p className="mt-1.5 opacity-90">
                     Open the official portal below and click Copy beside each answer as you move through the form. You submit and sign directly on the funder&apos;s portal.
                   </p>
@@ -418,7 +418,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
                     href={result.portalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-500 px-5 py-3.5 text-xs font-black uppercase tracking-wider text-black hover:bg-cyan-400 transition-colors whitespace-nowrap"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-600 dark:bg-cyan-500 px-5 py-3.5 text-xs font-black uppercase tracking-wider text-white dark:text-black hover:bg-cyan-700 dark:hover:bg-cyan-400 transition-colors whitespace-nowrap"
                   >
                     <ExternalLink size={16} /> Open Official Portal
                   </a>
@@ -441,53 +441,53 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
                 <button
                   type="button"
                   onClick={() => setResult(null)}
-                  className="w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-bold text-white hover:bg-white/[0.04] transition-colors"
+                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-transparent px-4 py-3 text-sm font-bold text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors"
                 >
                   Edit an answer
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm text-emerald-100">
-                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} /> Your form is ready</p>
+                <div className="rounded-2xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-5 text-sm text-emerald-950 dark:text-emerald-100">
+                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-400" /> Your form is ready</p>
                   <p className="mt-2 opacity-90">Print it, sign and date it yourself, add certified copies of your documents, and hand it in at your nearest local or district municipal office. Emailed forms are not accepted.</p>
                 </div>
                 {result.cutLabels && result.cutLabels.length > 0 && (
-                  <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+                  <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 text-sm text-amber-950 dark:text-amber-100">
                     <p className="font-bold">These answers were too long for their box and were shortened:</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">{result.cutLabels.map((l) => <li key={l}>{l}</li>)}</ul>
                     <p className="mt-2 text-xs opacity-90">Make them shorter and create the PDF again, or attach one extra page, which the form allows.</p>
                   </div>
                 )}
                 {result.url && result.fileName && (
-                  <a href={result.url} download={result.fileName} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-500 px-4 py-4 text-sm font-black uppercase tracking-widest text-black hover:bg-cyan-400">
+                  <a href={result.url} download={result.fileName} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 dark:bg-cyan-500 px-4 py-4 text-sm font-black uppercase tracking-widest text-white dark:text-black hover:bg-cyan-700 dark:hover:bg-cyan-400">
                     <Download size={18} /> Download the filled PDF
                   </a>
                 )}
-                <button type="button" onClick={() => setResult(null)} className="w-full rounded-2xl border border-white/15 px-4 py-3 text-sm font-bold text-white">
+                <button type="button" onClick={() => setResult(null)} className="w-full rounded-2xl border border-slate-300 dark:border-white/15 bg-white dark:bg-transparent px-4 py-3 text-sm font-bold text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-white/5">
                   Change an answer
                 </button>
               </div>
             )
           ) : (
             <>
-              <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-gray-300">
+              <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4 text-sm text-slate-700 dark:text-gray-300 shadow-sm dark:shadow-none">
                 {template.intro.map((line) => (
-                  <p key={line} className="flex items-start gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-400" /> {line}</p>
+                  <p key={line} className="flex items-start gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400" /> {line}</p>
                 ))}
                 {isPortal && (
                   <details className="pt-1" open>
-                    <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-cyan-300">How to use this in the portal</summary>
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-gray-400">{(template as PortalFormTemplate).portalInstructions.map((r) => <li key={r}>{r}</li>)}</ul>
+                    <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-cyan-800 dark:text-cyan-300">How to use this in the portal</summary>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600 dark:text-gray-400">{(template as PortalFormTemplate).portalInstructions.map((r) => <li key={r}>{r}</li>)}</ul>
                   </details>
                 )}
                 <details className="pt-1">
-                  <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-cyan-300">The fund’s rules, from the form</summary>
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-gray-400">{template.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+                  <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-cyan-800 dark:text-cyan-300">The fund’s rules, from the form</summary>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600 dark:text-gray-400">{template.rules.map((r) => <li key={r}>{r}</li>)}</ul>
                 </details>
                 <details>
-                  <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-cyan-300">What this will never fill in</summary>
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-gray-400">{template.neverFilled.map((r) => <li key={r}>{r}</li>)}</ul>
+                  <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-cyan-800 dark:text-cyan-300">What this will never fill in</summary>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600 dark:text-gray-400">{template.neverFilled.map((r) => <li key={r}>{r}</li>)}</ul>
                 </details>
               </div>
 
@@ -495,17 +495,17 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
                 const isOpen = open === section.id;
                 const missing = missingIn(section);
                 return (
-                  <section key={section.id} className="rounded-2xl border border-white/10 bg-white/[0.02]">
+                  <section key={section.id} className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] shadow-sm dark:shadow-none">
                     <button type="button" onClick={() => setOpen(isOpen ? '' : section.id)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left">
-                      <span className="text-sm font-black text-white">{section.title}</span>
+                      <span className="text-sm font-black text-slate-950 dark:text-white">{section.title}</span>
                       <span className="flex items-center gap-2 text-xs font-bold">
-                        {missing > 0 ? <span className={showErrors ? 'text-red-300' : 'text-amber-300'}>{missing} to fill</span> : <span className="text-emerald-300">done</span>}
-                        <ChevronDown size={16} className={`transition ${isOpen ? 'rotate-180' : ''}`} />
+                        {missing > 0 ? <span className={showErrors ? 'text-red-700 dark:text-red-300' : 'text-amber-800 dark:text-amber-300'}>{missing} to fill</span> : <span className="text-emerald-700 dark:text-emerald-300">done</span>}
+                        <ChevronDown size={16} className={`text-slate-600 dark:text-gray-300 transition ${isOpen ? 'rotate-180' : ''}`} />
                       </span>
                     </button>
                     {isOpen && (
                       <div className="space-y-4 px-4 pb-4">
-                        {section.intro && <p className="text-xs text-gray-400">{section.intro}</p>}
+                        {section.intro && <p className="text-xs text-slate-600 dark:text-gray-400">{section.intro}</p>}
                         {section.questions.map(renderQuestion)}
                         {(section.rowGroups ?? []).map(renderRowGroup)}
                       </div>
@@ -515,38 +515,38 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
               })}
 
               {generalWarnings.length > 0 && (
-                <div className="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
-                  <p className="flex items-center gap-2 text-sm font-bold"><AlertTriangle size={16} /> Check before you print</p>
+                <div className="space-y-2 rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 text-xs text-amber-950 dark:text-amber-100">
+                  <p className="flex items-center gap-2 text-sm font-bold"><AlertTriangle size={16} className="text-amber-700 dark:text-amber-300" /> Check before you print</p>
                   <ul className="list-disc space-y-1 pl-5">{generalWarnings.map((w) => <li key={w.message}>{w.message}</li>)}</ul>
                 </div>
               )}
 
-              <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-gray-200">
-                <input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              <label className="flex items-start gap-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4 text-sm text-slate-800 dark:text-gray-200 shadow-sm dark:shadow-none">
+                <input type="checkbox" className="mt-1 accent-cyan-600" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
                 <span>{isPortal ? 'I checked every answer. They are true and complete, and I understand I will copy them into the official portal and submit my application there.' : 'I checked every answer. They are true and complete, and I understand I must sign and date the form myself.'}</span>
               </label>
-              {showErrors && !confirmed && validation.errors.length === 0 && <p className="text-xs text-red-300">Tick the box above to confirm your answers.</p>}
+              {showErrors && !confirmed && validation.errors.length === 0 && <p className="text-xs text-red-700 dark:text-red-300 font-medium">Tick the box above to confirm your answers.</p>}
               {showErrors && validation.errors.length > 0 && (
-                <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-100">
+                <div className="rounded-2xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4 text-xs text-red-950 dark:text-red-100">
                   <p className="font-bold">Still needed before preparing your {isPortal ? 'portal answers' : 'PDF'}:</p>
                   <ul className="mt-2 list-disc space-y-1 pl-5">{validation.errors.map((e) => <li key={`${e.key}-${e.message}`}>{e.message}</li>)}</ul>
                 </div>
               )}
-              {failure && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{failure}</p>}
+              {failure && <p className="rounded-xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-900 dark:text-red-200">{failure}</p>}
             </>
           )}
         </div>
 
         {!loading && !result && (
-          <footer className="grid grid-cols-3 gap-2 border-t border-white/10 bg-[#0a0a1a] px-4 py-3">
-            <button type="button" onClick={startAgain} className="rounded-xl border border-white/15 px-3 py-3 text-xs font-black uppercase tracking-widest text-gray-300">
+          <footer className="grid grid-cols-3 gap-2 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a] px-4 py-3">
+            <button type="button" onClick={startAgain} className="rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-transparent hover:bg-slate-100 dark:hover:bg-white/5 px-3 py-3 text-xs font-black uppercase tracking-widest text-slate-700 dark:text-gray-300">
               Start again
             </button>
             <button
               type="button"
               onClick={() => void generate()}
               disabled={generating}
-              className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-3 py-3 text-xs font-black uppercase tracking-widest text-black disabled:opacity-50"
+              className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-cyan-600 dark:bg-cyan-500 hover:bg-cyan-700 dark:hover:bg-cyan-400 px-3 py-3 text-xs font-black uppercase tracking-widest text-white dark:text-black disabled:opacity-50"
             >
               {generating ? <Loader2 size={14} className="animate-spin" /> : isPortal ? <Copy size={14} /> : <Download size={14} />} {isPortal ? 'Prepare Portal Answers' : 'Create my PDF'}
             </button>

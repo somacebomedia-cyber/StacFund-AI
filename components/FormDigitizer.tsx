@@ -198,35 +198,35 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
   const isPdf = fileMimeType === 'application/pdf';
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/60 dark:bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="form-digitizer-title"
         tabIndex={-1}
-        className="relative w-full max-w-5xl h-[90vh] bg-[#0a0a1a] rounded-[2rem] border border-white/10 shadow-2xl overflow-hidden flex flex-col md:flex-row focus:outline-none"
+        className="relative w-full max-w-5xl h-[90vh] bg-white dark:bg-[#0a0a1a] rounded-[2rem] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col md:flex-row focus:outline-none"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close form digitizer"
-          className="absolute top-4 right-4 z-50 p-2 rounded-full bg-black/50 hover:bg-white/20 text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          className="absolute top-4 right-4 z-50 p-2 rounded-full bg-slate-100 dark:bg-black/50 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:focus-visible:ring-cyan-400"
         >
           <X size={24} />
         </button>
 
         {/* Left Side: Preview / Upload */}
-        <div className="flex-1 bg-black/50 relative flex flex-col items-center justify-center p-6 border-b md:border-b-0 md:border-r border-white/10">
+        <div className="flex-1 bg-[#f4f6fa] dark:bg-black/50 relative flex flex-col items-center justify-center p-6 border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/10">
           {step === 'upload' ? (
             <div className="text-center w-full max-w-md space-y-8 animate-in zoom-in-95">
-              <div className="w-24 h-24 bg-cyan-500/10 rounded-3xl flex items-center justify-center mx-auto mb-6 relative">
-                <ScanLine size={48} className="text-cyan-400" />
-                <div className="absolute inset-0 border-2 border-cyan-500/30 rounded-3xl animate-pulse"></div>
+              <div className="w-24 h-24 bg-cyan-50 dark:bg-cyan-500/10 rounded-3xl flex items-center justify-center mx-auto mb-6 relative">
+                <ScanLine size={48} className="text-cyan-700 dark:text-cyan-400" />
+                <div className="absolute inset-0 border-2 border-cyan-300 dark:border-cyan-500/30 rounded-3xl animate-pulse"></div>
               </div>
               <div>
-                <h2 id="form-digitizer-title" className="text-3xl font-black mb-2">Digitize Offline Forms</h2>
-                <p className="text-gray-400 text-sm leading-relaxed">
+                <h2 id="form-digitizer-title" className="text-3xl font-black text-slate-950 dark:text-white mb-2">Digitize Offline Forms</h2>
+                <p className="text-slate-600 dark:text-gray-400 text-sm leading-relaxed">
                   Scan physical municipality or funder forms with your camera or upload a PDF. AI will map answers directly from your live business profile.
                 </p>
               </div>
@@ -235,12 +235,12 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="p-6 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-cyan-500/50 transition-all group"
+                  className="p-6 rounded-2xl bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 hover:border-cyan-600 dark:hover:border-cyan-500/50 text-slate-950 dark:text-white transition-all group shadow-sm dark:shadow-none"
                 >
-                  <Upload size={32} className="mx-auto mb-3 text-gray-400 group-hover:text-white" />
+                  <Upload size={32} className="mx-auto mb-3 text-slate-600 dark:text-gray-400 group-hover:text-cyan-700 dark:group-hover:text-white" />
                   <span className="font-bold text-sm">Upload Image / PDF</span>
                 </button>
-                <label className="p-6 rounded-2xl bg-cyan-500 hover:bg-cyan-400 border border-cyan-500 text-black transition-all group cursor-pointer flex flex-col items-center justify-center">
+                <label className="p-6 rounded-2xl bg-cyan-600 dark:bg-cyan-500 hover:bg-cyan-700 dark:hover:bg-cyan-400 border border-cyan-600 dark:border-cyan-500 text-white dark:text-black transition-all group cursor-pointer flex flex-col items-center justify-center shadow-sm">
                   <Camera size={32} className="mx-auto mb-3" />
                   <span className="font-bold text-sm">Scan with Camera</span>
                   <input
@@ -263,10 +263,10 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
           ) : (
             <div className="relative w-full h-full flex items-center justify-center">
               {isPdf ? (
-                <div className="flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/10 text-center max-w-xs">
-                  <FileText size={56} className="text-cyan-400 mb-4" />
-                  <p className="font-bold text-white text-sm break-all">{fileName || 'Uploaded PDF Form'}</p>
-                  <p className="text-xs text-gray-400 mt-1">PDF Document Ready</p>
+                <div className="flex flex-col items-center justify-center p-8 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center max-w-xs shadow-sm dark:shadow-none">
+                  <FileText size={56} className="text-cyan-700 dark:text-cyan-400 mb-4" />
+                  <p className="font-bold text-slate-950 dark:text-white text-sm break-all">{fileName || 'Uploaded PDF Form'}</p>
+                  <p className="text-xs text-slate-600 dark:text-gray-400 mt-1">PDF Document Ready</p>
                 </div>
               ) : filePreview ? (
                 <img
@@ -277,10 +277,10 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
               ) : null}
 
               {step === 'analyzing' && (
-                <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center rounded-xl">
-                  <Loader2 size={48} className="text-cyan-400 animate-spin mb-4" />
-                  <h3 className="text-xl font-bold animate-pulse">AI is reading the form...</h3>
-                  <p className="text-sm text-gray-400">Matching fields to your saved profile</p>
+                <div className="absolute inset-0 bg-white/85 dark:bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center rounded-xl">
+                  <Loader2 size={48} className="text-cyan-700 dark:text-cyan-400 animate-spin mb-4" />
+                  <h3 className="text-xl font-bold text-slate-950 dark:text-white animate-pulse">AI is reading the form...</h3>
+                  <p className="text-sm text-slate-600 dark:text-gray-400">Matching fields to your saved profile</p>
                 </div>
               )}
             </div>
@@ -289,23 +289,23 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
 
         {/* Right Side: Results */}
         {step === 'results' && (
-          <div className="flex-1 flex flex-col h-full bg-[#050510] animate-in slide-in-from-right duration-500 min-h-0">
-            <div className="p-6 border-b border-white/10 bg-[#0a0a1a] shrink-0">
+          <div className="flex-1 flex flex-col h-full bg-[#f4f6fa] dark:bg-[#050510] animate-in slide-in-from-right duration-500 min-h-0">
+            <div className="p-6 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a] shrink-0">
               <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <div className="px-2 py-1 rounded-md bg-cyan-500/10 text-cyan-400 text-xs font-black uppercase tracking-widest">
+                <div className="px-2 py-1 rounded-md bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-transparent text-cyan-800 dark:text-cyan-400 text-xs font-black uppercase tracking-widest">
                   <Sparkles size={10} className="inline mr-1" /> Auto-Fill Ready
                 </div>
-                <div className="px-2 py-1 rounded-md bg-white/5 text-gray-400 text-xs font-black uppercase tracking-widest">
+                <div className="px-2 py-1 rounded-md bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-gray-400 text-xs font-black uppercase tracking-widest">
                   {formFields.filter((f) => f.status === 'filled').length} / {formFields.length} Fields Matched
                 </div>
               </div>
-              <h3 className="text-2xl font-black">Form Assistant</h3>
-              <p className="text-gray-400 text-xs">Copy or transcribe these values onto your application form.</p>
+              <h3 className="text-2xl font-black text-slate-950 dark:text-white">Form Assistant</h3>
+              <p className="text-slate-600 dark:text-gray-400 text-xs">Copy or transcribe these values onto your application form.</p>
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
               {formFields.length === 0 ? (
-                <div className="text-center py-12 text-gray-400 text-sm">
+                <div className="text-center py-12 text-slate-600 dark:text-gray-400 text-sm">
                   No fillable fields were detected in this file. Try a clearer photo or another page.
                 </div>
               ) : (
@@ -319,7 +319,7 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
                   ) as [string, FormField[]][]
                 ).map(([section, fields]) => (
                   <div key={section} className="animate-in fade-in slide-in-from-bottom-2">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-gray-400 mb-3 border-b border-white/5 pb-2">
+                    <h4 className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-gray-400 mb-3 border-b border-slate-200 dark:border-white/5 pb-2">
                       {section}
                     </h4>
                     <div className="space-y-3">
@@ -329,24 +329,24 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
                         return (
                           <div
                             key={fieldKey}
-                            className="flex items-start gap-4 p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors group"
+                            className="flex items-start gap-4 p-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-transparent hover:bg-slate-50 dark:hover:bg-white/10 transition-colors group shadow-sm dark:shadow-none"
                           >
                             <div
                               className={`mt-1 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                                 field.status === 'filled'
-                                  ? 'bg-emerald-500/20 text-emerald-400'
+                                  ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'
                                   : field.status === 'missing'
-                                    ? 'bg-red-500/20 text-red-400'
-                                    : 'bg-amber-500/20 text-amber-400'
+                                    ? 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400'
+                                    : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-400'
                               }`}
                             >
                               {field.status === 'filled' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs text-gray-400 font-bold uppercase mb-0.5">{field.label}</p>
+                              <p className="text-xs text-slate-600 dark:text-gray-400 font-bold uppercase mb-0.5">{field.label}</p>
                               <p
                                 className={`font-medium text-sm break-words ${
-                                  field.status === 'missing' ? 'text-red-400 italic' : 'text-white'
+                                  field.status === 'missing' ? 'text-red-700 dark:text-red-400 italic' : 'text-slate-950 dark:text-white'
                                 }`}
                               >
                                 {field.status === 'missing' ? 'Data missing in profile' : field.value}
@@ -357,10 +357,10 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
                                 type="button"
                                 onClick={() => void handleCopy(field.value, fieldKey)}
                                 aria-label={isCopied ? `Copied ${field.label}` : `Copy ${field.label}`}
-                                className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 sm:opacity-60 sm:group-hover:opacity-100 transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                className="p-2 rounded-lg text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 sm:opacity-75 sm:group-hover:opacity-100 transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:focus-visible:ring-cyan-400"
                                 title={isCopied ? 'Copied!' : 'Copy Value'}
                               >
-                                {isCopied ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
+                                {isCopied ? <Check size={16} className="text-emerald-700 dark:text-emerald-400" /> : <Copy size={16} />}
                               </button>
                             )}
                           </div>
@@ -372,11 +372,11 @@ const FormDigitizer: React.FC<FormDigitizerProps> = ({ user, opportunityId, onCl
               )}
             </div>
 
-            <div className="p-6 border-t border-white/10 bg-[#0a0a1a] shrink-0">
+            <div className="p-6 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a] shrink-0">
               <button
                 type="button"
                 onClick={() => setStep('upload')}
-                className="w-full py-4 rounded-xl bg-white/5 hover:bg-white/10 text-white font-bold border border-white/10 transition-all"
+                className="w-full py-4 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-900 dark:text-white font-bold border border-slate-300 dark:border-white/10 transition-all"
               >
                 Scan Another Page
               </button>

@@ -617,32 +617,32 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
         aria-modal="true"
         aria-labelledby="app-workflow-title"
         tabIndex={-1}
-        className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-5xl h-[92vh] flex flex-col md:flex-row shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 focus:outline-none"
+        className="relative bg-white dark:bg-[#0a0a1a] border border-slate-200 dark:border-white/10 rounded-[2rem] w-full max-w-5xl h-[92vh] flex flex-col md:flex-row shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 focus:outline-none"
       >
         {/* Sidebar Stepper */}
-        <div className="hidden md:flex flex-col w-[290px] border-r border-white/[0.08] bg-white/[0.02] p-8 shrink-0">
+        <div className="hidden md:flex flex-col w-[290px] border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] p-8 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="self-start p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors mb-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="self-start p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors mb-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             aria-label="Close application workflow"
           >
             <X size={20} />
           </button>
 
           <div className="mb-10">
-            <h2 id="app-workflow-title" className="text-xl font-black text-white mb-2 leading-tight [text-wrap:balance]">
+            <h2 id="app-workflow-title" className="text-xl font-black text-slate-950 dark:text-white mb-2 leading-tight [text-wrap:balance]">
               Apply for
               <br />
-              <span className="text-purple-400">{opportunity.programme_name}</span>
+              <span className="text-purple-700 dark:text-purple-400">{opportunity.programme_name}</span>
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               {opportunity.issuer_name} · {opportunity.geo_scope}
             </p>
           </div>
 
           <div className="flex-1 relative space-y-9">
-            <div className="absolute left-[19px] top-6 bottom-8 w-px bg-white/10" />
+            <div className="absolute left-[19px] top-6 bottom-8 w-px bg-slate-200 dark:bg-white/10" />
 
             {workflowSteps.map((s) => {
               const isCurrent = step === s.num;
@@ -664,20 +664,20 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                       isCurrent
                         ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/25'
                         : isPast
-                          ? 'bg-emerald-500 text-black'
-                          : 'bg-[#0a0a1a] border border-white/15 text-slate-400'
+                          ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-black'
+                          : 'bg-white dark:bg-[#0a0a1a] border border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-400'
                     }`}
                   >
                     {isPast ? <Check size={17} strokeWidth={3} /> : <s.icon size={17} />}
                   </div>
-                  <div className={`transition-opacity duration-200 ${isCurrent ? 'opacity-100' : isPast ? 'opacity-80' : 'opacity-45'}`}>
-                    <span className="block text-xs font-semibold text-slate-400 tabular-nums">
+                  <div className={`transition-opacity duration-200 ${isCurrent ? 'opacity-100' : isPast ? 'opacity-90 dark:opacity-80' : 'opacity-65 dark:opacity-45'}`}>
+                    <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 tabular-nums">
                       Step {s.num} of 4
                     </span>
-                    <p className={`text-sm font-bold mt-0.5 ${isCurrent ? 'text-white' : 'text-slate-300'}`}>
+                    <p className={`text-sm font-bold mt-0.5 ${isCurrent ? 'text-slate-950 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
                       {s.label}
                     </p>
-                    <p className="text-xs text-slate-400 mt-0.5">{s.description}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{s.description}</p>
                   </div>
                 </button>
               );
@@ -686,16 +686,16 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
         </div>
 
         {/* Mobile Header */}
-        <div className="md:hidden p-4 border-b border-white/10 flex justify-between items-center bg-white/[0.03]">
+        <div className="md:hidden p-4 border-b border-slate-200 dark:border-white/10 flex justify-between items-center bg-slate-50 dark:bg-white/[0.03]">
           <div className="min-w-0">
-            <h2 className="text-base font-black text-white truncate">{opportunity.programme_name}</h2>
-            <p className="text-xs text-slate-400 tabular-nums">
+            <h2 className="text-base font-black text-slate-950 dark:text-white truncate">{opportunity.programme_name}</h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
               Step {step} of 4 · {workflowSteps[step - 1]?.label}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors shrink-0"
+            className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors shrink-0"
             aria-label="Close"
           >
             <X size={20} />
@@ -703,15 +703,15 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col relative overflow-hidden bg-gradient-to-br from-[#0a0a1a] to-[#111127]">
+        <div className="flex-1 flex flex-col relative overflow-hidden bg-white dark:bg-gradient-to-br dark:from-[#0a0a1a] dark:to-[#111127]">
           <div className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar relative z-10">
             {/* Hard-Rule Eligibility Notices */}
             {autofillCtx && !autofillCtx.eligibility.eligible && (
-              <div className="max-w-2xl mx-auto mb-6 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-rose-300 mb-1.5">
+              <div className="max-w-2xl mx-auto mb-6 rounded-2xl border border-rose-300 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300 mb-1.5">
                   <AlertTriangle size={15} /> Eligibility checks to review
                 </div>
-                <ul className="space-y-1 text-xs text-rose-200/90">
+                <ul className="space-y-1 text-xs text-rose-700 dark:text-rose-200/90">
                   {autofillCtx.eligibility.blockingReasons.map((r, i) => (
                     <li key={i}>• {r}</li>
                   ))}
@@ -720,11 +720,11 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
             )}
 
             {autofillCtx && autofillCtx.eligibility.eligible && autofillCtx.eligibility.hasUnknowns && (
-              <div className="max-w-2xl mx-auto mb-6 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-300 mb-1.5">
+              <div className="max-w-2xl mx-auto mb-6 rounded-2xl border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300 mb-1.5">
                   <AlertTriangle size={15} /> Complete your profile for full verification
                 </div>
-                <ul className="space-y-1 text-xs text-amber-200/90">
+                <ul className="space-y-1 text-xs text-amber-900 dark:text-amber-200/90">
                   {autofillCtx.eligibility.missingDataReasons.map((r, i) => (
                     <li key={i}>• {r}</li>
                   ))}
@@ -737,11 +737,11 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
               <div className="max-w-2xl mx-auto space-y-6 animate-in slide-in-from-right-8 fade-in duration-300">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-2xl font-black text-white mb-1 flex items-center gap-2">
-                      <FileSignature className="text-purple-400" size={22} />
+                    <h3 className="text-2xl font-black text-slate-950 dark:text-white mb-1 flex items-center gap-2">
+                      <FileSignature className="text-purple-700 dark:text-purple-400" size={22} />
                       {isNonProfit ? 'Organisation & Grant Details' : 'Application Details'}
                     </h3>
-                    <p className="text-slate-400 text-sm">
+                    <p className="text-slate-600 dark:text-slate-400 text-sm">
                       Prepare your core details once — StacFund formats them for your pack and Portal Launchpad.
                     </p>
                   </div>
@@ -758,21 +758,21 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
 
                 {/* Integrated Official Funder Form Panel (SEDFA Peo Pele, TREP, Amavulandlela, NYDA, KZN) */}
                 {activeOfficialTemplate && (
-                  <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/[0.07] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="rounded-2xl border border-cyan-300 dark:border-cyan-500/30 bg-cyan-50 dark:bg-cyan-500/[0.07] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-xs font-bold text-cyan-300">
+                      <div className="flex items-center gap-2 text-xs font-bold text-cyan-800 dark:text-cyan-300">
                         <ClipboardCheck size={16} />
                         <span>
                           {matchedPortalTemplate ? 'Official Online Portal Form Ready' : 'Official Fillable PDF Form Ready'}
                         </span>
                         {(portalPayload || pdfPayload) && (
-                          <span className="text-emerald-300">· Completed</span>
+                          <span className="text-emerald-700 dark:text-emerald-300">· Completed</span>
                         )}
                       </div>
-                      <p className="mt-1 text-sm font-semibold text-white">
+                      <p className="mt-1 text-sm font-semibold text-slate-950 dark:text-white">
                         {activeOfficialTemplate.title}
                       </p>
-                      <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                      <p className="mt-1 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                         {matchedPortalTemplate
                           ? 'Answer the exact funder portal questions here so Step 4 generates one-click copy cards tailored for every screen on the portal.'
                           : 'Fill in the official form fields directly inside StacFund and bundle the completed PDF into your application pack.'}
@@ -781,7 +781,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     <button
                       type="button"
                       onClick={() => setOfficialFormOpen(true)}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 px-5 py-2.5 text-xs font-black text-black transition-colors whitespace-nowrap"
+                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-400 dark:hover:bg-cyan-300 px-5 py-2.5 text-xs font-black text-white dark:text-black transition-colors whitespace-nowrap"
                     >
                       <FileSignature size={15} />
                       <span>
@@ -793,8 +793,8 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <label htmlFor="wf-business-name" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <Building size={13} className="text-slate-400" />
+                    <label htmlFor="wf-business-name" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <Building size={13} className="text-slate-500 dark:text-slate-400" />
                       {isNonProfit ? 'Organisation Name' : 'Business / Organisation Name'}
                     </label>
                     <input
@@ -803,13 +803,13 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                       value={formData.businessName}
                       onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
                       placeholder={isNonProfit ? 'e.g. Ubuntu Youth Foundation' : 'e.g. Mokoena Agri (Pty) Ltd'}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-white dark:bg-black/40 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="wf-reg-number" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <Hash size={13} className="text-slate-400" />
+                    <label htmlFor="wf-reg-number" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <Hash size={13} className="text-slate-500 dark:text-slate-400" />
                       {isNonProfit ? 'CIPC / NPC / NPO Registration Number' : 'Registration Number (CIPC / NPO)'}
                     </label>
                     <input
@@ -823,13 +823,13 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                         })
                       }
                       placeholder={isNonProfit ? 'e.g. 123-456 NPO or 2023/123456/08' : 'e.g. 2024/123456/07'}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-white dark:bg-black/40 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="wf-funding-requested" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <Banknote size={13} className="text-slate-400" /> Funding Requested
+                    <label htmlFor="wf-funding-requested" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <Banknote size={13} className="text-slate-500 dark:text-slate-400" /> Funding Requested
                     </label>
                     <input
                       id="wf-funding-requested"
@@ -837,13 +837,13 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                       placeholder="e.g. R500,000"
                       value={formData.fundingRequested}
                       onChange={(e) => setFormData({ ...formData, fundingRequested: e.target.value })}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-emerald-400 font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-white dark:bg-black/40 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400 font-bold tabular-nums placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="wf-contact-phone" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <Phone size={13} className="text-slate-400" /> Contact Phone / WhatsApp
+                    <label htmlFor="wf-contact-phone" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <Phone size={13} className="text-slate-500 dark:text-slate-400" /> Contact Phone / WhatsApp
                     </label>
                     <input
                       id="wf-contact-phone"
@@ -851,14 +851,14 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                       value={formData.contactPhone}
                       onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                       placeholder="+27 71 234 5678"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
+                      className="w-full bg-white dark:bg-black/40 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="wf-purpose" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                    <HelpCircle size={13} className="text-slate-400" />
+                  <label htmlFor="wf-purpose" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <HelpCircle size={13} className="text-slate-500 dark:text-slate-400" />
                     {isNonProfit ? 'Grant Purpose & Community Outcomes' : 'Purpose of Funding'}
                   </label>
                   <textarea
@@ -871,7 +871,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     }
                     value={formData.purpose}
                     onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors resize-none leading-relaxed"
+                    className="w-full bg-white dark:bg-black/40 border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-950 dark:text-white placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus:border-purple-500/60 transition-colors resize-none leading-relaxed"
                   />
                 </div>
               </div>
@@ -881,10 +881,10 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
             {step === 2 && (
               <div className="max-w-2xl mx-auto space-y-6 animate-in slide-in-from-right-8 fade-in duration-300">
                 <div>
-                  <h3 className="text-2xl font-black text-white mb-1">
+                  <h3 className="text-2xl font-black text-slate-950 dark:text-white mb-1">
                     {isNonProfit ? 'Prepare Grant Proposal or Plan' : 'Prepare Business Plan or Proposal'}
                   </h3>
-                  <p className="text-slate-400 text-sm leading-relaxed">
+                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
                     Generate a tailored {opportunity.issuer_name}-ready narrative directly inside StacFund, or continue if your document is already uploaded in your Vault.
                   </p>
                 </div>
@@ -894,23 +894,23 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                   <div
                     className={`rounded-2xl border p-6 flex flex-col justify-between transition-colors ${
                       isNonProfit || isGrantOpportunity
-                        ? 'border-emerald-500/35 bg-emerald-500/[0.06]'
-                        : 'border-white/10 bg-white/[0.02]'
+                        ? 'border-emerald-300 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/[0.06]'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02]'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <BookOpen size={22} className="text-emerald-400" />
+                        <BookOpen size={22} className="text-emerald-700 dark:text-emerald-400" />
                         {(isNonProfit || isGrantOpportunity) && (
-                          <span className="text-xs font-semibold text-emerald-300">Recommended for grants &amp; NGOs</span>
+                          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Recommended for grants &amp; NGOs</span>
                         )}
                       </div>
-                      <h4 className="text-lg font-bold text-white">Grant &amp; Funding Proposal</h4>
-                      <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
+                      <h4 className="text-lg font-bold text-slate-950 dark:text-white">Grant &amp; Funding Proposal</h4>
+                      <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                         Tailored motivation, programme impact, budget breakdown, and funder alignment — ideal for NGOs, NPOs, CSI grants, and youth funds.
                       </p>
                       {hasSavedProposal && (
-                        <p className="mt-3 text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                        <p className="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                           <CheckCircle2 size={14} /> Saved: {savedProposals[0].title}
                         </p>
                       )}
@@ -918,7 +918,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     <button
                       type="button"
                       onClick={openProposalStudio}
-                      className="mt-5 w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs font-black text-black flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                      className="mt-5 w-full min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 px-4 py-2.5 text-xs font-black text-white dark:text-black flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                     >
                       <Wand2 size={15} />
                       <span>{hasSavedProposal ? 'Open / Edit Proposal' : 'Open Proposal Studio'}</span>
@@ -929,23 +929,23 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                   <div
                     className={`rounded-2xl border p-6 flex flex-col justify-between transition-colors ${
                       !isNonProfit && !isGrantOpportunity
-                        ? 'border-purple-500/40 bg-purple-500/[0.07]'
-                        : 'border-white/10 bg-white/[0.02]'
+                        ? 'border-purple-300 dark:border-purple-500/40 bg-purple-50 dark:bg-purple-500/[0.07]'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02]'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <Briefcase size={22} className="text-purple-400" />
+                        <Briefcase size={22} className="text-purple-700 dark:text-purple-400" />
                         {!isNonProfit && !isGrantOpportunity && (
-                          <span className="text-xs font-semibold text-purple-300">Recommended for DFIs &amp; loans</span>
+                          <span className="text-xs font-semibold text-purple-700 dark:text-purple-300">Recommended for DFIs &amp; loans</span>
                         )}
                       </div>
-                      <h4 className="text-lg font-bold text-white">Funder-Ready Business Plan</h4>
-                      <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
+                      <h4 className="text-lg font-bold text-slate-950 dark:text-white">Funder-Ready Business Plan</h4>
+                      <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                         Comprehensive plan with 3-year ZAR financial projections, market analysis, and job-creation metrics for DFIs, banks, and blended finance.
                       </p>
                       {hasSavedPlan && (
-                        <p className="mt-3 text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                        <p className="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                           <CheckCircle2 size={14} /> Saved: {savedPlans[0].title}
                         </p>
                       )}
@@ -967,21 +967,21 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
             {step === 3 && (
               <div className="max-w-2xl mx-auto space-y-6 animate-in slide-in-from-right-8 fade-in duration-300">
                 <div>
-                  <h3 className="text-2xl font-black text-white mb-1 flex items-center gap-2">
-                    <ShieldCheck className="text-emerald-400" size={22} />
+                  <h3 className="text-2xl font-black text-slate-950 dark:text-white mb-1 flex items-center gap-2">
+                    <ShieldCheck className="text-emerald-700 dark:text-emerald-400" size={22} />
                     {isNonProfit ? 'Governance & Compliance Vault' : 'Compliance Files'}
                   </h3>
-                  <p className="text-slate-400 text-sm">
+                  <p className="text-slate-600 dark:text-slate-400 text-sm">
                     Select the verified files to package in upload order for {opportunity.issuer_name}.
                   </p>
                 </div>
 
                 {opportunity.required_documents && opportunity.required_documents.length > 0 && (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-                    <p className="text-xs font-bold text-slate-300 mb-2">
+                  <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] p-5">
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-300 mb-2">
                       Requested by {opportunity.issuer_name}
                     </p>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-slate-400">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-slate-600 dark:text-slate-400">
                       {opportunity.required_documents.map((req, idx) => (
                         <span key={req}>
                           {idx > 0 && <span className="mr-3 text-slate-400" aria-hidden="true">·</span>}
@@ -992,9 +992,9 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-white/10 bg-black/30 overflow-hidden">
+                <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 overflow-hidden">
                   {userDocs.length > 0 ? (
-                    <div className="divide-y divide-white/[0.06]">
+                    <div className="divide-y divide-slate-200 dark:divide-white/[0.06]">
                       {userDocs.map((docItem) => {
                         const isSelected = selectedDocs.includes(docItem.id);
                         return (
@@ -1003,27 +1003,27 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                             key={docItem.id}
                             onClick={() => toggleDocSelection(docItem.id)}
                             className={`w-full px-5 py-4 flex items-center justify-between gap-4 text-left transition-colors ${
-                              isSelected ? 'bg-purple-500/10' : 'hover:bg-white/[0.03]'
+                              isSelected ? 'bg-purple-50 dark:bg-purple-500/10' : 'hover:bg-white dark:hover:bg-white/[0.03]'
                             }`}
                           >
                             <div className="flex items-center gap-3.5 min-w-0">
                               <div
                                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                  isSelected ? 'bg-purple-500/20 text-purple-300' : 'bg-white/[0.05] text-slate-400'
+                                  isSelected ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300' : 'bg-white dark:bg-white/[0.05] border border-slate-200 dark:border-transparent text-slate-600 dark:text-slate-400'
                                 }`}
                               >
                                 <FileCheck size={18} />
                               </div>
                               <div className="min-w-0">
-                                <p className="font-semibold text-sm text-white truncate">{docItem.name}</p>
-                                <p className="text-xs text-slate-400 mt-0.5">
+                                <p className="font-semibold text-sm text-slate-950 dark:text-white truncate">{docItem.name}</p>
+                                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                                   {docItem.category || 'General'} · {docItem.uploadDate}
                                 </p>
                               </div>
                             </div>
                             <div
                               className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                                isSelected ? 'bg-purple-500 text-white' : 'border border-white/20 bg-black/40'
+                                isSelected ? 'bg-purple-600 dark:bg-purple-500 text-white' : 'border border-slate-300 dark:border-white/20 bg-white dark:bg-black/40'
                               }`}
                             >
                               {isSelected && <Check size={14} strokeWidth={3} />}
@@ -1034,9 +1034,9 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                     </div>
                   ) : (
                     <div className="text-center py-10 px-6">
-                      <Upload size={24} className="text-slate-400 mx-auto mb-3" />
-                      <p className="text-white font-bold text-sm mb-1">No documents in your Vault yet</p>
-                      <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+                      <Upload size={24} className="text-slate-500 dark:text-slate-400 mx-auto mb-3" />
+                      <p className="text-slate-950 dark:text-white font-bold text-sm mb-1">No documents in your Vault yet</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
                         {isNonProfit
                           ? 'Upload your DSD NPO certificate, PBO/Section 18A letter, constitution, and board IDs in Organisation Profile to bundle them automatically.'
                           : 'Upload your CIPC registration, SARS Tax PIN, bank statements, and director IDs in Profile to bundle them automatically.'}
@@ -1051,8 +1051,8 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
             {step === 4 && (
               <div className="max-w-2xl mx-auto space-y-6 animate-in slide-in-from-right-8 fade-in duration-300">
                 <div>
-                  <h3 className="text-2xl font-black text-white mb-1">Guided Portal Launchpad</h3>
-                  <p className="text-slate-400 text-sm leading-relaxed">
+                  <h3 className="text-2xl font-black text-slate-950 dark:text-white mb-1">Guided Portal Launchpad</h3>
+                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
                     Everything is prepared and verified. Open {opportunity.issuer_name}&apos;s portal, copy your answers cleanly field by field, upload your pack, and save your submission reference below.
                   </p>
                 </div>
@@ -1071,14 +1071,14 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
 
                 {/* Prompt to complete official portal template if available & not yet filled */}
                 {matchedPortalTemplate && !portalPayload && (
-                  <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.06] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p className="text-xs text-cyan-100/90 leading-relaxed">
+                  <div className="rounded-2xl border border-cyan-300 dark:border-cyan-500/25 bg-cyan-50 dark:bg-cyan-500/[0.06] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs text-cyan-900 dark:text-cyan-100/90 leading-relaxed">
                       Want every single {opportunity.programme_name} portal question pre-formatted here? Complete the official form wizard first.
                     </p>
                     <button
                       type="button"
                       onClick={() => setOfficialFormOpen(true)}
-                      className="shrink-0 min-h-[40px] rounded-xl border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-4 py-2 text-xs font-bold text-cyan-200 whitespace-nowrap transition-colors"
+                      className="shrink-0 min-h-[40px] rounded-xl border border-cyan-300 dark:border-cyan-400/40 bg-white dark:bg-cyan-500/15 hover:bg-cyan-100 dark:hover:bg-cyan-500/25 px-4 py-2 text-xs font-bold text-cyan-800 dark:text-cyan-200 whitespace-nowrap transition-colors"
                     >
                       Fill Official Questions
                     </button>
@@ -1086,16 +1086,16 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                 )}
 
                 {/* 2. Pack Contents & Portal Instructions */}
-                <div className="rounded-2xl border border-white/10 bg-black/35 divide-y divide-white/[0.08] overflow-hidden">
+                <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/35 divide-y divide-slate-200 dark:divide-white/[0.08] overflow-hidden">
                   <div className="px-5 py-4">
-                    <h4 className="text-xs font-bold text-slate-300 mb-3">Submission Pack (.zip)</h4>
-                    <div className="space-y-2 text-xs text-slate-300">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-300 mb-3">Submission Pack (.zip)</h4>
+                    <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
                       <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={includeAppForm}
                           onChange={(e) => setIncludeAppForm(e.target.checked)}
-                          className="rounded border-slate-600 bg-black"
+                          className="rounded border-slate-400 dark:border-slate-600 bg-white dark:bg-black"
                         />
                         <span>01_Application_Summary.txt</span>
                       </label>
@@ -1105,7 +1105,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                             type="checkbox"
                             checked={includeBusinessPlan}
                             onChange={(e) => setIncludeBusinessPlan(e.target.checked)}
-                            className="rounded border-slate-600 bg-black"
+                            className="rounded border-slate-400 dark:border-slate-600 bg-white dark:bg-black"
                           />
                           <span>02_Business_Plan.txt ({savedPlans[0].title})</span>
                         </label>
@@ -1116,25 +1116,25 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                             type="checkbox"
                             checked={includeProposal}
                             onChange={(e) => setIncludeProposal(e.target.checked)}
-                            className="rounded border-slate-600 bg-black"
+                            className="rounded border-slate-400 dark:border-slate-600 bg-white dark:bg-black"
                           />
                           <span>02_Funding_Proposal.txt ({savedProposals[0].title})</span>
                         </label>
                       )}
                       {pdfPayload && (
-                        <div className="flex items-center gap-3 text-emerald-300">
+                        <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-300">
                           <Check size={14} />
                           <span>01_{pdfPayload.fileName} (Official filled PDF)</span>
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-1 text-slate-400">
+                      <div className="flex items-center justify-between pt-1 text-slate-600 dark:text-slate-400">
                         <span className="tabular-nums">
                           03_Compliance_Docs/ · {selectedDocs.length} vault file{selectedDocs.length === 1 ? '' : 's'}
                         </span>
                         <button
                           type="button"
                           onClick={() => setStep(3)}
-                          className="text-xs font-semibold text-purple-300 hover:text-white transition-colors"
+                          className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-white transition-colors"
                         >
                           Edit files
                         </button>
@@ -1143,8 +1143,8 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                   </div>
 
                   <div className="px-5 py-4">
-                    <h4 className="text-xs font-bold text-slate-300 mb-2">How to submit on the official portal</h4>
-                    <ol className="list-decimal pl-4 space-y-1.5 text-xs text-slate-400 leading-relaxed">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-300 mb-2">How to submit on the official portal</h4>
+                    <ol className="list-decimal pl-4 space-y-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                       {portalInstructionsList.map((line) => (
                         <li key={line}>{line}</li>
                       ))}
@@ -1161,7 +1161,7 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                       isDownloadingPack ||
                       (!includeAppForm && !includeBusinessPlan && !includeProposal && selectedDocs.length === 0)
                     }
-                    className="min-h-[52px] rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/[0.09] px-5 py-3.5 text-sm font-bold text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap"
+                    className="min-h-[52px] rounded-xl border border-slate-300 dark:border-white/15 bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] px-5 py-3.5 text-sm font-bold text-slate-950 dark:text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap"
                   >
                     {isDownloadingPack ? <Loader2 className="animate-spin" size={17} /> : <Download size={17} />}
                     <span>
@@ -1178,14 +1178,14 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                       href={officialPortalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[52px] rounded-xl bg-cyan-400 hover:bg-cyan-300 px-5 py-3.5 text-sm font-black text-black flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                      className="min-h-[52px] rounded-xl bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-400 dark:hover:bg-cyan-300 px-5 py-3.5 text-sm font-black text-white dark:text-black flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                     >
                       <ExternalLink size={17} />
                       <span>2. Open Official Portal</span>
                     </a>
                   ) : (
-                    <div className="min-h-[52px] rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-slate-300 flex items-center gap-2">
-                      <Send size={15} className="shrink-0 text-slate-400" />
+                    <div className="min-h-[52px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] px-4 py-3 text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                      <Send size={15} className="shrink-0 text-slate-500 dark:text-slate-400" />
                       <span>
                         {opportunity.contact_email
                           ? `Submit pack to ${opportunity.contact_email}`
@@ -1196,9 +1196,9 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                 </div>
 
                 {/* 4. Optional Portal Reference Tracking + Final Confirmation */}
-                <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-5 space-y-3">
+                <div className="rounded-2xl border border-emerald-300 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/[0.06] p-5 space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-emerald-200 block">
+                    <label className="text-xs font-semibold text-emerald-900 dark:text-emerald-200 block">
                       Portal Reference Number (optional — saved to your Dashboard tracker)
                     </label>
                     <input
@@ -1206,14 +1206,14 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                       value={portalReference}
                       onChange={(e) => setPortalReference(e.target.value)}
                       placeholder="e.g. SEDFA-2026-004812"
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-emerald-400/60 focus:outline-none font-mono"
+                      className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-black/40 px-4 py-3 text-sm text-slate-950 dark:text-white placeholder-slate-500 focus:border-emerald-500 dark:focus:border-emerald-400/60 focus:outline-none font-mono"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleMarkSubmitted}
                     disabled={isMarkingSubmitted}
-                    className="w-full min-h-[48px] rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-black font-black text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                    className="w-full min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 disabled:opacity-60 text-white dark:text-black font-black text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                   >
                     {isMarkingSubmitted ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
                     <span>
@@ -1226,12 +1226,12 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
           </div>
 
           {/* Footer Navigation */}
-          <div className="px-6 py-4 border-t border-white/[0.08] bg-black/30 flex flex-col sm:flex-row justify-between items-center gap-3 relative z-20">
+          <div className="px-6 py-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-black/30 flex flex-col sm:flex-row justify-between items-center gap-3 relative z-20">
             <button
               type="button"
               onClick={() => setStep(Math.max(1, step - 1))}
               disabled={step === 1 || isDownloadingPack || isMarkingSubmitted}
-              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-0 flex items-center justify-center gap-2 whitespace-nowrap"
+              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-sm text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5 transition-colors disabled:opacity-0 flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <ArrowLeft size={16} /> Back
             </button>
@@ -1251,8 +1251,8 @@ const ApplicationWorkflow: React.FC<ApplicationWorkflowProps> = ({
                 <span>Continue</span> <ArrowRight size={16} />
               </button>
             ) : (
-              <div className="text-xs font-medium text-slate-400 flex items-center gap-2">
-                <ShieldCheck size={15} className="text-emerald-400" />
+              <div className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                <ShieldCheck size={15} className="text-emerald-700 dark:text-emerald-400" />
                 <span>Verified StacFund Portal Launchpad</span>
               </div>
             )}

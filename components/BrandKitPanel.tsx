@@ -112,24 +112,24 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
 
   if (!hasBrandKit) {
     return (
-      <div className="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-500/20">
+      <div className="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-300 dark:border-amber-500/20 bg-amber-50/60 dark:bg-transparent">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2">
-              <Palette size={18} className="text-amber-400 shrink-0" />
-              <h3 className="text-base font-bold text-white">Custom Brand Kit</h3>
-              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-300">
+              <Palette size={18} className="text-amber-700 dark:text-amber-400 shrink-0" />
+              <h3 className="text-base font-bold text-slate-950 dark:text-white">Custom Brand Kit</h3>
+              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                 <Lock size={11} /> Constellation
               </span>
             </div>
-            <p className="text-xs text-gray-400 leading-relaxed max-w-xl">
+            <p className="text-xs text-slate-700 dark:text-gray-400 leading-relaxed max-w-xl">
               Upload your company logo, brand accent colour, and cover tagline once — automatically applied across every designed Business Plan PDF, Proposal PDF, and branded Word export.
             </p>
           </div>
           {onUpgrade && (
             <button
               onClick={onUpgrade}
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition whitespace-nowrap"
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold transition whitespace-nowrap"
             >
               <Sparkles size={14} /> Unlock on Constellation
             </button>
@@ -142,45 +142,45 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
   return (
     <div className="glass-panel rounded-3xl p-5 sm:p-6">
       <div className="flex items-center gap-2 mb-1">
-        <Palette size={18} className="text-emerald-400" />
-        <h3 className="text-base font-bold">Brand Kit</h3>
+        <Palette size={18} className="text-emerald-700 dark:text-emerald-400" />
+        <h3 className="text-base font-bold text-slate-950 dark:text-white">Brand Kit</h3>
         {saved && (
-          <span className="ml-auto text-xs text-emerald-400 inline-flex items-center gap-1">
+          <span className="ml-auto text-xs text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
             <CheckCircle2 size={12} /> Saved
           </span>
         )}
       </div>
-      <p className="text-xs text-gray-400 mb-4">
+      <p className="text-xs text-slate-600 dark:text-gray-400 mb-4">
         Your logo and accent colour are applied automatically to business plans, funding proposals, and their PDF and Word exports.
       </p>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-gray-400 py-4">
+        <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-gray-400 py-4">
           <Loader2 size={15} className="animate-spin" /> Loading your brand kit…
         </div>
       ) : (
         <div className="space-y-4">
           {/* Logo */}
-          <div className="rounded-xl border border-white/10 p-4">
-            <div className="flex items-center gap-2 font-bold text-sm mb-2">
-              <ImageIcon size={14} className="text-emerald-400" /> Logo
+          <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-transparent p-4">
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-950 dark:text-white mb-2">
+              <ImageIcon size={14} className="text-emerald-700 dark:text-emerald-400" /> Logo
             </div>
-            <p className="text-xs text-gray-400 mb-3">
+            <p className="text-xs text-slate-600 dark:text-gray-400 mb-3">
               PNG or JPG. We downscale it automatically — square or horizontal logos look best on covers.
             </p>
             <div className="flex items-center gap-4">
-              <div className="w-28 h-20 rounded-lg border border-white/10 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+              <div className="w-28 h-20 rounded-lg border border-slate-300 dark:border-white/10 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
                 {kit.logoDataUrl ? (
                   <img src={kit.logoDataUrl} alt="Brand logo" className="max-w-full max-h-full object-contain" />
                 ) : (
-                  <span className="text-xs text-gray-400">No logo</span>
+                  <span className="text-xs text-slate-500 dark:text-gray-400">No logo</span>
                 )}
               </div>
               <div className="flex flex-col gap-2">
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 transition disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-lg bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-500/25 transition disabled:opacity-40"
                 >
                   <Upload size={13} /> {kit.logoDataUrl ? 'Replace' : 'Upload logo'}
                 </button>
@@ -188,7 +188,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
                   <button
                     onClick={removeLogo}
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-white/5 text-gray-400 hover:text-red-300 transition disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-slate-200 dark:bg-white/5 text-slate-700 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-300 transition disabled:opacity-40"
                   >
                     <Trash2 size={12} /> Remove
                   </button>
@@ -208,9 +208,9 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
           </div>
 
           {/* Accent colour */}
-          <div className="rounded-xl border border-white/10 p-4">
-            <div className="font-bold text-sm mb-2">Accent colour</div>
-            <p className="text-xs text-gray-400 mb-3">Used for headings, rules and table headers in your documents.</p>
+          <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-transparent p-4">
+            <div className="font-bold text-sm text-slate-950 dark:text-white mb-2">Accent colour</div>
+            <p className="text-xs text-slate-600 dark:text-gray-400 mb-3">Used for headings, rules and table headers in your documents.</p>
             <div className="flex flex-wrap items-center gap-2 mb-3">
               {BRAND_ACCENT_PRESETS.map((p) => (
                 <button
@@ -219,7 +219,7 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
                   onClick={() => void applyAccent(p.hex)}
                   disabled={saving}
                   className={`w-8 h-8 rounded-lg border-2 transition ${
-                    kit.accentColor.toUpperCase() === p.hex ? 'border-white scale-110' : 'border-white/20 hover:border-white/50'
+                    kit.accentColor.toUpperCase() === p.hex ? 'border-slate-950 dark:border-white scale-110' : 'border-slate-300 dark:border-white/20 hover:border-slate-600 dark:hover:border-white/50'
                   }`}
                   style={{ background: p.hex }}
                 />
@@ -228,14 +228,14 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
                 <button
                   onClick={() => void persist({ ...kit, accentColor: '' })}
                   disabled={saving}
-                  className="text-xs font-semibold text-gray-400 hover:text-red-300 transition ml-1"
+                  className="text-xs font-semibold text-slate-600 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-300 transition ml-1"
                 >
                   clear
                 </button>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-400 font-mono">#</span>
+              <span className="text-xs text-slate-600 dark:text-gray-400 font-mono">#</span>
               <input
                 value={accentInput}
                 onChange={(e) => setAccentInput(e.target.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6))}
@@ -249,12 +249,12 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
                 }}
                 placeholder="1F3A5F"
                 disabled={saving}
-                className="w-28 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-xs font-mono"
+                className="w-28 rounded-lg bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 px-2.5 py-1.5 text-xs font-mono text-slate-950 dark:text-white placeholder:text-slate-500"
               />
               <button
                 onClick={() => void applyAccent(accentInput)}
                 disabled={saving || !accentInput.trim()}
-                className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition disabled:opacity-40"
+                className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-slate-900 dark:text-white transition disabled:opacity-40"
               >
                 Apply
               </button>
@@ -262,36 +262,36 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
           </div>
 
           {/* Name + tagline */}
-          <div className="rounded-xl border border-white/10 p-4 space-y-3">
-            <div className="font-bold text-sm">Cover details</div>
+          <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-transparent p-4 space-y-3">
+            <div className="font-bold text-sm text-slate-950 dark:text-white">Cover details</div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Trading name on documents</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-gray-400">Trading name on documents</label>
               <input
                 value={kit.businessName}
                 onChange={(e) => setKit({ ...kit, businessName: e.target.value })}
                 onBlur={() => void persist(kit)}
                 placeholder="e.g. Nawi-Learn Toddler Centre"
-                className="mt-1 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 px-3 py-2 text-sm text-slate-950 dark:text-white placeholder:text-slate-500"
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Default tagline</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-gray-400">Default tagline</label>
               <input
                 value={kit.tagline}
                 onChange={(e) => setKit({ ...kit, tagline: e.target.value })}
                 onBlur={() => void persist(kit)}
                 placeholder="One line under the title on covers"
-                className="mt-1 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 px-3 py-2 text-sm text-slate-950 dark:text-white placeholder:text-slate-500"
               />
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-slate-600 dark:text-gray-400">
               Saved automatically when you click out of a field. Studios prefill from these values.
             </p>
           </div>
 
-          {error && <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{error}</div>}
+          {error && <div className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-lg px-3 py-2">{error}</div>}
           {saving && (
-            <div className="flex items-center gap-2 text-xs text-gray-400">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-gray-400">
               <Loader2 size={13} className="animate-spin" /> Saving…
             </div>
           )}

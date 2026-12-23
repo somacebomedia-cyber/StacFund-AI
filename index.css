@@ -18,31 +18,36 @@
   }
 
   :root {
-    /* ── Design tokens ──────────────────────────────────────────────────
-       Anchored on the values already established across the app (not new
-       colors): --background/--surface match the #050510 / #0a0a1a used in
-       bg-space-* and OutlineEditor's top bar; --primary/--secondary match
-       the brand-primary/brand-secondary hex already used in .fintech-glow;
-       --success/--destructive formalize the emerald/red already used
-       throughout as the de-facto positive/error colors.
-       Stored as HSL triplets so Tailwind's <alpha-value> opacity modifiers
-       work, e.g. bg-primary/20, border-border/10 — same pattern as the
-       existing border-white/10 usage. */
-    --background: 240 52% 4%;       /* #050510 */
-    --surface: 240 44% 7%;          /* #0a0a1a */
-    --foreground: 0 0% 100%;
-    --muted-foreground: 220 9% 46%; /* #6b7280, gray-500 */
-    --primary: 258 90% 66%;         /* #8b5cf6 */
+    /* ── High-Contrast Crisp Daylight Light Mode tokens (default) ─────── */
+    --background: 220 33% 97%;      /* #f4f6fa */
+    --surface: 0 0% 100%;           /* #ffffff */
+    --foreground: 222 47% 8%;       /* #0b1120 */
+    --muted-foreground: 215 19% 35%;/* #475569 */
+    --primary: 263 70% 50%;         /* #6d28d9 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 217 91% 60%;       /* #3b82f6 */
-    --success: 160 84% 39%;         /* #10b981, emerald-500 */
-    --destructive: 0 84% 60%;       /* #ef4444, red-500 */
-    --border: 0 0% 100%;            /* used with opacity, e.g. border-border/10 */
+    --secondary: 221 83% 53%;       /* #2563eb */
+    --success: 161 94% 25%;         /* #047857 */
+    --destructive: 0 74% 42%;       /* #b91c1c */
+    --border: 214 32% 85%;          /* #cbd5e1 */
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
 
     /* Crisp 3px micro-square cell on a 5px lattice (Retina-sharp SVG mask) */
     --sf-square-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'%3E%3Crect x='1' y='1' width='3' height='3' rx='0.45' fill='%23000'/%3E%3C/svg%3E");
+  }
+
+  .dark {
+    /* ── Deep Space Dark Mode tokens ──────────────────────────────────── */
+    --background: 240 52% 4%;       /* #050510 */
+    --surface: 240 44% 7%;          /* #0a0a1a */
+    --foreground: 0 0% 100%;
+    --muted-foreground: 220 9% 64%; /* #9ca3af */
+    --primary: 258 90% 66%;         /* #8b5cf6 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 91% 60%;       /* #3b82f6 */
+    --success: 160 84% 39%;         /* #10b981 */
+    --destructive: 0 84% 60%;       /* #ef4444 */
+    --border: 0 0% 100%;
   }
 }
 
@@ -141,6 +146,16 @@
   }
 
   .sf-dither-secondary {
+    --sf-dither-squares: rgba(109, 40, 217, 0.2);
+    --sf-dither-ring: rgba(15, 23, 42, 0.14);
+    background: #0f172a;
+    color: #ffffff;
+    box-shadow:
+      0 0 0 1px rgba(15, 23, 42, 0.18),
+      0 10px 22px -10px rgba(15, 23, 42, 0.28);
+  }
+
+  .dark .sf-dither-secondary {
     --sf-dither-squares: rgba(124, 92, 255, 0.34);
     --sf-dither-ring: rgba(255, 255, 255, 0.35);
     background: #ffffff;
@@ -151,22 +166,35 @@
   }
 
   .sf-dither-glass {
+    --sf-dither-squares: rgba(109, 40, 217, 0.12);
+    --sf-dither-ring: rgba(15, 23, 42, 0.16);
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 4px 14px -6px rgba(15, 23, 42, 0.14);
+  }
+
+  .dark .sf-dither-glass {
     --sf-dither-squares: rgba(196, 181, 253, 0.26);
     --sf-dither-ring: rgba(255, 255, 255, 0.16);
     background: rgba(255, 255, 255, 0.06);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     color: #f8fafc;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 10px 26px -8px rgba(0, 0, 0, 0.42);
   }
 
   .sf-dither-success {
     --sf-dither-squares: rgba(4, 58, 44, 0.5);
     --sf-dither-ring: rgba(255, 255, 255, 0.28);
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
     color: #ffffff;
     box-shadow:
       inset 0 0 0 1px var(--sf-dither-ring),
-      0 10px 26px -8px rgba(16, 185, 129, 0.45);
+      0 10px 24px -8px rgba(4, 120, 87, 0.42);
   }
 
   .sf-dither-upgrade {
@@ -180,10 +208,23 @@
   }
 
   .sf-dither-danger {
+    --sf-dither-squares: rgba(185, 28, 28, 0.14);
+    --sf-dither-ring: rgba(185, 28, 28, 0.3);
+    background: #fef2f2;
+    color: #b91c1c;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 4px 12px -6px rgba(185, 28, 28, 0.16);
+  }
+
+  .dark .sf-dither-danger {
     --sf-dither-squares: rgba(248, 113, 113, 0.34);
     --sf-dither-ring: rgba(248, 113, 113, 0.32);
     background: rgba(239, 68, 68, 0.14);
     color: #fca5a5;
+    box-shadow:
+      inset 0 0 0 1px var(--sf-dither-ring),
+      0 10px 26px -8px rgba(0, 0, 0, 0.42);
   }
 
   /* ── Automatic App-Wide Action Button Micro-Square Layer ───────────────
@@ -375,14 +416,18 @@
   }
 
   .gradient-text {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-violet-700 via-indigo-700 to-blue-700 dark:from-purple-400 dark:via-indigo-400 dark:to-blue-400;
   }
 
   .glass-panel {
-    @apply bg-white/[0.03] backdrop-blur-xl border border-white/10 shadow-2xl;
+    @apply bg-white border border-slate-200/90 shadow-sm text-slate-900 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:shadow-2xl dark:text-white;
   }
 
   .fintech-glow {
+    box-shadow: 0 10px 28px -12px hsl(var(--primary) / 0.18), 0 4px 14px -8px hsl(var(--secondary) / 0.12);
+  }
+
+  .dark .fintech-glow {
     box-shadow: 0 0 20px hsl(var(--primary) / 0.15), 0 0 40px hsl(var(--secondary) / 0.1);
   }
 
@@ -390,13 +435,19 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* ── Space Image Art Direction ──
-     Previously duplicated identically 3x (hero/auth/dashboard) — same
-     background-color and gradient overlay in each, just different class
-     names. Collapsed to one rule; all 3 class names still work. */
+  /* ── Dual-Theme Backdrop ──
+     Crisp glare-resistant daylight surface in Light Mode; deep space
+     backdrop in Dark Mode. */
   .bg-space-hero,
   .bg-space-auth,
   .bg-space-dashboard {
+    background-color: hsl(var(--background));
+    background-image: radial-gradient(ellipse 85% 45% at 50% 0%, rgba(109, 40, 217, 0.06), transparent 65%);
+  }
+
+  .dark .bg-space-hero,
+  .dark .bg-space-auth,
+  .dark .bg-space-dashboard {
     background-color: hsl(var(--background));
     background-image: linear-gradient(hsl(var(--background) / 0.75), hsl(var(--background) / 0.75)), url('./src/assets/images/astronaut_background.webp');
     background-size: cover;

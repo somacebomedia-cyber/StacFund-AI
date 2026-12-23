@@ -10,6 +10,7 @@ import {
 import { doc, getDoc, setDoc, collection, getDocs } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../services/firebase';
 import { User, Application, ApplicationStatus, FundingOpportunityDb, FundingType } from '../types';
+import { useTheme } from '../src/context/ThemeContext';
 
 interface FundingAnalyticsSectionProps {
   user: User | null;
@@ -26,6 +27,8 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
   onBrowseFunding,
   onOpenNeedsTracker
 }) => {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   const [customGoal, setCustomGoal] = useState<number | null>(null);
   const [needsTotal, setNeedsTotal] = useState<number>(0);
   const [isEditingGoal, setIsEditingGoal] = useState(false);
@@ -193,34 +196,34 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
   };
 
   return (
-    <div className="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden group w-full min-w-0 border border-white/10 flex flex-col justify-between">
-      <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/10 blur-[80px] pointer-events-none"></div>
+    <div className="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden group w-full min-w-0 border border-slate-200 dark:border-white/10 flex flex-col justify-between">
+      <div className="hidden dark:block absolute top-0 right-0 w-72 h-72 bg-emerald-500/10 blur-[80px] pointer-events-none"></div>
 
       <div>
         {/* Header with Title & Goal Edit */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+              <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
                 <Target size={18} />
               </div>
-              <h3 className="text-lg sm:text-xl font-black text-white">Funding Goal Progress</h3>
+              <h3 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white">Funding Goal Progress</h3>
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-slate-600 dark:text-gray-400">
               Active application pipeline vs. target capital goal
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             {isEditingGoal ? (
-              <div className="flex items-center gap-1.5 bg-black/60 p-1.5 rounded-xl border border-white/15">
-                <span className="text-xs font-bold text-gray-400 pl-2">R</span>
+              <div className="flex items-center gap-1.5 bg-white dark:bg-black/60 p-1.5 rounded-xl border border-slate-300 dark:border-white/15 shadow-sm">
+                <span className="text-xs font-bold text-slate-600 dark:text-gray-400 pl-2">R</span>
                 <input 
                   type="text" 
                   value={tempGoalInput}
                   onChange={(e) => setTempGoalInput(e.target.value)}
                   placeholder="e.g. 1500000"
-                  className="w-28 bg-transparent text-xs font-mono font-bold text-white focus:outline-none"
+                  className="w-28 bg-transparent text-xs font-mono font-bold text-slate-950 dark:text-white focus:outline-none"
                   autoFocus
                 />
                 <button 
@@ -237,7 +240,7 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
                   type="button"
                   onClick={() => setIsEditingGoal(false)}
                   aria-label="Cancel editing funding goal"
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors"
                   title="Cancel"
                 >
                   <X size={13} />
@@ -249,11 +252,11 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
                   setTempGoalInput(String(targetGoal));
                   setIsEditingGoal(true);
                 }}
-                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-gray-300 hover:text-white transition-all flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white transition-all flex items-center gap-1.5"
                 title="Edit funding target goal"
               >
-                <Edit3 size={13} className="text-emerald-400" />
-                <span>Target: <span className="font-mono text-white">{formatZAR(targetGoal)}</span></span>
+                <Edit3 size={13} className="text-emerald-700 dark:text-emerald-400" />
+                <span>Target: <span className="font-mono text-slate-950 dark:text-white">{formatZAR(targetGoal)}</span></span>
               </button>
             )}
           </div>
@@ -261,42 +264,42 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
 
         {/* Big KPI Numbers Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 relative z-10">
-          <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Target Goal</span>
-            <p className="text-sm sm:text-base font-black font-mono text-white truncate">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/5">
+            <span className="text-xs uppercase font-bold text-slate-600 dark:text-gray-400 block mb-0.5">Target Goal</span>
+            <p className="text-sm sm:text-base font-black font-mono text-slate-950 dark:text-white truncate">
               {formatZAR(targetGoal)}
             </p>
-            <span className="text-xs text-gray-400 block truncate">
+            <span className="text-xs text-slate-600 dark:text-gray-400 block truncate">
               {customGoal ? 'Custom set' : needsTotal > 0 ? 'From funding needs' : 'Benchmark'}
             </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Pipeline Value</span>
-            <p className="text-sm sm:text-base font-black font-mono text-purple-400 truncate">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/5">
+            <span className="text-xs uppercase font-bold text-slate-600 dark:text-gray-400 block mb-0.5">Pipeline Value</span>
+            <p className="text-sm sm:text-base font-black font-mono text-violet-700 dark:text-purple-400 truncate">
               {formatZAR(pipelineMetrics.activeAppliedTotal)}
             </p>
-            <span className="text-xs text-purple-400/80 font-bold block truncate">
+            <span className="text-xs text-violet-700 dark:text-purple-400/80 font-bold block truncate">
               {pipelineMetrics.progressPercent}% of target
             </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Secured / Won</span>
-            <p className="text-sm sm:text-base font-black font-mono text-emerald-400 truncate">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/5">
+            <span className="text-xs uppercase font-bold text-slate-600 dark:text-gray-400 block mb-0.5">Secured / Won</span>
+            <p className="text-sm sm:text-base font-black font-mono text-emerald-700 dark:text-emerald-400 truncate">
               {formatZAR(pipelineMetrics.approvedTotal)}
             </p>
-            <span className="text-xs text-emerald-400/80 font-bold block truncate">
+            <span className="text-xs text-emerald-700 dark:text-emerald-400/80 font-bold block truncate">
               {pipelineMetrics.approvedPercent}% funded
             </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5">
-            <span className="text-xs uppercase font-bold text-gray-400 block mb-0.5">Remaining Deficit</span>
-            <p className="text-sm sm:text-base font-black font-mono text-amber-400 truncate">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/5">
+            <span className="text-xs uppercase font-bold text-slate-600 dark:text-gray-400 block mb-0.5">Remaining Deficit</span>
+            <p className="text-sm sm:text-base font-black font-mono text-amber-800 dark:text-amber-400 truncate">
               {formatZAR(pipelineMetrics.remainingDeficit)}
             </p>
-            <span className="text-xs text-amber-400/80 font-bold block truncate">
+            <span className="text-xs text-amber-800 dark:text-amber-400/80 font-bold block truncate">
               To raise
             </span>
           </div>
@@ -315,89 +318,89 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
                   type="number" 
                   domain={[0, targetGoal]} 
                   tickFormatter={(val) => `R${(val / 1000).toFixed(0)}k`}
-                  tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'monospace' }}
-                  axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+                  tick={{ fill: isDark ? '#94a3b8' : '#475569', fontSize: 11, fontFamily: 'monospace' }}
+                  axisLine={{ stroke: isDark ? 'rgba(255,255,255,0.1)' : '#cbd5e1' }}
                   tickLine={false}
                 />
                 <YAxis type="category" dataKey="category" hide />
                 <Tooltip 
                   formatter={(value: any, name: any) => [formatZAR(Number(value) || 0), name]}
                   contentStyle={{
-                    backgroundColor: 'rgba(10, 10, 24, 0.95)',
-                    borderColor: 'rgba(255, 255, 255, 0.15)',
+                    backgroundColor: isDark ? 'rgba(10, 10, 24, 0.95)' : '#ffffff',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#cbd5e1',
                     borderRadius: '1rem',
-                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+                    boxShadow: isDark ? '0 20px 25px -5px rgba(0, 0, 0, 0.5)' : '0 10px 25px -5px rgba(15, 23, 42, 0.12)',
                     backdropFilter: 'blur(12px)',
                     fontSize: '12px'
                   }}
-                  itemStyle={{ color: '#fff' }}
-                  labelStyle={{ color: '#94a3b8', fontWeight: 'bold' }}
+                  itemStyle={{ color: isDark ? '#ffffff' : '#0b1120', fontWeight: 600 }}
+                  labelStyle={{ color: isDark ? '#94a3b8' : '#475569', fontWeight: 'bold' }}
                 />
                 <Bar dataKey="Secured" stackId="pipeline" fill="#10B981" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="Under Review" stackId="pipeline" fill="#F59E0B" />
                 <Bar dataKey="Submitted" stackId="pipeline" fill="#3B82F6" />
                 <Bar dataKey="Draft" stackId="pipeline" fill="#A855F7" />
-                <Bar dataKey="Remaining Goal" stackId="pipeline" fill="rgba(255, 255, 255, 0.08)" radius={[0, 8, 8, 0]} />
+                <Bar dataKey="Remaining Goal" stackId="pipeline" fill={isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'} radius={[0, 8, 8, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
           {/* Custom Visual Legend */}
-          <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-white/5 text-xs font-bold">
+          <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-white/5 text-xs font-bold">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 shrink-0" />
-              <span className="text-gray-300">Secured</span>
+              <span className="text-slate-700 dark:text-gray-300">Secured</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-amber-500 shrink-0" />
-              <span className="text-gray-300">Under Review</span>
+              <span className="text-slate-700 dark:text-gray-300">Under Review</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-blue-500 shrink-0" />
-              <span className="text-gray-300">Submitted</span>
+              <span className="text-slate-700 dark:text-gray-300">Submitted</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-purple-500 shrink-0" />
-              <span className="text-gray-300">In Draft</span>
+              <span className="text-slate-700 dark:text-gray-300">In Draft</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-white/10 shrink-0" />
-              <span className="text-gray-400">Uncovered Gap</span>
+              <span className="w-2.5 h-2.5 rounded-sm bg-slate-200 dark:bg-white/10 shrink-0" />
+              <span className="text-slate-600 dark:text-gray-400">Uncovered Gap</span>
             </div>
           </div>
         </div>
 
         {/* Instrument Capital Allocation Strip */}
-        <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2 relative z-10">
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 space-y-2 relative z-10">
           <div className="flex justify-between items-center text-xs">
-            <span className="font-bold text-gray-400 flex items-center gap-1.5">
-              <PieChart size={13} className="text-emerald-400" /> Pipeline by Instrument
+            <span className="font-bold text-slate-700 dark:text-gray-400 flex items-center gap-1.5">
+              <PieChart size={13} className="text-emerald-700 dark:text-emerald-400" /> Pipeline by Instrument
             </span>
-            <span className="text-xs text-gray-400 font-mono">
+            <span className="text-xs text-slate-600 dark:text-gray-400 font-mono">
               {applications.length} applications total
             </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-              <span className="text-xs uppercase font-black text-emerald-400 block tracking-wider">Grants</span>
-              <span className="text-xs font-mono font-bold text-white">{formatZAR(instrumentBreakdown.grants)}</span>
+            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20">
+              <span className="text-xs uppercase font-black text-emerald-700 dark:text-emerald-400 block tracking-wider">Grants</span>
+              <span className="text-xs font-mono font-bold text-slate-950 dark:text-white">{formatZAR(instrumentBreakdown.grants)}</span>
             </div>
-            <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
-              <span className="text-xs uppercase font-black text-blue-400 block tracking-wider">Loans</span>
-              <span className="text-xs font-mono font-bold text-white">{formatZAR(instrumentBreakdown.loans)}</span>
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20">
+              <span className="text-xs uppercase font-black text-blue-700 dark:text-blue-400 block tracking-wider">Loans</span>
+              <span className="text-xs font-mono font-bold text-slate-950 dark:text-white">{formatZAR(instrumentBreakdown.loans)}</span>
             </div>
-            <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
-              <span className="text-xs uppercase font-black text-purple-400 block tracking-wider">Equity</span>
-              <span className="text-xs font-mono font-bold text-white">{formatZAR(instrumentBreakdown.equity)}</span>
+            <div className="p-2 rounded-xl bg-violet-50 dark:bg-purple-500/10 border border-violet-200 dark:border-purple-500/20">
+              <span className="text-xs uppercase font-black text-violet-700 dark:text-purple-400 block tracking-wider">Equity</span>
+              <span className="text-xs font-mono font-bold text-slate-950 dark:text-white">{formatZAR(instrumentBreakdown.equity)}</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Footer Navigation CTA */}
-      <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-xs relative z-10">
-        <span className="text-gray-400">
+      <div className="mt-5 pt-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs relative z-10">
+        <span className="text-slate-600 dark:text-gray-400">
           {pipelineMetrics.progressPercent < 100 
             ? `${formatZAR(pipelineMetrics.remainingDeficit)} needed to reach full target` 
             : 'Goal achieved in active pipeline!'}
@@ -405,7 +408,7 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
         {onBrowseFunding && (
           <button 
             onClick={onBrowseFunding}
-            className="text-emerald-400 hover:text-emerald-300 font-bold inline-flex items-center gap-1 group"
+            className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-bold inline-flex items-center gap-1 group"
           >
             Find Matching Grants <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </button>

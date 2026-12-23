@@ -33,6 +33,7 @@ import MobileBottomNav from './components/MobileBottomNav';
 import MobileQuickActionSheet from './components/MobileQuickActionSheet';
 import MobileMoreSheet from './components/MobileMoreSheet';
 import FeedbackHost, { showToast } from './components/FeedbackProvider';
+import ThemeToggle from './components/ThemeToggle';
 import { useDialogAccessibility } from './utils/useDialogAccessibility';
 import { User, FundingOpportunityDb } from './types';
 import { lazyWithRetry } from './utils/lazyWithRetry';
@@ -77,12 +78,12 @@ const PageLoadingFallback: React.FC = () => {
         className="w-14 h-14 object-contain animate-pulse"
         style={{ animationDuration: '2s' }}
       />
-      <div className="text-gray-400 font-semibold text-xs tracking-wider uppercase">Loading...</div>
+      <div className="text-slate-600 dark:text-gray-400 font-semibold text-xs tracking-wider uppercase">Loading...</div>
       {isSlow && (
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors"
+          className="mt-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-900 dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/15 dark:text-white transition-colors"
         >
           Taking longer than expected? Refresh
         </button>
@@ -743,11 +744,11 @@ const App: React.FC = () => {
   if (configError) {
     return (
       <>
-        <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#050510] text-white">
-          <div className="max-w-md bg-white/5 border border-red-500/40 p-8 rounded-3xl">
-            <AlertTriangle size={48} className="mx-auto text-red-500 mb-4" />
-            <h2 className="text-2xl font-bold text-white mb-2">Service Configuration Unavailable</h2>
-            <p className="text-gray-400 text-sm">
+        <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
+          <div className="max-w-md bg-white dark:bg-white/5 border border-red-300 dark:border-red-500/40 p-8 rounded-3xl shadow-sm dark:shadow-none">
+            <AlertTriangle size={48} className="mx-auto text-red-600 dark:text-red-500 mb-4" />
+            <h2 className="text-2xl font-bold text-slate-950 dark:text-white mb-2">Service Configuration Unavailable</h2>
+            <p className="text-slate-600 dark:text-gray-400 text-sm">
               StacFund is unable to connect to authentication services right now. Please refresh the page or contact support.
             </p>
           </div>
@@ -760,14 +761,14 @@ const App: React.FC = () => {
   if (isInitializing) {
     return (
       <>
-        <div className="min-h-screen flex items-center justify-center flex-col gap-5 bg-[#050510]">
+        <div className="min-h-screen flex items-center justify-center flex-col gap-5 bg-[#f4f6fa] dark:bg-[#050510]">
           <img
             src="/icon.png?v=2"
             alt="StacFund Logo"
             className="w-[88px] h-[88px] object-contain animate-pulse"
             style={{ animationDuration: '2s' }}
           />
-          <div className="text-gray-400 font-semibold text-sm tracking-wider">Loading StacFund...</div>
+          <div className="text-slate-600 dark:text-gray-400 font-semibold text-sm tracking-wider">Loading StacFund...</div>
         </div>
         <FeedbackHost />
       </>
@@ -794,16 +795,16 @@ const App: React.FC = () => {
   if (!currentUser) {
     return (
       <>
-        <div className="min-h-screen text-white flex flex-col w-full max-w-full overflow-x-hidden relative isolate bg-[#050510]">
+        <div className="min-h-screen text-slate-950 dark:text-white flex flex-col w-full max-w-full overflow-x-hidden relative isolate bg-[#f4f6fa] dark:bg-[#050510]">
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[250] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-purple-600 focus:text-white focus:font-bold focus:text-sm focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[250] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-violet-700 focus:text-white focus:font-bold focus:text-sm focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
           >
             Skip to main content
           </a>
           <div
             aria-hidden="true"
-            className="fixed inset-0 -z-10 pointer-events-none"
+            className="hidden dark:block fixed inset-0 -z-10 pointer-events-none"
             style={{
               backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.82), rgba(5, 5, 10, 0.88)), url(${astronautBackground})`,
               backgroundSize: 'cover',
@@ -811,7 +812,7 @@ const App: React.FC = () => {
               transform: 'translateZ(0)',
             }}
           />
-          <header className="sticky top-0 z-40 bg-[#050510]/85 backdrop-blur-xl border-b border-white/10 px-4 sm:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+          <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#050510]/85 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 px-4 sm:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
@@ -821,14 +822,14 @@ const App: React.FC = () => {
               >
                 <StacFundLogo size={30} />
                 <div className="hidden sm:block">
-                  <span className="text-base font-black tracking-tight block leading-none whitespace-nowrap">StacFund</span>
-                  <span className="text-xs text-gray-400 uppercase tracking-widest font-bold whitespace-nowrap">SA SMME Funding</span>
+                  <span className="text-base font-black tracking-tight block leading-none whitespace-nowrap text-slate-950 dark:text-white">StacFund</span>
+                  <span className="text-xs text-slate-600 dark:text-gray-400 uppercase tracking-widest font-bold whitespace-nowrap">SA SMME Funding</span>
                 </div>
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentPage('landing')}
-                className="hidden sm:inline-flex items-center gap-1.5 ml-4 text-xs font-bold text-gray-400 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 ml-4 text-xs font-bold text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
                 <ArrowLeft size={14} /> Home
               </button>
@@ -838,7 +839,7 @@ const App: React.FC = () => {
                 type="button"
                 data-dither="off"
                 onClick={() => setCurrentPage('guide')}
-                className="hidden md:inline-flex items-center px-3 py-2 rounded-xl text-xs font-bold text-gray-300 hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+                className="hidden md:inline-flex items-center px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-950 dark:text-gray-300 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
               >
                 What StacFund Does
               </button>
@@ -847,15 +848,19 @@ const App: React.FC = () => {
                 data-dither="off"
                 onClick={() => setCurrentPage('pricing')}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
-                  currentPage === 'pricing' ? 'bg-purple-500/20 text-purple-300' : 'text-gray-300 hover:text-white'
+                  currentPage === 'pricing'
+                    ? 'bg-violet-100 text-violet-800 dark:bg-purple-500/20 dark:text-purple-300'
+                    : 'text-slate-700 hover:text-slate-950 dark:text-gray-300 dark:hover:text-white'
                 }`}
               >
                 Pricing
               </button>
+              <ThemeToggle variant="compact" className="hidden sm:inline-flex" />
+              <ThemeToggle variant="icon" className="sm:hidden" />
               <button
                 type="button"
                 onClick={() => navigateToAuth('login')}
-                className="hidden sm:inline-flex items-center justify-center sf-dither-btn sf-dither-glass px-3.5 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center justify-center sf-dither-btn sf-dither-glass px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0"
               >
                 Log In
               </button>
@@ -873,7 +878,7 @@ const App: React.FC = () => {
             <Suspense fallback={<PageLoadingFallback />}>{renderPage()}</Suspense>
           </main>
 
-          <footer className="py-8 border-t border-white/5 text-center text-gray-400 text-xs font-medium">
+          <footer className="py-8 border-t border-slate-200 dark:border-white/5 text-center text-slate-600 dark:text-gray-400 text-xs font-medium">
             <p>© 2026 StacFund. Level up your business.</p>
           </footer>
         </div>
@@ -919,8 +924,8 @@ const App: React.FC = () => {
       }}
       className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-bold text-sm ${
         isActive
-          ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30'
-          : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
+          ? 'bg-violet-100 text-violet-800 border border-violet-300 dark:bg-purple-600/20 dark:text-purple-400 dark:border-purple-500/30'
+          : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/5 border border-transparent'
       }`}
     >
       <Icon size={18} />
@@ -955,7 +960,7 @@ const App: React.FC = () => {
   }) => (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-3 pl-4 pr-4 py-2.5 rounded-r-xl transition-all font-bold text-xs text-gray-400 hover:text-white hover:bg-white/5 border border-transparent group"
+      className="w-full flex items-center gap-3 pl-4 pr-4 py-2.5 rounded-r-xl transition-all font-bold text-xs text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/5 border border-transparent group"
     >
       <Icon size={16} />
       <span className="truncate">{label}</span>
@@ -964,12 +969,12 @@ const App: React.FC = () => {
   );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#050510]/95 md:bg-transparent custom-scrollbar overflow-y-auto w-full">
+    <div className="flex flex-col h-full bg-white dark:bg-[#050510]/95 md:bg-transparent custom-scrollbar overflow-y-auto w-full">
       <div className="p-6">
         <div className="flex items-center justify-between mb-8">
           <button
             type="button"
-            className="flex items-center gap-3 cursor-pointer text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="flex items-center gap-3 cursor-pointer text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-500"
             onClick={() => {
               setCurrentPage('dashboard');
               setIsMobileMenuOpen(false);
@@ -980,14 +985,14 @@ const App: React.FC = () => {
               <StacFundLogo size={32} />
             </div>
             <div>
-              <h1 className="text-lg font-black tracking-tighter">StacFund</h1>
-              <p className="text-xs text-gray-400 uppercase tracking-[0.2em] -mt-1 font-bold">Power Your Business</p>
+              <h1 className="text-lg font-black tracking-tighter text-slate-950 dark:text-white">StacFund</h1>
+              <p className="text-xs text-slate-600 dark:text-gray-400 uppercase tracking-[0.2em] -mt-1 font-bold">Power Your Business</p>
             </div>
           </button>
           <button
             type="button"
             aria-label="Close navigation menu"
-            className="md:hidden p-2 -mr-2 text-gray-400 hover:text-white transition-colors"
+            className="md:hidden p-2 -mr-2 text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white transition-colors"
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <X size={20} />
@@ -995,7 +1000,7 @@ const App: React.FC = () => {
         </div>
 
         <nav className="space-y-2 mb-8">
-          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-3">Mission Control</div>
+          <div className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest px-2 mb-3">Mission Control</div>
           <SidebarItem icon={LayoutDashboard} label="Launchpad" page="dashboard" isActive={currentPage === 'dashboard'} />
           <SidebarItem icon={Search} label="Funding Explorer" page="funding" isActive={currentPage === 'funding'} />
           <SidebarItem icon={FileText} label="Applications" page="applications" isActive={currentPage === 'applications'} />
@@ -1003,12 +1008,12 @@ const App: React.FC = () => {
         </nav>
 
         <nav className="space-y-2 mb-8">
-          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-3">Growth Tools</div>
+          <div className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest px-2 mb-3">Growth Tools</div>
           <SidebarItem icon={ShieldCheck} label="Compliance & Needs" page="needs" isActive={currentPage === 'needs'} />
           <SidebarItem icon={Zap} label="Smart Tools Hub" page="tools" isActive={currentPage === 'tools'} />
 
           {currentPage === 'tools' && (
-            <div className="mt-1 space-y-1 border-l-2 border-white/5 ml-6 py-1">
+            <div className="mt-1 space-y-1 border-l-2 border-slate-200 dark:border-white/5 ml-6 py-1">
               <SidebarSubItem icon={BookOpen} label="Business Plan Studio" onClick={() => handleToolNavigation('business_plan')} />
               <SidebarSubItem icon={FileText} label="Proposal Studio" onClick={() => handleToolNavigation('proposal')} />
               <SidebarSubItem icon={Presentation} label="AI Pitch Deck" onClick={() => handleToolNavigation('presentation')} />
@@ -1022,14 +1027,19 @@ const App: React.FC = () => {
       </div>
 
       <div className="mt-auto p-6 space-y-4">
-        <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
+        <div className="space-y-2">
+          <div className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest px-1">Appearance</div>
+          <ThemeToggle variant="segmented" />
+        </div>
+
+        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-xs font-bold text-gray-400">Current Plan</span>
+            <span className="text-xs font-bold text-slate-600 dark:text-gray-400">Current Plan</span>
             <div className="flex items-center gap-1">
-              <Crown size={12} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-400' : 'text-gray-400'} />
+              <Crown size={12} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-gray-400'} />
               <span
                 className={`text-xs font-black uppercase tracking-widest ${
-                  currentUser.subscriptionPlan !== 'free' ? 'text-white' : 'text-gray-400'
+                  currentUser.subscriptionPlan !== 'free' ? 'text-slate-950 dark:text-white' : 'text-slate-600 dark:text-gray-400'
                 }`}
               >
                 {currentUser.subscriptionPlan === 'free'
@@ -1063,7 +1073,7 @@ const App: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 pt-4 border-t border-white/5">
+        <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-white/5">
           <button
             onClick={() => {
               setCurrentPage('profile');
@@ -1071,7 +1081,7 @@ const App: React.FC = () => {
             }}
             className="flex items-center gap-3 flex-1 hover:opacity-80 transition-opacity text-left"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-violet-600 to-indigo-600 overflow-hidden flex items-center justify-center shrink-0">
               {currentUser.logoUrl ? (
                 <img src={currentUser.logoUrl} className="w-full h-full object-cover" alt="Logo" />
               ) : (
@@ -1081,8 +1091,8 @@ const App: React.FC = () => {
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold truncate">{currentUser.businessName || 'My Account'}</p>
-              <p className="text-xs text-gray-400 truncate">{currentUser.email}</p>
+              <p className="text-xs font-bold truncate text-slate-950 dark:text-white">{currentUser.businessName || 'My Account'}</p>
+              <p className="text-xs text-slate-600 dark:text-gray-400 truncate">{currentUser.email}</p>
             </div>
           </button>
 
@@ -1092,11 +1102,11 @@ const App: React.FC = () => {
               onClick={() => setIsNotificationsOpen(true)}
               title="Notifications"
               aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
-              className="relative p-2 rounded-xl hover:bg-[#fff]/10 transition-colors text-gray-400 hover:text-[#fff]"
+              className="relative p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 transition-colors text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white"
             >
               <Bell size={18} />
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border border-[#050510]"></span>
+                <span className="absolute top-1 right-1 w-2 h-2 bg-red-600 dark:bg-red-500 rounded-full border border-white dark:border-[#050510]"></span>
               )}
             </button>
           </div>
@@ -1114,10 +1124,10 @@ const App: React.FC = () => {
   );
 
   const mobileMenuContent = (
-    <div className="flex flex-col h-full bg-[#050510]/98 custom-scrollbar overflow-y-auto w-full">
-      <div className="p-5 border-b border-white/10 flex items-center justify-between">
+    <div className="flex flex-col h-full bg-white dark:bg-[#050510]/98 custom-scrollbar overflow-y-auto w-full">
+      <div className="p-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-violet-600 to-indigo-600 overflow-hidden flex items-center justify-center shrink-0">
             {currentUser.logoUrl ? (
               <img src={currentUser.logoUrl} className="w-full h-full object-cover" alt="Logo" />
             ) : (
@@ -1127,12 +1137,12 @@ const App: React.FC = () => {
             )}
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-black text-white truncate">{currentUser.businessName || 'My Business'}</h2>
-            <p className="text-xs text-gray-400 truncate">{currentUser.email}</p>
+            <h2 className="text-sm font-black text-slate-950 dark:text-white truncate">{currentUser.businessName || 'My Business'}</h2>
+            <p className="text-xs text-slate-600 dark:text-gray-400 truncate">{currentUser.email}</p>
           </div>
         </div>
         <button
-          className="p-2 text-gray-400 hover:text-white transition-colors"
+          className="p-2 text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white transition-colors"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-label="Close menu"
         >
@@ -1141,14 +1151,19 @@ const App: React.FC = () => {
       </div>
 
       <div className="p-5 space-y-5">
-        <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
+        <div className="space-y-2">
+          <div className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest px-1">Appearance</div>
+          <ThemeToggle variant="segmented" />
+        </div>
+
+        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-xs font-bold text-gray-400">Membership Tier</span>
+            <span className="text-xs font-bold text-slate-600 dark:text-gray-400">Membership Tier</span>
             <div className="flex items-center gap-1.5">
-              <Crown size={14} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-400' : 'text-gray-400'} />
+              <Crown size={14} className={currentUser.subscriptionPlan !== 'free' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-gray-400'} />
               <span
                 className={`text-xs font-black uppercase tracking-wider ${
-                  currentUser.subscriptionPlan !== 'free' ? 'text-amber-300' : 'text-gray-400'
+                  currentUser.subscriptionPlan !== 'free' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-gray-400'
                 }`}
               >
                 {currentUser.subscriptionPlan === 'free'
@@ -1175,18 +1190,18 @@ const App: React.FC = () => {
         </div>
 
         <div className="space-y-1.5" data-dither-scope="off">
-          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Account Settings</div>
+          <div className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest px-2 mb-2">Account Settings</div>
 
           <button
             onClick={() => {
               setCurrentPage('profile');
               setIsMobileMenuOpen(false);
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/5 font-bold text-xs transition-all text-left"
+            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 border border-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] dark:text-gray-200 dark:hover:text-white dark:border-white/5 font-bold text-xs transition-all text-left"
           >
-            <UserCircle size={18} className="text-indigo-400" />
+            <UserCircle size={18} className="text-indigo-600 dark:text-indigo-400" />
             <span>Profile & Business Details</span>
-            <ChevronRight size={16} className="ml-auto text-gray-400" />
+            <ChevronRight size={16} className="ml-auto text-slate-500 dark:text-gray-400" />
           </button>
 
           <button
@@ -1195,11 +1210,11 @@ const App: React.FC = () => {
               setCurrentPage('profile');
               setIsMobileMenuOpen(false);
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/5 font-bold text-xs transition-all text-left"
+            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 border border-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] dark:text-gray-200 dark:hover:text-white dark:border-white/5 font-bold text-xs transition-all text-left"
           >
-            <CreditCard size={18} className="text-purple-400" />
+            <CreditCard size={18} className="text-violet-600 dark:text-purple-400" />
             <span>Subscription & Billing</span>
-            <ChevronRight size={16} className="ml-auto text-gray-400" />
+            <ChevronRight size={16} className="ml-auto text-slate-500 dark:text-gray-400" />
           </button>
 
           <button
@@ -1207,32 +1222,32 @@ const App: React.FC = () => {
               setIsMobileMenuOpen(false);
               setIsNotificationsOpen(true);
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/5 font-bold text-xs transition-all text-left"
+            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 border border-slate-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] dark:text-gray-200 dark:hover:text-white dark:border-white/5 font-bold text-xs transition-all text-left"
           >
             <div className="relative">
-              <Bell size={18} className="text-pink-400" />
-              {unreadCount > 0 && <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />}
+              <Bell size={18} className="text-pink-600 dark:text-pink-400" />
+              {unreadCount > 0 && <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-600 dark:bg-red-500 rounded-full" />}
             </div>
             <span>Notifications & Deadlines</span>
             {unreadCount > 0 && (
-              <span className="text-xs font-bold text-red-300 bg-red-500/20 px-2 py-0.5 rounded-full border border-red-500/30">
+              <span className="text-xs font-bold text-red-700 bg-red-100 border-red-300 dark:text-red-300 dark:bg-red-500/20 px-2 py-0.5 rounded-full border dark:border-red-500/30">
                 {unreadCount} new
               </span>
             )}
-            <ChevronRight size={16} className="ml-auto text-gray-400" />
+            <ChevronRight size={16} className="ml-auto text-slate-500 dark:text-gray-400" />
           </button>
         </div>
 
-        <div className="space-y-1.5 pt-2 border-t border-white/5" data-dither-scope="off">
-          <div className="text-xs font-black text-gray-400 uppercase tracking-widest px-2 mb-2">Vault & Records</div>
+        <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-white/5" data-dither-scope="off">
+          <div className="text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest px-2 mb-2">Vault & Records</div>
           <button
             onClick={() => {
               setCurrentPage('documents');
               setIsMobileMenuOpen(false);
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/5 text-gray-400 hover:text-white font-bold text-xs transition-all text-left"
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 hover:text-slate-950 dark:hover:bg-white/5 dark:text-gray-400 dark:hover:text-white font-bold text-xs transition-all text-left"
           >
-            <FolderOpen size={16} className="text-emerald-400" />
+            <FolderOpen size={16} className="text-emerald-700 dark:text-emerald-400" />
             <span>Documents Vault</span>
           </button>
           <button
@@ -1240,9 +1255,9 @@ const App: React.FC = () => {
               setCurrentPage('applications');
               setIsMobileMenuOpen(false);
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/5 text-gray-400 hover:text-white font-bold text-xs transition-all text-left"
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 hover:text-slate-950 dark:hover:bg-white/5 dark:text-gray-400 dark:hover:text-white font-bold text-xs transition-all text-left"
           >
-            <FileText size={16} className="text-blue-400" />
+            <FileText size={16} className="text-blue-700 dark:text-blue-400" />
             <span>Applications Tracker</span>
           </button>
           <button
@@ -1250,15 +1265,15 @@ const App: React.FC = () => {
               setCurrentPage('guide');
               setIsMobileMenuOpen(false);
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/5 text-gray-400 hover:text-white font-bold text-xs transition-all text-left"
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 hover:text-slate-950 dark:hover:bg-white/5 dark:text-gray-400 dark:hover:text-white font-bold text-xs transition-all text-left"
           >
-            <HelpCircle size={16} className="text-violet-400" />
+            <HelpCircle size={16} className="text-violet-700 dark:text-violet-400" />
             <span>What StacFund Does &amp; FAQ</span>
           </button>
         </div>
       </div>
 
-      <div className="mt-auto p-5 border-t border-white/5">
+      <div className="mt-auto p-5 border-t border-slate-200 dark:border-white/5">
         <button
           onClick={() => {
             setIsMobileMenuOpen(false);
@@ -1275,16 +1290,16 @@ const App: React.FC = () => {
 
   return (
     <>
-      <div className="min-h-screen text-white relative isolate flex w-full max-w-full overflow-x-hidden bg-[#050510]">
+      <div className="min-h-screen text-slate-950 dark:text-white relative isolate flex w-full max-w-full overflow-x-hidden bg-[#f4f6fa] dark:bg-[#050510]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[250] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-purple-600 focus:text-white focus:font-bold focus:text-sm focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[250] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-violet-700 focus:text-white focus:font-bold focus:text-sm focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
         >
           Skip to main content
         </a>
         <div
           aria-hidden="true"
-          className="fixed inset-0 -z-10 pointer-events-none"
+          className="hidden dark:block fixed inset-0 -z-10 pointer-events-none"
           style={{
             backgroundImage: `linear-gradient(rgba(5, 5, 10, 0.75), rgba(5, 5, 10, 0.75)), url(${astronautBackground})`,
             backgroundSize: 'cover',
@@ -1292,7 +1307,7 @@ const App: React.FC = () => {
             transform: 'translateZ(0)',
           }}
         />
-        <aside className="w-64 border-r border-white/5 bg-[#050510]/80 backdrop-blur-xl hidden md:flex flex-col h-screen sticky top-0 z-50 shrink-0">
+        <aside className="w-64 border-r border-slate-200 dark:border-white/5 bg-white dark:bg-[#050510]/80 backdrop-blur-xl hidden md:flex flex-col h-screen sticky top-0 z-50 shrink-0">
           {sidebarContent}
         </aside>
 
@@ -1300,24 +1315,24 @@ const App: React.FC = () => {
           <InstallPrompt />
 
           {quotaError && (
-            <div className="mx-6 mt-4 p-5 rounded-3xl border border-amber-500/25 bg-amber-950/25 backdrop-blur-md flex items-start gap-4 text-amber-100 text-xs shadow-xl animate-in fade-in slide-in-from-top-4 duration-300">
-              <AlertTriangle size={20} className="shrink-0 text-amber-400 mt-0.5" />
+            <div className="mx-6 mt-4 p-5 rounded-3xl border border-amber-300 dark:border-amber-500/25 bg-amber-50 dark:bg-amber-950/25 backdrop-blur-md flex items-start gap-4 text-amber-950 dark:text-amber-100 text-xs shadow-sm dark:shadow-xl animate-in fade-in slide-in-from-top-4 duration-300">
+              <AlertTriangle size={20} className="shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
               <div className="flex-1">
-                <p className="font-extrabold text-white text-sm tracking-tight mb-1">AI Usage Notice</p>
-                <p className="text-gray-300 mb-3 leading-relaxed">{quotaError}</p>
+                <p className="font-extrabold text-amber-950 dark:text-white text-sm tracking-tight mb-1">AI Usage Notice</p>
+                <p className="text-amber-900 dark:text-gray-300 mb-3 leading-relaxed">{quotaError}</p>
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     onClick={() => {
                       setQuotaError(null);
                       setCurrentPage('pricing');
                     }}
-                    className="inline-flex items-center gap-1.5 font-bold text-amber-300 hover:text-amber-200 transition-colors uppercase tracking-wider text-xs bg-amber-500/15 hover:bg-amber-500/25 px-3.5 py-2 rounded-xl border border-amber-500/30"
+                    className="inline-flex items-center gap-1.5 font-bold text-amber-900 hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-200 transition-colors uppercase tracking-wider text-xs bg-amber-200/70 hover:bg-amber-200 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 px-3.5 py-2 rounded-xl border border-amber-400 dark:border-amber-500/30"
                   >
                     View Plans & Allowances <ChevronRight size={12} />
                   </button>
                   <button
                     onClick={() => setQuotaError(null)}
-                    className="text-gray-400 hover:text-white transition-colors underline uppercase tracking-wider text-xs font-bold px-2 py-2"
+                    className="text-amber-800 hover:text-amber-950 dark:text-gray-400 dark:hover:text-white transition-colors underline uppercase tracking-wider text-xs font-bold px-2 py-2"
                   >
                     Dismiss
                   </button>
@@ -1329,7 +1344,7 @@ const App: React.FC = () => {
           {isNotificationsOpen && (
             <div className="fixed inset-0 z-[100] md:absolute md:inset-auto md:right-4 md:top-4 pointer-events-none">
               <div
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm md:hidden pointer-events-auto"
+                className="absolute inset-0 bg-slate-950/45 dark:bg-black/60 backdrop-blur-sm md:hidden pointer-events-auto"
                 onClick={() => setIsNotificationsOpen(false)}
               />
               <div className="relative pointer-events-auto w-full md:w-auto flex justify-end">
@@ -1345,10 +1360,10 @@ const App: React.FC = () => {
             </div>
           )}
 
-          <header className="md:hidden sticky top-0 z-40 bg-[#050510]/80 backdrop-blur-md border-b border-white/5 px-4 py-3 flex justify-between items-center">
+          <header className="md:hidden sticky top-0 z-40 bg-white/95 dark:bg-[#050510]/80 backdrop-blur-md border-b border-slate-200 dark:border-white/5 px-4 py-3 flex justify-between items-center">
             <div className="flex items-center gap-3">
               <button
-                className="p-2 -ml-2 text-gray-400 hover:text-white transition-colors"
+                className="p-2 -ml-2 text-slate-700 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white transition-colors"
                 onClick={() => setIsMobileMenuOpen(true)}
                 aria-label="Open account menu"
               >
@@ -1357,26 +1372,27 @@ const App: React.FC = () => {
               <button
                 type="button"
                 aria-label="Go to StacFund Launchpad"
-                className="flex items-center gap-2 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                className="flex items-center gap-2 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-500"
                 onClick={() => setCurrentPage('dashboard')}
               >
                 <StacFundLogo size={24} />
-                <h1 className="text-base font-black tracking-tighter hidden sm:block">StacFund</h1>
+                <h1 className="text-base font-black tracking-tighter hidden sm:block text-slate-950 dark:text-white">StacFund</h1>
               </button>
             </div>
 
             <div className="flex items-center gap-2">
+              <ThemeToggle variant="icon" />
               <button
                 onClick={() => setIsNotificationsOpen(true)}
-                className="relative p-2 rounded-full hover:bg-white/5 transition-colors text-gray-400"
+                className="relative p-2 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 transition-colors text-slate-700 dark:text-gray-400"
                 aria-label="Notifications"
               >
                 <Bell size={18} />
-                {unreadCount > 0 && <span className="absolute top-2 right-2 w-1.5 h-1.5 bg-red-500 rounded-full"></span>}
+                {unreadCount > 0 && <span className="absolute top-2 right-2 w-1.5 h-1.5 bg-red-600 dark:bg-red-500 rounded-full"></span>}
               </button>
               <button
                 onClick={() => setCurrentPage('profile')}
-                className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 overflow-hidden shrink-0"
+                className="w-8 h-8 rounded-full bg-gradient-to-tr from-violet-600 to-indigo-600 overflow-hidden shrink-0"
                 aria-label="Profile"
               >
                 {currentUser.logoUrl && <img src={currentUser.logoUrl} className="w-full h-full object-cover" alt="Logo" />}
@@ -1387,7 +1403,7 @@ const App: React.FC = () => {
           {isMobileMenuOpen && (
             <div className="md:hidden fixed inset-0 z-[100] flex">
               <div
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300"
+                className="absolute inset-0 bg-slate-950/45 dark:bg-black/60 backdrop-blur-sm animate-in fade-in duration-300"
                 onClick={() => setIsMobileMenuOpen(false)}
               />
               <div
@@ -1396,7 +1412,7 @@ const App: React.FC = () => {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Account navigation menu"
-                className="relative w-[300px] max-w-[85%] bg-[#050510] h-full shadow-2xl flex flex-col border-r border-white/10 animate-in slide-in-from-left duration-300 focus:outline-none"
+                className="relative w-[300px] max-w-[85%] bg-white dark:bg-[#050510] h-full shadow-2xl flex flex-col border-r border-slate-200 dark:border-white/10 animate-in slide-in-from-left duration-300 focus:outline-none"
               >
                 {mobileMenuContent}
               </div>
@@ -1461,7 +1477,7 @@ const App: React.FC = () => {
             />
           </Suspense>
 
-          <footer className="py-8 mb-16 md:mb-0 border-t border-white/5 text-center text-gray-400 text-xs font-medium">
+          <footer className="py-8 mb-16 md:mb-0 border-t border-slate-200 dark:border-white/5 text-center text-slate-600 dark:text-gray-400 text-xs font-medium">
             <p>© 2026 StacFund. Level up your business.</p>
           </footer>
         </div>

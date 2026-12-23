@@ -48,30 +48,30 @@ export default function GammaPitchLayout({ data, businessInfo, onClose }: { data
       role="dialog"
       aria-modal="true"
       aria-label={`${businessInfo.name || businessInfo.businessName || 'Funding Proposal'} pitch preview`}
-      className="fixed inset-0 z-[200] bg-[#050510] flex flex-col items-center justify-between p-4 md:p-8 focus:outline-none"
+      className="fixed inset-0 z-[200] bg-[#f4f6fa] dark:bg-[#050510] flex flex-col items-center justify-between p-4 md:p-8 focus:outline-none"
     >
       <div className="w-full max-w-5xl flex justify-between items-center z-50 mt-2">
-        <div className="glass-panel px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-white/10">
-          <span className="font-bold text-xs md:text-sm text-white">{businessInfo.name || businessInfo.businessName || 'Proposal'}</span>
+        <div className="glass-panel px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-slate-200 dark:border-white/10">
+          <span className="font-bold text-xs md:text-sm text-slate-950 dark:text-white">{businessInfo.name || businessInfo.businessName || 'Proposal'}</span>
         </div>
         <div className="flex gap-2 md:gap-4">
-          <button type="button" aria-label="Download pitch deck" className="p-2.5 md:p-3 glass-panel hover:bg-white/10 text-white rounded-xl border border-white/10"><Download size={18} className="md:hidden" /><Download size={20} className="hidden md:block" /></button>
-          <button type="button" onClick={onClose} aria-label="Close pitch deck preview" className="p-2.5 md:p-3 glass-panel hover:bg-white/10 text-white rounded-xl border border-white/10"><X size={18} className="md:hidden" /><X size={20} className="hidden md:block" /></button>
+          <button type="button" aria-label="Download pitch deck" className="p-2.5 md:p-3 glass-panel hover:bg-slate-100 dark:hover:bg-white/10 text-slate-900 dark:text-white rounded-xl border border-slate-200 dark:border-white/10 transition"><Download size={18} className="md:hidden" /><Download size={20} className="hidden md:block" /></button>
+          <button type="button" onClick={onClose} aria-label="Close pitch deck preview" className="p-2.5 md:p-3 glass-panel hover:bg-slate-100 dark:hover:bg-white/10 text-slate-900 dark:text-white rounded-xl border border-slate-200 dark:border-white/10 transition"><X size={18} className="md:hidden" /><X size={20} className="hidden md:block" /></button>
         </div>
       </div>
-      <div className="relative w-full max-w-5xl h-[70vh] md:h-[80vh] rounded-2xl md:rounded-3xl overflow-hidden shadow-2xl border border-white/10">
+      <div className="relative w-full max-w-5xl h-[70vh] md:h-[80vh] rounded-2xl md:rounded-3xl overflow-hidden shadow-2xl border border-slate-300 dark:border-white/10">
         <AnimatePresence mode="wait">
           <motion.div key={currentSlide} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }} transition={{ duration: 0.3 }} className="w-full h-full">
             {slides[currentSlide].content}
           </motion.div>
         </AnimatePresence>
       </div>
-      <div className="flex items-center gap-4 md:gap-8 mb-2 md:mb-0 text-white">
-        <button type="button" onClick={() => setCurrentSlide(p => (p - 1 + slides.length) % slides.length)} aria-label="Previous slide" className="p-3 glass-panel hover:bg-white/10 rounded-full border border-white/10 active:scale-90"><ChevronLeft size={24} /></button>
+      <div className="flex items-center gap-4 md:gap-8 mb-2 md:mb-0 text-slate-900 dark:text-white">
+        <button type="button" onClick={() => setCurrentSlide(p => (p - 1 + slides.length) % slides.length)} aria-label="Previous slide" className="p-3 glass-panel hover:bg-slate-100 dark:hover:bg-white/10 rounded-full border border-slate-200 dark:border-white/10 active:scale-90 transition"><ChevronLeft size={24} /></button>
         <div className="flex gap-1.5 md:gap-2">
-          {slides.map((_, i) => <div key={i} className={`h-2 rounded-full transition-all ${i === currentSlide ? 'bg-white w-6 md:w-8' : 'bg-white/30 w-2'}`} />)}
+          {slides.map((_, i) => <div key={i} className={`h-2 rounded-full transition-all ${i === currentSlide ? 'bg-slate-900 dark:bg-white w-6 md:w-8' : 'bg-slate-400/50 dark:bg-white/30 w-2'}`} />)}
         </div>
-        <button type="button" onClick={() => setCurrentSlide(p => (p + 1) % slides.length)} aria-label="Next slide" className="p-3 glass-panel hover:bg-white/10 rounded-full border border-white/10 active:scale-90"><ChevronRight size={24} /></button>
+        <button type="button" onClick={() => setCurrentSlide(p => (p + 1) % slides.length)} aria-label="Next slide" className="p-3 glass-panel hover:bg-slate-100 dark:hover:bg-white/10 rounded-full border border-slate-200 dark:border-white/10 active:scale-90 transition"><ChevronRight size={24} /></button>
       </div>
     </div>
   );

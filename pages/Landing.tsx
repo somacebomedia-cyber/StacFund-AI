@@ -4,6 +4,8 @@ import { ChevronDown } from 'lucide-react';
 import Provably from '@/components/ui/provably';
 import type { ProvablyCredential, ProvablyCustomLogo } from '@/components/ui/provably';
 import { CinematicHero, StacFundWorkspacePreview } from '@/components/ui/cinematic-landing-hero';
+import { useTheme } from '@/src/context/ThemeContext';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface LandingProps {
   onGetStarted: () => void;
@@ -62,15 +64,16 @@ const Landing: React.FC<LandingProps> = ({
   onPricing,
   onOpenLegal,
 }) => {
+  const { resolvedTheme } = useTheme();
   const scrollToShowcase = () => {
     const el = document.getElementById('showcase');
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <div className="min-h-[100svh] w-full overflow-x-clip bg-[#050510] text-white">
+    <div className="min-h-[100svh] w-full overflow-x-clip bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
       <Provably
-        theme="dark"
+        theme={resolvedTheme}
         brand={{
           name: 'StacFund',
           href: '#top',
@@ -82,6 +85,7 @@ const Landing: React.FC<LandingProps> = ({
           { label: 'What StacFund Does', href: '/what-stacfund-does', onClick: onWhatStacFundDoes },
           { label: 'Pricing', onClick: () => (onPricing ? onPricing() : onGetStarted()) },
         ]}
+        navExtra={<ThemeToggle variant="compact" />}
         navSecondaryCta={{ label: 'Log In', onClick: onLogin }}
         navCta={{ label: 'Start Free', onClick: onGetStarted }}
         copy={{
@@ -154,14 +158,14 @@ const Landing: React.FC<LandingProps> = ({
       />
 
       {/* Subtle Act 1 -> Act 2 transition cue */}
-      <div className="relative z-10 -mt-2 flex flex-col items-center justify-center bg-[#050510] pb-2 pt-0 sm:pb-3">
+      <div className="relative z-10 -mt-2 flex flex-col items-center justify-center bg-[#f4f6fa] dark:bg-[#050510] pb-2 pt-0 sm:pb-3">
         <button
           type="button"
           onClick={scrollToShowcase}
-          className="sf-dither-btn sf-dither-glass group rounded-xl px-4 py-2 text-xs font-semibold text-slate-200 hover:border-violet-400/40 hover:text-white whitespace-nowrap"
+          className="sf-dither-btn sf-dither-glass group rounded-xl px-4 py-2 text-xs font-semibold text-slate-900 dark:text-slate-200 hover:border-violet-500/50 dark:hover:border-violet-400/40 hover:text-slate-950 dark:hover:text-white whitespace-nowrap"
         >
           <span>See StacFund in motion</span>
-          <ChevronDown className="h-3.5 w-3.5 text-violet-300 transition-transform duration-200 group-hover:translate-y-0.5" />
+          <ChevronDown className="h-3.5 w-3.5 text-violet-700 dark:text-violet-300 transition-transform duration-200 group-hover:translate-y-0.5" />
         </button>
       </div>
 
@@ -216,21 +220,21 @@ const Landing: React.FC<LandingProps> = ({
       </section>
 
       {/* Quiet Footer */}
-      <footer className="relative z-10 border-t border-white/10 bg-[#050510]">
+      <footer className="relative z-10 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#050510]">
         <div className="mx-auto max-w-6xl px-6 py-10 space-y-6">
           <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
             <div className="flex items-center gap-2.5">
               <img src="/icon.png?v=2" alt="StacFund" className="h-8 w-auto object-contain" />
-              <span className="text-sm font-bold tracking-tight text-white">StacFund</span>
+              <span className="text-sm font-bold tracking-tight text-slate-950 dark:text-white">StacFund</span>
             </div>
             <nav
               aria-label="Footer navigation"
-              className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-400"
+              className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600 dark:text-slate-400"
             >
               <button
                 type="button"
                 onClick={() => onSearchFunding()}
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 Explore Grants
               </button>
@@ -240,21 +244,21 @@ const Landing: React.FC<LandingProps> = ({
                   e.preventDefault();
                   onWhatStacFundDoes();
                 }}
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 What StacFund Does
               </a>
               <button
                 type="button"
                 onClick={() => (onPricing ? onPricing() : onGetStarted())}
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 Pricing
               </button>
               <button
                 type="button"
                 onClick={onLogin}
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 Log In
               </button>
@@ -266,7 +270,7 @@ const Landing: React.FC<LandingProps> = ({
                     onOpenLegal('terms');
                   }
                 }}
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 Terms
               </a>
@@ -278,7 +282,7 @@ const Landing: React.FC<LandingProps> = ({
                     onOpenLegal('privacy');
                   }
                 }}
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 Privacy (POPIA)
               </a>
@@ -290,19 +294,19 @@ const Landing: React.FC<LandingProps> = ({
                     onOpenLegal('refunds');
                   }
                 }}
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 Refunds
               </a>
               <a
                 href="mailto:support@stacfund.app"
-                className="hover:text-white transition-colors whitespace-nowrap"
+                className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 Support
               </a>
             </nav>
           </div>
-          <div className="border-t border-white/5 pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center sm:text-left">
+          <div className="border-t border-slate-200 dark:border-white/5 pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 text-center sm:text-left">
             <p>© 2026 StacFund · Built for South African founders, SMMEs &amp; NGOs · Johannesburg, South Africa</p>
             <p>Payments secured in ZAR by Paystack · support@stacfund.app</p>
           </div>

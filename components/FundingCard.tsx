@@ -25,6 +25,7 @@ import GlassFolder, {
   hashString,
 } from './ui/glass-folder-cards';
 import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+import { useTheme } from '../src/context/ThemeContext';
 
 interface InstitutionBadgeProps {
   opportunity: FundingOpportunityDb;
@@ -351,15 +352,15 @@ const getFolderArt = (type: string | FundingType): FolderArt => {
 const getTypeAccentClass = (type: string | FundingType): string => {
   switch (type) {
     case FundingType.GRANT:
-      return 'text-violet-300';
+      return 'text-violet-700 dark:text-violet-300';
     case FundingType.EQUITY:
-      return 'text-purple-300';
+      return 'text-purple-700 dark:text-purple-300';
     case FundingType.LOAN:
-      return 'text-blue-300';
+      return 'text-blue-700 dark:text-blue-300';
     case FundingType.COMPETITION:
-      return 'text-indigo-300';
+      return 'text-indigo-700 dark:text-indigo-300';
     default:
-      return 'text-violet-300';
+      return 'text-violet-700 dark:text-violet-300';
   }
 };
 
@@ -385,6 +386,7 @@ const formatAmountRange = (min: number, max: number): string => {
 
 interface UrgencyInfo {
   colorClass: string;
+  tabColorClass: string;
   shortLabel: string;
   tabLabel: string;
 }
@@ -393,7 +395,8 @@ const getUrgencyIndicator = (opportunity: FundingOpportunityDb): UrgencyInfo => 
   if (opportunity.status === 'UPCOMING') {
     const expected = opportunity.expected_open_month || 'Soon';
     return {
-      colorClass: 'text-indigo-300',
+      colorClass: 'text-indigo-700 dark:text-indigo-300',
+      tabColorClass: 'text-indigo-200',
       shortLabel: `Opens ${expected}`,
       tabLabel: 'UPCOMING',
     };
@@ -401,7 +404,8 @@ const getUrgencyIndicator = (opportunity: FundingOpportunityDb): UrgencyInfo => 
 
   if (opportunity.status === 'CLOSED') {
     return {
-      colorClass: 'text-slate-400',
+      colorClass: 'text-slate-600 dark:text-slate-400',
+      tabColorClass: 'text-slate-300',
       shortLabel: 'Window closed',
       tabLabel: 'CLOSED',
     };
@@ -409,7 +413,8 @@ const getUrgencyIndicator = (opportunity: FundingOpportunityDb): UrgencyInfo => 
 
   if (!opportunity.closing_date || opportunity.closing_date === 'Rolling' || opportunity.closing_date === 'Unknown') {
     return {
-      colorClass: 'text-blue-300',
+      colorClass: 'text-blue-700 dark:text-blue-300',
+      tabColorClass: 'text-blue-200',
       shortLabel: 'Rolling · Open',
       tabLabel: 'OPEN NOW',
     };
@@ -423,34 +428,39 @@ const getUrgencyIndicator = (opportunity: FundingOpportunityDb): UrgencyInfo => 
   if (diffHours <= 48 && diffHours > 0) {
     const hrs = Math.max(1, Math.round(diffHours));
     return {
-      colorClass: 'text-rose-300',
+      colorClass: 'text-rose-700 dark:text-rose-300',
+      tabColorClass: 'text-rose-200',
       shortLabel: `${hrs}h left`,
       tabLabel: `< ${hrs}H LEFT`,
     };
   }
   if (diffDays <= 7 && diffDays > 0) {
     return {
-      colorClass: 'text-rose-300',
+      colorClass: 'text-rose-700 dark:text-rose-300',
+      tabColorClass: 'text-rose-200',
       shortLabel: `${diffDays}d left · Submit`,
       tabLabel: `${diffDays}D LEFT`,
     };
   }
   if (diffDays <= 21 && diffDays > 0) {
     return {
-      colorClass: 'text-amber-300',
+      colorClass: 'text-amber-800 dark:text-amber-300',
+      tabColorClass: 'text-amber-200',
       shortLabel: `${diffDays}d left`,
       tabLabel: `${diffDays}D LEFT`,
     };
   }
   if (diffDays > 21) {
     return {
-      colorClass: 'text-violet-300',
+      colorClass: 'text-violet-700 dark:text-violet-300',
+      tabColorClass: 'text-violet-200',
       shortLabel: `Closes ${closeDate.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}`,
       tabLabel: 'OPEN',
     };
   }
   return {
-    colorClass: 'text-blue-300',
+    colorClass: 'text-blue-700 dark:text-blue-300',
+    tabColorClass: 'text-blue-200',
     shortLabel: 'Open',
     tabLabel: 'OPEN',
   };
@@ -483,6 +493,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
   matchReason,
   index = 0,
 }) => {
+  const { resolvedTheme } = useTheme();
   const [folderOpen, setFolderOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showRoadmapModal, setShowRoadmapModal] = useState(false);
@@ -563,7 +574,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
         return {
           short: 'Not eligible',
           meta: 'BLOCKED',
-          colorClass: 'text-rose-300',
+          colorClass: 'text-rose-700 dark:text-rose-300',
           summary: eligibilityReport.blockingReasons[0] || 'Does not meet one or more funder rules.',
         };
       }
@@ -571,14 +582,14 @@ const FundingCard: React.FC<FundingCardProps> = ({
         return {
           short: 'Needs data',
           meta: 'CHECK FIT',
-          colorClass: 'text-amber-300',
+          colorClass: 'text-amber-800 dark:text-amber-300',
           summary: eligibilityReport.missingDataReasons[0] || 'Add missing profile fields to verify eligibility.',
         };
       }
       return {
         short: 'Eligible',
         meta: 'ELIGIBLE',
-        colorClass: 'text-violet-300',
+        colorClass: 'text-violet-700 dark:text-violet-300',
         summary: opportunity.eligibility_summary,
       };
     }
@@ -586,7 +597,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
       return {
         short: 'Matched',
         meta: 'FIT',
-        colorClass: 'text-blue-300',
+        colorClass: 'text-blue-700 dark:text-blue-300',
         summary: matchReason,
       };
     }
@@ -723,7 +734,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
     if (isNew) {
       return { text: 'FEATURED', cls: 'text-violet-200' };
     }
-    return { text: urgency.tabLabel, cls: urgency.colorClass };
+    return { text: urgency.tabLabel, cls: urgency.tabColorClass };
   }, [matchScore, isNew, urgency]);
 
   const isElevated = folderOpen || menuOpen;
@@ -735,7 +746,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
     >
       <GlassFolder
         label={opportunity.programme_name}
-        tone="dark"
+        tone={resolvedTheme}
         art={folderArt}
         seed={artSeed}
         action="more"
@@ -780,8 +791,8 @@ const FundingCard: React.FC<FundingCardProps> = ({
               title={isSaved ? 'Saved' : 'Save opportunity'}
               className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                 isSaved
-                  ? 'text-rose-400 hover:bg-rose-500/15'
-                  : 'text-slate-300/70 hover:text-rose-300 hover:bg-white/10'
+                  ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/15'
+                  : 'text-slate-600 dark:text-slate-300/70 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-slate-200/70 dark:hover:bg-white/10'
               }`}
             >
               <Heart size={18} fill={isSaved ? 'currentColor' : 'none'} />
@@ -791,15 +802,15 @@ const FundingCard: React.FC<FundingCardProps> = ({
         frontContent={
           <>
             <div className="space-y-1">
-              <h4 className="text-[15.5px] font-extrabold leading-[1.22] tracking-tight text-white line-clamp-2">
+              <h4 className="text-[15.5px] font-extrabold leading-[1.22] tracking-tight text-slate-950 dark:text-white line-clamp-2">
                 {opportunity.programme_name}
               </h4>
-              <p className="text-[12px] font-medium text-slate-300/80 flex items-center gap-1.5 min-w-0">
+              <p className="text-[12px] font-medium text-slate-700 dark:text-slate-300/80 flex items-center gap-1.5 min-w-0">
                 <span className="truncate">{opportunity.issuer_name}</span>
                 {opportunity.official_status && (
                   <ShieldCheck
                     size={13}
-                    className="text-blue-400 shrink-0"
+                    className="text-blue-700 dark:text-blue-400 shrink-0"
                     aria-label="Official Source Verified"
                   />
                 )}
@@ -807,10 +818,10 @@ const FundingCard: React.FC<FundingCardProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[16px] font-black tracking-tight text-white tabular-nums leading-none">
+              <div className="text-[16px] font-black tracking-tight text-slate-950 dark:text-white tabular-nums leading-none">
                 {amountRange}
               </div>
-              <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.02em] text-slate-300/75 truncate">
+              <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.02em] text-slate-700 dark:text-slate-300/75 truncate">
                 {eligibilityStatus ? (
                   <span className={`font-semibold ${eligibilityStatus.colorClass}`}>
                     {eligibilityStatus.short}
@@ -818,10 +829,10 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 ) : (
                   <span className={`font-semibold ${urgency.colorClass}`}>{urgency.shortLabel}</span>
                 )}
-                <span aria-hidden="true" className="text-slate-400">
+                <span aria-hidden="true" className="text-slate-500 dark:text-slate-400">
                   ·
                 </span>
-                <span className="truncate text-slate-400">
+                <span className="truncate text-slate-600 dark:text-slate-400">
                   {folderOpen ? 'Pick a sheet above' : 'Tap to open'}
                 </span>
               </div>
@@ -836,7 +847,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
         createPortal(
           <div className="fixed inset-0 z-[140] flex items-end sm:items-center justify-center p-0 sm:p-6">
             <div
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              className="absolute inset-0 bg-slate-950/60 dark:bg-black/80 backdrop-blur-md"
               onClick={() => setShowRoadmapModal(false)}
             />
             <div
@@ -845,24 +856,24 @@ const FundingCard: React.FC<FundingCardProps> = ({
               role="dialog"
               aria-modal="true"
               aria-label={`${opportunity.programme_name} preparation roadmap`}
-              className="relative w-full sm:max-w-xl bg-[#0a0b1a] border border-white/12 rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[86vh] flex flex-col focus:outline-none"
+              className="relative w-full sm:max-w-xl bg-white dark:bg-[#0a0b1a] border border-slate-200 dark:border-white/12 rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[86vh] flex flex-col focus:outline-none"
             >
-              <div className="w-10 h-1 bg-white/15 rounded-full mx-auto mb-4 sm:hidden" aria-hidden="true" />
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
+              <div className="w-10 h-1 bg-slate-300 dark:bg-white/15 rounded-full mx-auto mb-4 sm:hidden" aria-hidden="true" />
+              <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-white/10">
                 <div className="min-w-0">
-                  <p className="font-mono text-xs uppercase tracking-widest text-violet-300 font-semibold">
+                  <p className="font-mono text-xs uppercase tracking-widest text-violet-700 dark:text-violet-300 font-semibold">
                     Preparation Roadmap · {opportunity.funding_type}
                   </p>
-                  <h3 className="text-lg sm:text-xl font-black text-white mt-1 leading-snug">
+                  <h3 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white mt-1 leading-snug">
                     {opportunity.programme_name}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">{opportunity.issuer_name}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{opportunity.issuer_name}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowRoadmapModal(false)}
                   aria-label="Close preparation roadmap"
-                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
                 >
                   <X size={20} />
                 </button>
@@ -874,9 +885,9 @@ const FundingCard: React.FC<FundingCardProps> = ({
                     className={`rounded-2xl p-4 border text-xs ${
                       eligibilityReport.eligible
                         ? eligibilityReport.hasUnknowns
-                          ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                          : 'bg-violet-500/10 border-violet-500/30 text-violet-200'
-                        : 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+                          ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-200'
+                          : 'bg-violet-50 dark:bg-violet-500/10 border-violet-300 dark:border-violet-500/30 text-violet-900 dark:text-violet-200'
+                        : 'bg-rose-50 dark:bg-rose-500/10 border-rose-300 dark:border-rose-500/30 text-rose-900 dark:text-rose-200'
                     }`}
                   >
                     <div className="flex items-center gap-2 font-black uppercase tracking-wider text-xs mb-2">
@@ -914,13 +925,13 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 )}
 
                 {opportunity.status === 'UPCOMING' && (
-                  <div className="bg-indigo-500/10 border border-indigo-500/25 rounded-2xl p-4 flex gap-3">
-                    <Info className="text-indigo-300 shrink-0 mt-0.5" size={18} />
+                  <div className="bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/25 rounded-2xl p-4 flex gap-3">
+                    <Info className="text-indigo-700 dark:text-indigo-300 shrink-0 mt-0.5" size={18} />
                     <div>
-                      <h4 className="text-indigo-200 text-xs font-black uppercase tracking-wider mb-1">
+                      <h4 className="text-indigo-900 dark:text-indigo-200 text-xs font-black uppercase tracking-wider mb-1">
                         Preparation Phase
                       </h4>
-                      <p className="text-xs text-indigo-100/80 leading-relaxed">
+                      <p className="text-xs text-indigo-800 dark:text-indigo-100/80 leading-relaxed">
                         You are preparing ahead of the window opening. Complete your vault documents so you can submit immediately once open.
                       </p>
                     </div>
@@ -928,14 +939,14 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 )}
 
                 {opportunity.preparation_checklist && opportunity.preparation_checklist.length > 0 && (
-                  <div className="p-4 bg-white/[0.03] rounded-2xl border border-white/10">
-                    <h4 className="text-xs font-black uppercase tracking-[0.16em] text-violet-300 mb-3 flex items-center gap-2">
+                  <div className="p-4 bg-slate-50 dark:bg-white/[0.03] rounded-2xl border border-slate-200 dark:border-white/10">
+                    <h4 className="text-xs font-black uppercase tracking-[0.16em] text-violet-700 dark:text-violet-300 mb-3 flex items-center gap-2">
                       <CheckCircle2 size={14} /> Preparation Checklist
                     </h4>
                     <ul className="space-y-2.5">
                       {opportunity.preparation_checklist.map((item, idx) => (
-                        <li key={idx} className="flex gap-2.5 text-sm text-slate-200 leading-snug">
-                          <span className="w-1.5 h-1.5 rounded-full bg-violet-400 mt-2 shrink-0" />
+                        <li key={idx} className="flex gap-2.5 text-sm text-slate-800 dark:text-slate-200 leading-snug">
+                          <span className="w-1.5 h-1.5 rounded-full bg-violet-600 dark:bg-violet-400 mt-2 shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -944,14 +955,14 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 )}
 
                 {opportunity.common_rejection_reasons && opportunity.common_rejection_reasons.length > 0 && (
-                  <div className="p-4 bg-rose-500/[0.06] rounded-2xl border border-rose-500/15">
-                    <h4 className="text-xs font-black uppercase tracking-[0.16em] text-rose-400 mb-3 flex items-center gap-2">
+                  <div className="p-4 bg-rose-50 dark:bg-rose-500/[0.06] rounded-2xl border border-rose-200 dark:border-rose-500/15">
+                    <h4 className="text-xs font-black uppercase tracking-[0.16em] text-rose-700 dark:text-rose-400 mb-3 flex items-center gap-2">
                       <AlertTriangle size={14} /> Why Applications Fail
                     </h4>
                     <ul className="space-y-2.5">
                       {opportunity.common_rejection_reasons.map((item, idx) => (
-                        <li key={idx} className="flex gap-2.5 text-sm text-rose-100/85 leading-snug">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-400 mt-2 shrink-0" />
+                        <li key={idx} className="flex gap-2.5 text-sm text-rose-900 dark:text-rose-100/85 leading-snug">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-600 dark:bg-rose-400 mt-2 shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -960,31 +971,31 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 )}
 
                 <div>
-                  <h4 className="text-xs font-black uppercase tracking-[0.16em] text-slate-400 mb-4 flex items-center gap-2">
-                    <Info size={14} className="text-violet-400" /> Standard Process
+                  <h4 className="text-xs font-black uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400 mb-4 flex items-center gap-2">
+                    <Info size={14} className="text-violet-700 dark:text-violet-400" /> Standard Process
                   </h4>
                   <div className="relative space-y-5 ml-2">
-                    <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-white/10" />
+                    <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-slate-200 dark:bg-white/10" />
                     {steps.map((step) => (
                       <div key={step.id} className="relative flex gap-3.5 items-start">
                         <div
                           className={`mt-1 w-4 h-4 rounded-full flex items-center justify-center z-10 ${
                             step.isCompleted
-                              ? 'bg-violet-500 shadow-[0_0_10px_rgba(139,92,246,0.45)]'
-                              : 'bg-[#16172a] border-2 border-white/15'
+                              ? 'bg-violet-600 dark:bg-violet-500 shadow-[0_0_10px_rgba(139,92,246,0.45)]'
+                              : 'bg-white dark:bg-[#16172a] border-2 border-slate-300 dark:border-white/15'
                           }`}
                         >
                           {step.isCompleted ? (
                             <CheckCircle2 size={10} className="text-white" />
                           ) : (
-                            <span className="w-1 h-1 bg-white/30 rounded-full" />
+                            <span className="w-1 h-1 bg-slate-400 dark:bg-white/30 rounded-full" />
                           )}
                         </div>
                         <div>
-                          <h5 className={`font-bold text-sm ${step.isCompleted ? 'text-white' : 'text-slate-300'}`}>
+                          <h5 className={`font-bold text-sm ${step.isCompleted ? 'text-slate-950 dark:text-white' : 'text-slate-800 dark:text-slate-300'}`}>
                             {step.label}
                           </h5>
-                          <p className="text-xs text-slate-400 mt-0.5">{step.description}</p>
+                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{step.description}</p>
                         </div>
                       </div>
                     ))}
@@ -992,7 +1003,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row gap-3">
+              <div className="pt-4 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
                   disabled={isClosed}
@@ -1002,7 +1013,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
                   }}
                   className={`flex-1 min-h-[48px] font-black px-5 rounded-xl flex items-center justify-center gap-2 transition-all ${
                     isClosed
-                      ? 'bg-slate-800 text-slate-400 cursor-not-allowed'
+                      ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                       : 'sf-dither-btn sf-dither-primary text-white active:scale-[0.98]'
                   }`}
                 >
@@ -1013,7 +1024,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
                     href={officialFormUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[48px] px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                    className="min-h-[48px] px-4 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors"
                   >
                     {opportunity.pdf_form_url ? <Download size={16} /> : <ArrowUpRight size={16} />}
                     {opportunity.pdf_form_url ? 'PDF Form' : 'Official Portal'}
@@ -1031,7 +1042,7 @@ const FundingCard: React.FC<FundingCardProps> = ({
         createPortal(
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-5">
             <div
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              className="absolute inset-0 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm"
               onClick={() => setShowShareModal(false)}
             />
             <div
@@ -1040,29 +1051,29 @@ const FundingCard: React.FC<FundingCardProps> = ({
               role="dialog"
               aria-modal="true"
               aria-label="Share funding opportunity"
-              className="relative bg-[#0a0b1a] border border-white/12 rounded-3xl p-7 w-full max-w-sm shadow-2xl focus:outline-none"
+              className="relative bg-white dark:bg-[#0a0b1a] border border-slate-200 dark:border-white/12 rounded-3xl p-7 w-full max-w-sm shadow-2xl focus:outline-none"
             >
               <button
                 type="button"
                 onClick={() => setShowShareModal(false)}
                 aria-label="Close share dialog"
-                className="absolute top-4 right-4 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
+                className="absolute top-4 right-4 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/10 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition-colors"
               >
                 <X size={20} />
               </button>
               <div className="text-center mb-6 pt-2">
-                <div className="w-14 h-14 rounded-2xl bg-purple-500/15 text-purple-300 flex items-center justify-center mx-auto mb-3">
+                <div className="w-14 h-14 rounded-2xl bg-violet-100 dark:bg-purple-500/15 text-violet-700 dark:text-purple-300 flex items-center justify-center mx-auto mb-3">
                   <Share2 size={26} />
                 </div>
-                <h3 className="text-lg font-black text-white mb-1">Share Opportunity</h3>
-                <p className="text-slate-400 text-xs line-clamp-1">{opportunity.programme_name}</p>
+                <h3 className="text-lg font-black text-slate-950 dark:text-white mb-1">Share Opportunity</h3>
+                <p className="text-slate-600 dark:text-slate-400 text-xs line-clamp-1">{opportunity.programme_name}</p>
               </div>
               <div className="space-y-3">
                 <a
                   href={whatsappShareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-[#25D366]/10 border border-[#25D366]/25 hover:bg-[#25D366]/20 text-[#25D366] font-bold text-sm transition-colors"
+                  className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-[#25D366]/10 border border-emerald-300 dark:border-[#25D366]/25 hover:bg-emerald-100 dark:hover:bg-[#25D366]/20 text-emerald-800 dark:text-[#25D366] font-bold text-sm transition-colors"
                 >
                   <span className="p-2 rounded-lg bg-[#25D366] text-white">
                     <MessageCircle size={18} />
@@ -1072,9 +1083,9 @@ const FundingCard: React.FC<FundingCardProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold text-sm transition-colors"
+                  className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-950 dark:text-white font-bold text-sm transition-colors"
                 >
-                  <span className="p-2 rounded-lg bg-slate-800 text-slate-300">
+                  <span className="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                     <Copy size={18} />
                   </span>
                   {copied ? 'Copied to Clipboard!' : 'Copy Opportunity Link'}

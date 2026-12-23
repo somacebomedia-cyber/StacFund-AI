@@ -191,14 +191,14 @@ const ViabilityDonut = ({ score }: { score: number }) => (
       role="dialog"
       aria-modal="true"
       aria-label="Pitch deck document"
-      className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-black/95 overflow-y-auto w-full custom-scrollbar"
+      className="fixed inset-0 z-[200] flex flex-col items-center p-4 bg-slate-200/95 dark:bg-black/95 overflow-y-auto w-full custom-scrollbar"
     >
       <div className="fixed top-6 right-6 z-50 flex flex-col items-end gap-2 no-print">
         <div className="flex gap-4">
           {isExporting && (
             <button
               onClick={handleCancelExport}
-              className="px-6 py-3 bg-red-600/20 hover:bg-red-600/40 text-red-400 border border-red-500/30 font-black flex items-center gap-2 rounded-xl transition-all"
+              className="px-6 py-3 bg-red-50 dark:bg-red-600/20 hover:bg-red-100 dark:hover:bg-red-600/40 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-500/30 font-black flex items-center gap-2 rounded-xl transition-all shadow-sm dark:shadow-none"
             >
               <X size={20} />
               <div className="flex flex-col items-start text-left">
@@ -209,20 +209,20 @@ const ViabilityDonut = ({ score }: { score: number }) => (
           <button
             onClick={() => setOrientation(o => o === 'landscape' ? 'portrait' : 'landscape')}
             disabled={isExporting}
-            className="px-4 py-3 bg-white/10 hover:bg-white/20 disabled:opacity-50 text-white font-bold flex items-center gap-2 rounded-xl transition-all backdrop-blur-md"
+            className="px-4 py-3 bg-white/95 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 disabled:opacity-50 text-slate-900 dark:text-white border border-slate-300 dark:border-transparent shadow-sm dark:shadow-none font-bold flex items-center gap-2 rounded-xl transition-all backdrop-blur-md"
           >
             {orientation === 'landscape' ? 'Landscape' : 'Portrait'}
           </button>
           <button
             onClick={handlePrint}
             disabled={isExporting}
-            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black flex items-center gap-2 rounded-xl transition-all shadow-[0_0_20px_rgba(79,70,229,0.4)]"
+            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black flex items-center gap-2 rounded-xl transition-all shadow-lg dark:shadow-[0_0_20px_rgba(79,70,229,0.4)]"
           >
             {isExporting ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
             <div className="flex flex-col items-start text-left">
               <span>{isExporting ? 'Generating Deck...' : 'Export Pitch Deck PDF'}</span>
               {isExporting && exportProgress && (
-                <span className="text-[10px] text-indigo-200 uppercase tracking-widest font-bold">Processing slide {exportProgress.current} of {exportProgress.total}</span>
+                <span className="text-[10px] text-indigo-100 dark:text-indigo-200 uppercase tracking-widest font-bold">Processing slide {exportProgress.current} of {exportProgress.total}</span>
               )}
             </div>
           </button>
@@ -231,13 +231,13 @@ const ViabilityDonut = ({ score }: { score: number }) => (
             onClick={onClose}
             disabled={isExporting}
             aria-label="Close pitch deck document"
-            className="p-3 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-50 text-white transition-all backdrop-blur-md"
+            className="p-3 rounded-xl bg-white/95 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 disabled:opacity-50 text-slate-900 dark:text-white border border-slate-300 dark:border-transparent shadow-sm dark:shadow-none transition-all backdrop-blur-md"
           >
             <X size={24} />
           </button>
         </div>
         {exportError && (
-          <div className="max-w-sm px-4 py-3 bg-red-950/90 border border-red-500/40 rounded-xl text-red-200 text-sm flex items-start gap-2 backdrop-blur-md">
+          <div className="max-w-sm px-4 py-3 bg-red-50 dark:bg-red-950/90 border border-red-300 dark:border-red-500/40 rounded-xl text-red-800 dark:text-red-200 text-sm flex items-start gap-2 backdrop-blur-md shadow-md">
             <AlertTriangle size={16} className="flex-shrink-0 mt-0.5" />
             <span>{exportError}</span>
           </div>

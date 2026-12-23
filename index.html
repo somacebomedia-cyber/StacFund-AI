@@ -7,20 +7,38 @@
     <!-- ─── PWA / Native-app meta tags ─────────────────────────────────── -->
     <!-- Android Chrome + Edge installability -->
     <meta name="theme-color" content="#050510" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#050510" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)" />
     <link rel="manifest" href="/manifest.json?v=35" />
+
+    <!-- Pre-paint theme initialization (prevents flash of wrong theme outdoors) -->
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('stacfund_theme');
+          if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
+          var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.dataset.theme = isDark ? 'dark' : 'light';
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+          var color = isDark ? '#050510' : '#f4f6fa';
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++) metas[i].content = color;
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- iOS Safari — full-screen PWA with no browser chrome -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="StacFund" />
     <meta name="format-detection" content="telephone=no" />
 
     <!-- App icons -->
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=35" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=35" />
-    <link rel="mask-icon" href="/icon.svg" color="#a855f7" />
+    <link rel="mask-icon" href="/icon.svg" color="#6d28d9" />
 
     <!-- Android deep-linking: when this URL is opened in a browser on Android,
          Chrome will offer to open the installed PWA instead. -->
@@ -28,7 +46,7 @@
     <meta property="al:android:package" content="com.stacfund.app" />
 
     <!-- Windows tile -->
-    <meta name="msapplication-TileColor" content="#050510" />
+    <meta name="msapplication-TileColor" content="#f4f6fa" />
     <meta name="msapplication-tap-highlight" content="no" />
     <meta name="application-name" content="StacFund" />
 
@@ -67,20 +85,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet" />
     <style>
-        /* ─── Standalone-app CSS ───────────────────────────────────────────
-           When running as an installed PWA (display-mode: standalone), we:
-           - Disable text selection on the body (apps don't let you select UI text)
-           - Disable the iOS Safari callout on long-press
-           - Use 100dvh (dynamic viewport height) so the app fills the screen
-             correctly on mobile browsers with collapsible toolbars
-           - Set overscroll-behavior: contain so the user can't "pull to refresh"
-             the app (which would feel like a website, not an app) */
+        /* ─── Standalone-app CSS ─────────────────────────────────────────── */
         html, body {
             min-height: 100%;
             margin: 0;
             padding: 0;
-            background-color: #050510;
-            color: #ffffff;
+            background-color: #f4f6fa;
+            color: #0b1120;
             font-family: 'Inter', sans-serif;
             -webkit-tap-highlight-color: transparent;
             -webkit-touch-callout: none;
@@ -88,11 +99,37 @@
             overflow-x: clip;
             max-width: 100vw;
         }
+        html.dark, html.dark body {
+            background-color: #050510;
+            color: #ffffff;
+        }
         #root {
             width: 100%;
             max-width: 100%;
             min-height: 100%;
             overflow-x: clip;
+        }
+        .sf-splash-root {
+            display: flex;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            background-color: #f4f6fa;
+            flex-direction: column;
+            gap: 20px;
+        }
+        html.dark .sf-splash-root {
+            background-color: #050510;
+        }
+        .sf-splash-label {
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.875rem;
+            letter-spacing: 0.05em;
+            font-family: 'Inter', sans-serif;
+        }
+        html.dark .sf-splash-label {
+            color: #9ca3af;
         }
         @media (display-mode: standalone), (display-mode: fullscreen) {
             html, body {
@@ -106,24 +143,27 @@
                 -webkit-user-select: text;
             }
         }
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #050510;
-            color: #ffffff;
-            -webkit-tap-highlight-color: transparent;
-        }
         /* .glass-panel and .gradient-text live in index.css (single source of truth) */
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-            background: #0a0a1a;
+            background: #e2e8f0;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #333;
+            background: #94a3b8;
             border-radius: 10px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        html.dark .custom-scrollbar::-webkit-scrollbar-track {
+            background: #0a0a1a;
+        }
+        html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #333;
+        }
+        html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: #444;
         }
         @keyframes shimmer {
@@ -131,6 +171,11 @@
           100% { background-position: 200% 0; }
         }
         .animate-shimmer {
+          background: linear-gradient(90deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.06) 50%, rgba(15,23,42,0) 100%);
+          background-size: 200% 100%;
+          animation: shimmer 2s infinite;
+        }
+        html.dark .animate-shimmer {
           background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 100%);
           background-size: 200% 100%;
           animation: shimmer 2s infinite;
@@ -140,26 +185,20 @@
             50% { transform: scale(1.05); opacity: 1; }
             100% { transform: scale(0.95); opacity: 0.8; }
         }
-        /* PERF FIX: Stat-card hover glow — replaces imperative onMouseEnter/Leave
-           box-shadow mutation in Landing.tsx. The transition runs entirely on the
-           compositor thread, no React re-render or layout invalidation. */
+        /* PERF FIX: Stat-card hover glow */
         .stat-card-hover {
             transition: box-shadow 0.3s ease;
         }
         .stat-card-hover:hover {
+            box-shadow: 0 10px 26px -10px rgb(109 40 217 / 0.22);
+        }
+        html.dark .stat-card-hover:hover {
             box-shadow: 0 0 30px rgb(168 85 247 / 0.25), inset 0 0 30px rgb(168 85 247 / 0.08);
             box-shadow:
               0 0 30px color-mix(in srgb, var(--stat-glow, #a855f7) 25%, transparent),
               inset 0 0 30px color-mix(in srgb, var(--stat-glow, #a855f7) 8%, transparent);
         }
-        /* ─── VENTUREKIT DOCUMENT TEXT COLOR OVERRIDE ──────────────────────
-           The business plan document was originally designed for a purple
-           gradient background with white text. After switching to the
-           Venturekit cream background (#F8F5F0), all `text-white` Tailwind
-           classes would be invisible. This scoped override remaps every
-           `text-white*` variant to the appropriate dark gray within
-           `.venturekit-doc`, so the existing 90+ `text-white` references
-           render correctly without requiring individual edits. */
+        /* ─── VENTUREKIT DOCUMENT TEXT COLOR OVERRIDE ────────────────────── */
         .venturekit-doc .text-white { color: #333333 !important; }
         .venturekit-doc .text-white\/90 { color: #333333 !important; }
         .venturekit-doc .text-white\/85 { color: #333333 !important; }
@@ -179,9 +218,9 @@
 </head>
 <body>
     <div id="root">
-        <div style="display:flex;height:100vh;justify-content:center;align-items:center;background-color:#050510;flex-direction:column;gap:20px;">
+        <div class="sf-splash-root">
            <img src="/icon.png?v=3" alt="StacFund Logo" style="width:100px;height:100px;object-fit:contain;animation:pulse-logo 2s infinite ease-in-out;">
-           <div style="color:#6b7280;font-weight:600;font-size:0.875rem;letter-spacing:0.05em;font-family:'Inter',sans-serif;">Loading StacFund...</div>
+           <div class="sf-splash-label">Loading StacFund...</div>
         </div>
     </div>
     <script type="module" src="./index.tsx"></script>

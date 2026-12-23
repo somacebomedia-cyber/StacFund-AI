@@ -1357,7 +1357,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .gf-tint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .5) 42%, rgba(252, 252, 252, .93) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .88) 42%, rgba(255, 255, 255, .98) 100%);
 }
 .gf-root[data-tone="dark"] .gf-tint {
   background: linear-gradient(180deg, rgba(18, 15, 40, .44) 0%, rgba(10, 10, 26, .78) 44%, rgba(5, 5, 16, .96) 100%);
@@ -1376,6 +1376,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .gf-root[data-tone="dark"][data-open] .gf-spec { opacity: .28; }
 .gf-front-rim { width: 340px; height: 200px; transition: opacity .35s var(--gf-ease), filter .35s var(--gf-ease); }
 .gf-front-rim path { stroke-width: 2.2; transition: stroke-width .3s var(--gf-ease); }
+.gf-root[data-tone="light"] .gf-front-rim path { stroke: rgba(15, 23, 42, .16); stroke-width: 1.8; }
 .gf-root[data-tone="dark"] .gf-front-rim { opacity: .55; }
 .gf-root[data-tone="dark"]:active .gf-front-rim,
 .gf-root[data-tone="dark"][data-open] .gf-front-rim,

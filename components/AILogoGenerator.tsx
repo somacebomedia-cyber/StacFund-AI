@@ -105,7 +105,7 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
-      <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose} aria-hidden="true"></div>
+      <div className="absolute inset-0 bg-slate-950/60 dark:bg-black/90 backdrop-blur-md" onClick={onClose} aria-hidden="true"></div>
 
       <div
         ref={dialogRef}
@@ -113,24 +113,24 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
         aria-modal="true"
         aria-labelledby="ai-logo-gen-title"
         tabIndex={-1}
-        className="relative bg-[#0a0a1a] border border-white/10 rounded-[2rem] w-full max-w-3xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl focus:outline-none"
+        className="relative bg-white dark:bg-[#0a0a1a] border border-slate-200 dark:border-white/10 rounded-[2rem] w-full max-w-3xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl focus:outline-none"
       >
         {/* Header */}
-        <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5">
+        <div className="p-6 border-b border-slate-200 dark:border-white/10 flex justify-between items-center bg-slate-50 dark:bg-white/5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-400 flex items-center justify-center">
               <Wand2 size={20} />
             </div>
             <div>
-              <h2 id="ai-logo-gen-title" className="text-xl font-black text-white">AI Logo Generator</h2>
-              <p className="text-sm text-gray-400">Create a professional brand identity</p>
+              <h2 id="ai-logo-gen-title" className="text-xl font-black text-slate-950 dark:text-white">AI Logo Generator</h2>
+              <p className="text-sm text-slate-600 dark:text-gray-400">Create a professional brand identity</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close logo generator"
-            className="p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+            className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-gray-400 hover:text-slate-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
           >
             <X size={24} />
           </button>
@@ -141,16 +141,16 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
           {/* Controls */}
           <div className="flex-1 space-y-6">
             <div>
-              <p className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">
+              <p className="block text-sm font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest mb-2">
                 Business Name
               </p>
-              <div className="px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white font-medium">
+              <div className="px-4 py-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-slate-950 dark:text-white font-medium">
                 {user?.businessName || 'Your Business'}
               </div>
             </div>
 
             <div>
-              <label htmlFor="logo-brand-prompt" className="block text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">
+              <label htmlFor="logo-brand-prompt" className="block text-sm font-bold text-slate-600 dark:text-gray-400 uppercase tracking-widest mb-2">
                 Describe Your Brand
               </label>
               <textarea
@@ -158,7 +158,7 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="e.g. A logistics company using emerald green and charcoal, sleek geometric arrow emblem..."
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/60 focus:border-pink-500/50 transition-all h-32 resize-none"
+                className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/60 focus:border-pink-500/50 transition-all h-32 resize-none"
               />
             </div>
 
@@ -166,7 +166,7 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
               type="button"
               onClick={() => void handleGenerate()}
               disabled={isGenerating || !prompt.trim()}
-              className="w-full py-4 bg-pink-500 hover:bg-pink-400 disabled:bg-white/5 disabled:text-gray-400 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-pink-500/20 disabled:shadow-none"
+              className="w-full py-4 bg-pink-600 hover:bg-pink-500 disabled:bg-slate-200 dark:disabled:bg-white/5 disabled:text-slate-500 dark:disabled:text-gray-400 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-pink-500/20 disabled:shadow-none"
             >
               {isGenerating ? (
                 <>
@@ -180,7 +180,7 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
             </button>
 
             {error && (
-              <div role="alert" aria-live="assertive" className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-sm rounded-xl text-center">
+              <div role="alert" aria-live="assertive" className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-400 text-sm rounded-xl text-center">
                 {error}
               </div>
             )}
@@ -188,16 +188,16 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
 
           {/* Preview */}
           <div className="flex-1 flex flex-col items-center justify-center">
-            <div className="w-full aspect-square max-w-[300px] bg-white/5 border-2 border-dashed border-white/10 rounded-[2rem] flex items-center justify-center overflow-hidden relative">
+            <div className="w-full aspect-square max-w-[300px] bg-slate-50 dark:bg-white/5 border-2 border-dashed border-slate-300 dark:border-white/10 rounded-[2rem] flex items-center justify-center overflow-hidden relative">
               {isGenerating ? (
-                <div className="flex flex-col items-center text-pink-400">
+                <div className="flex flex-col items-center text-pink-700 dark:text-pink-400">
                   <Loader2 size={40} className="animate-spin mb-4" />
                   <p className="text-sm font-bold animate-pulse">Designing...</p>
                 </div>
               ) : generatedLogoUrl ? (
                 <img src={generatedLogoUrl} alt="Generated Logo" className="w-full h-full object-cover" />
               ) : (
-                <div className="flex flex-col items-center text-gray-400">
+                <div className="flex flex-col items-center text-slate-600 dark:text-gray-400">
                   <ImageIcon size={48} className="mb-4 opacity-50" />
                   <p className="text-sm font-bold">Your Logo Will Appear Here</p>
                 </div>
@@ -209,7 +209,7 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
                 <a
                   href={generatedLogoUrl}
                   download={`${(user?.businessName || 'business').replace(/\s+/g, '_')}_logo.png`}
-                  className="flex-1 py-2.5 px-4 bg-white text-black hover:bg-gray-200 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                  className="flex-1 py-2.5 px-4 bg-slate-950 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Download size={15} /> Download
                 </a>
@@ -218,13 +218,13 @@ const AILogoGenerator: React.FC<AILogoGeneratorProps> = ({ user, onClose }) => {
                     type="button"
                     onClick={() => void handleSaveToVault()}
                     disabled={isSaving || savedToVault}
-                    className="flex-1 py-2.5 px-4 bg-white/10 hover:bg-white/20 disabled:opacity-70 text-white font-bold text-xs rounded-xl border border-white/15 flex items-center justify-center gap-1.5 transition-colors"
+                    className="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 disabled:opacity-70 text-slate-900 dark:text-white font-bold text-xs rounded-xl border border-slate-300 dark:border-white/15 flex items-center justify-center gap-1.5 transition-colors"
                   >
                     {isSaving ? (
                       <Loader2 size={15} className="animate-spin" />
                     ) : savedToVault ? (
                       <>
-                        <Check size={15} className="text-emerald-400" /> Saved
+                        <Check size={15} className="text-emerald-700 dark:text-emerald-400" /> Saved
                       </>
                     ) : (
                       <>

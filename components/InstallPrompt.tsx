@@ -149,39 +149,39 @@ const InstallPrompt: React.FC = () => {
       aria-label="Install StacFund app"
       className="fixed bottom-24 md:bottom-6 left-0 right-0 z-[160] px-4 pointer-events-none animate-in slide-in-from-bottom duration-500"
     >
-      <div className="pointer-events-auto max-w-md mx-auto bg-[#0a0a1a]/95 backdrop-blur-xl border border-white/15 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="pointer-events-auto max-w-md mx-auto bg-white dark:bg-[#0a0a1a]/95 backdrop-blur-xl border border-slate-200 dark:border-white/15 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+        <div className="hidden dark:block absolute top-0 right-0 w-32 h-32 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
 
         <button
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss install prompt"
-          className="absolute top-2 right-2 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+          className="absolute top-2 right-2 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-400"
         >
           <X size={16} />
         </button>
 
         <div className="flex gap-4 pr-6">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg">
             <Download size={22} className="text-white" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h4 className="font-bold text-white text-sm mb-1">Install StacFund App</h4>
-            <p className="text-xs text-gray-300 mb-3 leading-relaxed">
+            <h4 className="font-bold text-slate-950 dark:text-white text-sm mb-1">Install StacFund App</h4>
+            <p className="text-xs text-slate-600 dark:text-gray-300 mb-3 leading-relaxed">
               Add to your home screen for instant launch, offline access, and faster performance.
             </p>
 
             {isIOS ? (
-              <div className="text-xs text-gray-300 bg-white/5 p-3 rounded-xl border border-white/10 leading-relaxed">
-                Tap <Share size={13} className="inline mx-1 text-purple-300" aria-hidden="true" /> in Safari, then choose{' '}
-                <span className="text-white font-bold">&ldquo;Add to Home Screen&rdquo;</span>.
+              <div className="text-xs text-slate-700 dark:text-gray-300 bg-slate-50 dark:bg-white/5 p-3 rounded-xl border border-slate-200 dark:border-white/10 leading-relaxed">
+                Tap <Share size={13} className="inline mx-1 text-violet-700 dark:text-purple-300" aria-hidden="true" /> in Safari, then choose{' '}
+                <span className="text-slate-950 dark:text-white font-bold">&ldquo;Add to Home Screen&rdquo;</span>.
               </div>
             ) : (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleInstallClick}
-                  className="bg-white text-black font-black text-xs px-4 py-2.5 rounded-xl hover:bg-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                  className="bg-slate-950 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 font-black text-xs px-4 py-2.5 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-purple-400"
                 >
                   Install Now
                 </button>
@@ -189,7 +189,7 @@ const InstallPrompt: React.FC = () => {
                   type="button"
                   data-dither="off"
                   onClick={handleDismiss}
-                  className="text-xs font-semibold text-gray-400 hover:text-white px-3 py-2.5 rounded-xl transition-colors"
+                  className="text-xs font-semibold text-slate-600 hover:text-slate-950 dark:text-gray-400 dark:hover:text-white px-3 py-2.5 rounded-xl transition-colors"
                 >
                   Not now
                 </button>
