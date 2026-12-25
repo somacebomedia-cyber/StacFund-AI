@@ -231,9 +231,10 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
               What StacFund AI actually does for you, step by step.
             </h1>
             <p className="text-sm sm:text-lg text-slate-700 dark:text-slate-300 leading-relaxed max-w-2xl">
-              From storing your compliance records once to matching 120+ live South African grants,
-              drafting funder-ready business plans or NGO proposals, and pasting cleanly into
-              official portals—here is the exact journey from day one to submitted application.
+              We make preparing South African funding applications easier, faster, and more
+              affordable. From storing your compliance records once to matching 120+ live SA grants,
+              drafting funder-ready business plans or NGO proposals, and preparing done-for-you
+              application forms—here is the exact journey from day one to submitted application.
             </p>
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
               <button
@@ -555,7 +556,7 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
                   : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
               }`}
             >
-              Yearly · Save 80%
+              Yearly · Save up to 50%
             </button>
             <button
               type="button"
@@ -665,7 +666,7 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="text-violet-700 dark:text-violet-400 shrink-0 mt-0.5" />
-                  <span>Funder Form Auto-Fill (NYDA, SEFA &amp; Municipal)</span>
+                  <span>Funder Form Auto-Fill (NYDA, SEDFA &amp; Municipal)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check size={15} className="text-violet-700 dark:text-violet-400 shrink-0 mt-0.5" />

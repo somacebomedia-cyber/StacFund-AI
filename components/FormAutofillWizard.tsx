@@ -408,7 +408,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
             result.kind === 'json' ? (
               <div className="space-y-4">
                 <div className="rounded-2xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-5 text-sm text-emerald-950 dark:text-emerald-100">
-                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-400" /> Your portal answers are ready</p>
+                  <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-400" /> Your done-for-you application form is ready</p>
                   <p className="mt-1.5 opacity-90">
                     Open the official portal below and click Copy beside each answer as you move through the form. You submit and sign directly on the funder&apos;s portal.
                   </p>
@@ -528,7 +528,7 @@ const FormAutofillWizard: React.FC<FormAutofillWizardProps> = ({
               {showErrors && !confirmed && validation.errors.length === 0 && <p className="text-xs text-red-700 dark:text-red-300 font-medium">Tick the box above to confirm your answers.</p>}
               {showErrors && validation.errors.length > 0 && (
                 <div className="rounded-2xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4 text-xs text-red-950 dark:text-red-100">
-                  <p className="font-bold">Still needed before preparing your {isPortal ? 'portal answers' : 'PDF'}:</p>
+                  <p className="font-bold">Still needed before preparing your {isPortal ? 'done-for-you application form' : 'PDF'}:</p>
                   <ul className="mt-2 list-disc space-y-1 pl-5">{validation.errors.map((e) => <li key={`${e.key}-${e.message}`}>{e.message}</li>)}</ul>
                 </div>
               )}

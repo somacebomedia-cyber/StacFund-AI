@@ -61,7 +61,7 @@ import {
   LockIcon,
   MenuIcon,
   PenToolIcon,
-  PlayIcon,
+  SearchIcon,
   ShieldCheckIcon,
   TypeIcon,
   XIcon,
@@ -113,12 +113,14 @@ export interface ProvablyCustomLogo {
 export interface ProvablyCopy {
   /** Small line above the headline. */
   eyebrow: string;
-  /** The headline's first two lines. */
-  lines: [string, string];
+  /** The headline's opening lines before the switch word. */
+  lines: string[];
   /** The last headline word; the switch stands in for its first letter. */
   lastWord: string;
   /** Paragraph under the headline. */
   subtext: string;
+  /** Optional quiet reassurance line under the primary CTAs. */
+  microcopy?: string;
 }
 
 export interface ProvablyLinks {
@@ -539,7 +541,11 @@ const PROVABLY_CSS = `
   flex-direction: column;
   min-height: 100svh;
   overflow: clip;
-  background: var(--color-cv-surface);
+  background:
+    radial-gradient(ellipse 72% 50% at 50% 4%, rgba(124, 92, 255, 0.13), transparent 68%),
+    radial-gradient(ellipse 46% 38% at 86% 80%, rgba(16, 185, 129, 0.10), transparent 66%),
+    radial-gradient(ellipse 42% 36% at 12% 72%, rgba(59, 130, 246, 0.08), transparent 64%),
+    var(--color-cv-surface);
 }
 
 .cv-hero[data-theme='dark'] .cv-panel {
@@ -686,16 +692,25 @@ const PROVABLY_CSS = `
 }
 
 .cv-headline {
-  --cv-hs: min(64px, 12.2cqi);
+  --cv-hs: min(58px, 10.6cqi);
   font-size: var(--cv-hs);
-  line-height: 0.94;
+  line-height: 0.96;
   letter-spacing: -0.045em;
   word-spacing: 0.08em;
 }
 
+.cv-headline[data-lines='3'] {
+  --cv-hs: min(54px, 10.6cqi);
+  line-height: 0.98;
+}
+
 @media (min-width: 1024px) {
   .cv-headline {
-    --cv-hs: max(54px, calc(86 * var(--cv-u)));
+    --cv-hs: max(52px, calc(80 * var(--cv-u)));
+  }
+
+  .cv-headline[data-lines='3'] {
+    --cv-hs: max(48px, calc(72 * var(--cv-u)));
   }
 }
 
@@ -2675,14 +2690,14 @@ const CertificateFace = ({
           >
             <Icon className="size-[0.95em]" strokeWidth={2.2} aria-hidden />
           </span>
-          <span className="text-cv-muted text-[0.6em] font-semibold tracking-[0.2em] uppercase truncate">
+          <span className="text-cv-muted text-[0.64em] font-bold tracking-[0.04em] uppercase tabular-nums whitespace-nowrap">
             {credential.amount ? credential.amount : CERTIFICATE.kicker}
           </span>
         </span>
         <AnimatePresence>
           {reached && (
             <motion.span
-              className="rounded-full px-[0.6em] py-[0.15em] text-[0.6em] font-semibold whitespace-nowrap shrink-0"
+              className="rounded-full px-[0.6em] py-[0.18em] text-[0.58em] font-semibold whitespace-nowrap shrink-0"
               style={{ background: tint, color: credential.accent }}
               initial={{ opacity: 0, transform: 'translateY(4px)' }}
               animate={{
@@ -2697,17 +2712,17 @@ const CertificateFace = ({
           )}
         </AnimatePresence>
       </span>
-      <span className="text-cv-ink relative mt-[0.5em] text-[1.02em] leading-tight font-semibold tracking-[-0.01em]">
+      <span className="text-cv-ink relative mt-[0.55em] text-[0.98em] leading-[1.18] font-semibold tracking-[-0.01em] line-clamp-2">
         {credential.title}
       </span>
-      <span className="text-cv-muted relative mt-[0.3em] text-[0.62em] leading-none">
+      <span className="text-cv-muted relative mt-[0.35em] w-full text-[0.62em] leading-snug truncate">
         {CERTIFICATE.recipientLabel}{' '}
         <span className="text-cv-body font-semibold">{credential.recipient}</span>
       </span>
-      <span className="relative mt-auto flex w-full items-end justify-between">
-        <span className="relative grid">
+      <span className="relative mt-auto flex w-full items-center justify-between gap-[0.45em] pt-[0.45em]">
+        <span className="relative grid min-w-0 flex-1">
           <motion.span
-            className="col-start-1 row-start-1 flex gap-[0.3em]"
+            className="col-start-1 row-start-1 flex items-center gap-[0.3em] min-w-0 overflow-hidden"
             initial={false}
             animate={{ opacity: lifted ? 0 : 1, transform: `translateY(${lifted ? -4 : 0}px)` }}
             transition={{ duration: 0.22 }}
@@ -2716,10 +2731,10 @@ const CertificateFace = ({
               <span
                 key={skill}
                 className={cn(
-                  'rounded-full border px-[0.55em] py-[0.25em] text-[0.54em] font-medium whitespace-nowrap',
+                  'rounded-full border px-[0.55em] py-[0.22em] text-[0.52em] font-medium whitespace-nowrap truncate',
                   isDark
                     ? 'border-white/10 bg-white/[0.06] text-slate-200'
-                    : 'text-cv-body border-black/[0.08] bg-white/70'
+                    : 'text-cv-body border-black/[0.08] bg-white/80'
                 )}
               >
                 {skill}
@@ -2737,7 +2752,7 @@ const CertificateFace = ({
             <ArrowRightIcon className="size-[1.1em]" strokeWidth={2.4} aria-hidden />
           </motion.span>
         </span>
-        <span className="relative -mr-[0.15em] -mb-[0.15em] block size-[2.2em] shrink-0">
+        <span className="relative -mr-[0.1em] block size-[2.05em] shrink-0">
           <motion.span
             className={cn(
               'absolute inset-[8%] rounded-full border-[1.5px] border-dashed',
@@ -2857,7 +2872,7 @@ const StackCard = ({
         }, 0);
       }}
       className={cn(
-        'cv-cert absolute inset-0 flex flex-col items-start overflow-hidden p-[1.15em] text-left',
+        'cv-cert absolute inset-0 flex flex-col items-start overflow-hidden p-[1.05em] text-left',
         isDark ? 'bg-[#0e1024]/95 backdrop-blur-xl' : 'bg-white',
         isTop ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'
       )}
@@ -3039,7 +3054,7 @@ const CertificateCard = () => {
       animate={{ opacity: 1, transform: 'translateX(0px)' }}
       transition={{ duration: 0.6, delay: ENTRANCE.sideCards + 0.08, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div ref={wrapRef} className="cv-cert-wrap relative h-[8.9em] w-[15.2em]">
+      <div ref={wrapRef} className="cv-cert-wrap relative h-[10.4em] w-[16.8em]">
         {CREDENTIALS.map((credential, index) => {
           const place = (index - credentialIndex + COUNT) % COUNT;
           const isTop = place === 0;
@@ -3992,34 +4007,40 @@ const HeroCopy = () => {
         )}
         {...fadeUp(ENTRANCE.eyebrow)}
       >
-        <span className={cn('relative block size-[18px]', isDark ? 'text-emerald-400' : 'text-cv-violet')} aria-hidden>
+        <span className={cn('relative block size-[18px] shrink-0', isDark ? 'text-emerald-400' : 'text-cv-violet')} aria-hidden>
           <CredentialSeal className="absolute inset-0 size-full" />
           <CredentialTick drawn className="absolute inset-0 size-full text-white" />
         </span>
         {COPY.eyebrow}
       </motion.p>
 
-      <h1 id="cv-hero-title" className="cv-headline text-cv-ink font-bold">
-        <motion.span className="cv-enter block" {...lineReveal(ENTRANCE, 0)}>
-          <KineticText text={COPY.lines[0]} />
-        </motion.span>
-        <motion.span className="cv-enter block" {...lineReveal(ENTRANCE, 1)}>
-          <span className="relative inline-block">
-            <KineticText text={COPY.lines[1]} />
-            <motion.a
-              href={LINKS.explore.href || '#'}
-              onClick={(e) => handleLinkClick(e, LINKS.explore.onClick, LINKS.explore.href)}
-              aria-label={LINKS.explore.label}
-              className="cv-arrow cv-sweep cv-solid cv-enter"
-              initial={{ opacity: 0, transform: 'scale(0.6)' }}
-              animate={{ opacity: 1, transform: 'scale(1)' }}
-              transition={{ type: 'spring', stiffness: 360, damping: 20, delay: ENTRANCE.toggle + 0.1 }}
-            >
-              <ArrowUpRightIcon className="cv-sweep-arrow cv-sweep-arrow-up" strokeWidth={2.3} aria-hidden />
-            </motion.a>
-          </span>
-        </motion.span>
-        <motion.span className="cv-enter cv-headline-last block" {...lineReveal(ENTRANCE, 2)}>
+      <h1 id="cv-hero-title" data-lines={COPY.lines.length} className="cv-headline text-cv-ink font-bold">
+        {COPY.lines.map((line, index) => {
+          const isArrowLine = index === COPY.lines.length - 1;
+          return (
+            <motion.span key={`${line}-${index}`} className="cv-enter block" {...lineReveal(ENTRANCE, index)}>
+              {isArrowLine ? (
+                <span className="relative inline-block">
+                  <KineticText text={line} />
+                  <motion.a
+                    href={LINKS.explore.href || '#'}
+                    onClick={(e) => handleLinkClick(e, LINKS.explore.onClick, LINKS.explore.href)}
+                    aria-label={LINKS.explore.label}
+                    className="cv-arrow cv-sweep cv-solid cv-enter"
+                    initial={{ opacity: 0, transform: 'scale(0.6)' }}
+                    animate={{ opacity: 1, transform: 'scale(1)' }}
+                    transition={{ type: 'spring', stiffness: 360, damping: 20, delay: ENTRANCE.toggle + 0.1 }}
+                  >
+                    <ArrowUpRightIcon className="cv-sweep-arrow cv-sweep-arrow-up" strokeWidth={2.3} aria-hidden />
+                  </motion.a>
+                </span>
+              ) : (
+                <KineticText text={line} />
+              )}
+            </motion.span>
+          );
+        })}
+        <motion.span className="cv-enter cv-headline-last block" {...lineReveal(ENTRANCE, COPY.lines.length)}>
           <span className="sr-only">{COPY.lastWord}</span>
           <VerifyToggle />
           <span aria-hidden>{COPY.lastWord.slice(1)}</span>
@@ -4049,10 +4070,19 @@ const HeroCopy = () => {
           className="cv-sweep cv-outline cv-enter h-[50px] w-full max-w-[340px] gap-2 px-4 text-[13.5px] font-semibold whitespace-nowrap sm:h-[54px] sm:w-auto sm:max-w-none sm:gap-2.5 sm:pr-[28px] sm:pl-[24px] sm:text-[15px]"
           {...fadeUp(ENTRANCE.copy + 0.2)}
         >
-          <PlayIcon className="size-[15px] shrink-0 fill-current sm:size-[16px]" strokeWidth={0} aria-hidden />
+          <SearchIcon className="size-[15px] shrink-0 sm:size-[16px]" strokeWidth={2.2} aria-hidden />
           <span className="cv-label truncate">{LINKS.howItWorks.label}</span>
         </motion.a>
       </div>
+
+      {COPY.microcopy && (
+        <motion.p
+          className="cv-enter mt-4 text-xs font-medium text-cv-muted max-w-md text-balance"
+          {...fadeUp(ENTRANCE.copy + 0.26)}
+        >
+          {COPY.microcopy}
+        </motion.p>
+      )}
     </div>
   );
 };

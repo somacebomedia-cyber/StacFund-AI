@@ -841,7 +841,7 @@ const App: React.FC = () => {
                 onClick={() => setCurrentPage('guide')}
                 className="hidden md:inline-flex items-center px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-950 dark:text-gray-300 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
               >
-                What StacFund Does
+                How It Works
               </button>
               <button
                 type="button"
@@ -869,7 +869,7 @@ const App: React.FC = () => {
                 onClick={() => navigateToAuth('signup')}
                 className="sf-dither-btn sf-dither-primary px-4 py-2 text-xs font-black text-white whitespace-nowrap shrink-0 min-h-[40px]"
               >
-                Get Started Free
+                Start Free
               </button>
             </div>
           </header>

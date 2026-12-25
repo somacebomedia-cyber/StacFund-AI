@@ -1300,12 +1300,13 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   z-index: 1;
   font-size: 11px;
   line-height: 1.45;
-  color: rgba(226, 232, 240, .65);
+  color: #475569;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.gf-root[data-tone="dark"] .gf-sheet-summary, .gf-sheet--art .gf-sheet-summary { color: rgba(226, 232, 240, .78); }
 .gf-lines {
   position: absolute;
   left: 14px;

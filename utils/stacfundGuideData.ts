@@ -88,7 +88,7 @@ export const AUDIENCE_META: Record<
     shortLabel: 'SMME & Startup',
     headlineNote:
       'Tailored for South African sole proprietors, Pty (Ltd) companies, youth founders, and growth-stage SMMEs.',
-    sampleFunders: 'NYDA · SEFA · IDC · NEF · dtic · FNB · Standard Bank · Nedbank',
+    sampleFunders: 'NYDA · SEDFA · IDC · NEF · dtic · FNB · Standard Bank · Nedbank',
   },
   ngo: {
     label: 'NGOs & NPOs',
@@ -149,7 +149,7 @@ export const GUIDE_STEPS: GuideStep[] = [
         'Actionable checklist of missing statutory items (CIPC, SARS, B-BBEE, FICA)',
         'Funding Needs Tracker so your requested amount matches funder ticket sizes',
       ],
-      exampleContext: 'Flags missing SARS Good Standing PIN before you spend days on a SEFA pack',
+      exampleContext: 'Flags missing SARS Good Standing PIN before you spend days on a SEDFA pack',
     },
     ngo: {
       summary:
@@ -241,7 +241,7 @@ export const GUIDE_STEPS: GuideStep[] = [
       aiAction:
         'Snap a photo or upload an offline form with the Form Digitizer to map and auto-fill fields from your profile, or open one-click Portal Copy Cards to paste clean, character-counted answers straight into online portals.',
       deliverables: [
-        'Offline Form Digitizer (camera scan / upload) & Funder Form Auto-Fill (NYDA, SEFA, Municipal)',
+        'Offline Form Digitizer (camera scan / upload) & Funder Form Auto-Fill (NYDA, SEDFA, Municipal)',
         'Portal Copy Cards formatted for quick, error-free paste into external websites',
         'Guided Application Workflow keeping required attachments together in one pack',
       ],
@@ -442,7 +442,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     topic: 'eligibility',
     question: 'Does StacFund guarantee that my business or NGO will get funded?',
     answer:
-      'No—and you should be wary of any platform or consultant that promises guaranteed funding. Funding agencies like NYDA, SEFA, IDC, NEF, and corporate CSI committees make independent adjudication decisions. What StacFund guarantees is that you stop wasting time on expired or mismatched calls, fix compliance blind spots early, and submit sharper, complete applications in a fraction of the time.',
+      'No—and you should be wary of any platform or consultant that promises guaranteed funding. Funding agencies like NYDA, SEDFA, IDC, NEF, and corporate CSI committees make independent adjudication decisions. What StacFund guarantees is that you stop wasting time on expired or mismatched calls, fix compliance blind spots early, and submit sharper, complete applications in a fraction of the time.',
   },
   {
     id: 'does-stacfund-submit',
@@ -463,7 +463,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     topic: 'eligibility',
     question: 'Are these only free grants, or does StacFund also list loans and equity?',
     answer:
-      'StacFund tracks all major South African capital types: non-repayable grants (like NYDA and corporate CSI), concessional development loans (like SEFA, IDC, and NEF), competitions, incubators, and equity programmes. You can filter the Funding Explorer strictly to "Grants only" if you do not want debt.',
+      'StacFund tracks all major South African capital types: non-repayable grants (like NYDA and corporate CSI), concessional development loans (like SEDFA, IDC, and NEF), competitions, incubators, and equity programmes. You can filter the Funding Explorer strictly to "Grants only" if you do not want debt.',
   },
 
   // Documents & POPIA

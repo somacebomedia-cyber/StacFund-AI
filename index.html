@@ -15,7 +15,7 @@
       (function () {
         try {
           var pref = localStorage.getItem('stacfund_theme');
-          if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
+          if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'light';
           var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;
           root.classList.toggle('dark', isDark);
@@ -50,20 +50,20 @@
     <meta name="msapplication-tap-highlight" content="no" />
     <meta name="application-name" content="StacFund" />
 
-    <title>StacFund</title>
-    <meta name="description" content="A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching." />
+    <title>StacFund — South African SMME &amp; NGO Funding Platform</title>
+    <meta name="description" content="Discover, prepare, and apply for South African business and NGO funding on time. We make funding preparation easier, faster, and more affordable—build your profile once and prepare tailored plans, proposals, and forms for 120+ SA programmes." />
     <link rel="canonical" href="https://stacfund.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://stacfund.app/" />
-    <meta property="og:title" content="StacFund" />
-    <meta property="og:description" content="A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching." />
+    <meta property="og:title" content="StacFund — South African SMME &amp; NGO Funding Platform" />
+    <meta property="og:description" content="Discover, prepare, and apply for South African business and NGO funding on time. We make funding preparation easier, faster, and more affordable—build your profile once and prepare tailored plans, proposals, and forms for 120+ SA programmes." />
     <meta property="og:image" content="https://stacfund.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="StacFund" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="StacFund" />
-    <meta name="twitter:description" content="A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching." />
+    <meta name="twitter:title" content="StacFund — South African SMME &amp; NGO Funding Platform" />
+    <meta name="twitter:description" content="Discover, prepare, and apply for South African business and NGO funding on time. We make funding preparation easier, faster, and more affordable—build your profile once and prepare tailored plans, proposals, and forms for 120+ SA programmes." />
     <meta name="twitter:image" content="https://stacfund.app/og-image.png" />
     <script type="application/ld+json">
       {
@@ -73,7 +73,7 @@
         "url": "https://stacfund.app/",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "All",
-        "description": "A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching.",
+        "description": "Discover, prepare, and apply for South African business and NGO funding on time. We make funding preparation easier, faster, and more affordable—build your profile once and prepare tailored plans, proposals, and forms for 120+ SA programmes.",
         "offers": {
           "@type": "Offer",
           "price": "0",

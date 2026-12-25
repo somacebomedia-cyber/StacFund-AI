@@ -707,9 +707,9 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                 : 'text-[15px] sm:text-3xl md:text-4xl lg:text-[2.75rem] leading-[1.06]'
             )}
           >
-            SA funding.
+            Build once.
             <br />
-            Ready to win.
+            Apply to more.
           </p>
 
           <p
@@ -721,10 +721,10 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
             )}
           >
             <span className="sm:hidden">
-              120+ live SA grants, compliance vault, and funder-ready plans for SMMEs &amp; NGOs.
+              Store docs once, check readiness, and draft tailored packs for SA funders.
             </span>
             <span className="hidden sm:inline">
-              120+ live SA grants, compliance vault, and funder-ready proposals &amp; plans for SMMEs and NGOs.
+              Store your CIPC or NPO docs once, spot compliance gaps, and prepare tailored plans and proposals for 120+ SA programmes.
             </span>
           </p>
 
@@ -732,7 +732,7 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
             <div className="mt-4 sm:mt-5 hidden sm:flex items-center gap-3 text-[11px] md:text-xs font-medium text-indigo-100/85">
               <span>R500M+ tracked</span>
               <span aria-hidden="true">·</span>
-              <span>NYDA · NEF · IDC</span>
+              <span>NYDA · SEDFA · IDC</span>
             </div>
           )}
         </div>
@@ -768,27 +768,27 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                   )}
                 >
                   {compact ? (
-                    'Live SA Grants'
+                    'SA Funding'
                   ) : (
                     <>
-                      <span className="sm:hidden">Live SA Grants</span>
-                      <span className="hidden sm:inline">Live SA Grant Matches</span>
+                      <span className="sm:hidden">SA Funding</span>
+                      <span className="hidden sm:inline">Illustrative SA Matches</span>
                     </>
                   )}
                 </span>
                 <span
                   className={cn(
-                    'font-semibold text-violet-700 tabular-nums shrink-0',
+                    'font-semibold text-violet-700 shrink-0',
                     compact ? 'text-[5px]' : 'text-[8px] sm:text-[11px]'
                   )}
                 >
-                  96% fit
+                  Preview
                 </span>
               </div>
               <div className={cn('grid grid-cols-3', compact ? 'gap-0.5 mt-1' : 'gap-1 sm:gap-2 mt-1.5 sm:mt-2.5')}>
                 {[
-                  { name: 'NYDA', amount: 'R250k' },
-                  { name: 'NEF', amount: 'R1.5M' },
+                  { name: 'NYDA', amount: 'R200k' },
+                  { name: 'SEDFA', amount: 'R5.0M' },
                   { name: 'IDC', amount: 'R5.0M' },
                 ].map((item) => (
                   <div
@@ -835,21 +835,21 @@ export function StacFundWorkspacePreview({ compact = false }: { compact?: boolea
                     )}
                   >
                     {compact ? (
-                      'AI Plans'
+                      'AI Drafts'
                     ) : (
                       <>
-                        <span className="sm:hidden">AI Plans</span>
+                        <span className="sm:hidden">AI Drafts</span>
                         <span className="hidden sm:inline">Plans &amp; Proposals</span>
                       </>
                     )}
                   </span>
                   <span
                     className={cn(
-                      'text-emerald-400 font-semibold tabular-nums shrink-0',
+                      'text-emerald-400 font-semibold shrink-0',
                       compact ? 'text-[4.8px]' : 'text-[7.5px] sm:text-[10px]'
                     )}
                   >
-                    100%
+                    Ready
                   </span>
                 </div>
                 <div
@@ -949,10 +949,12 @@ export interface CinematicHeroProps extends React.HTMLAttributes<HTMLDivElement>
   cardAspectRatio?: number;
   dockCardAtEnd?: boolean;
   metricValue?: number;
+  metricSuffix?: string;
   metricLabel?: string;
   metricSublabel?: string;
   ctaHeading?: string;
   ctaDescription?: string;
+  ctaFootnote?: string;
   showDitherWave?: boolean;
   phoneTitle?: string;
   phoneAvatar?: string;
@@ -976,13 +978,13 @@ export interface CinematicHeroProps extends React.HTMLAttributes<HTMLDivElement>
 const DEFAULT_BADGES: [HeroBadgeConfig, HeroBadgeConfig] = [
   {
     icon: <Landmark className="w-4 h-4 lg:w-5 lg:h-5 text-violet-300" aria-hidden="true" />,
-    title: 'NYDA Youth Grant',
-    subtitle: 'R250,000 match verified',
+    title: 'NYDA Micro Finance Grant',
+    subtitle: 'Up to R200,000 · Youth SMME',
   },
   {
     icon: <ShieldCheck className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-300" aria-hidden="true" />,
     title: 'CIPC, NPO & SARS Vault',
-    subtitle: 'Compliance pack ready',
+    subtitle: 'Stored once, reused per funder',
   },
 ];
 
@@ -991,14 +993,14 @@ const DEFAULT_PHONE_FEATURES: [HeroPhoneFeatureConfig, HeroPhoneFeatureConfig] =
     icon: <FileText className="w-4 h-4 text-violet-300" aria-hidden="true" />,
     title: 'Plans & Grant Proposals',
     subtitle: 'SMMEs, NGOs & CSI bids',
-    tag: 'STUDIO',
+    tag: 'DRAFT',
     accent: 'violet',
   },
   {
     icon: <Building2 className="w-4 h-4 text-emerald-300" aria-hidden="true" />,
-    title: '120+ Live SA Grants',
+    title: '120+ SA Programmes',
     subtitle: 'Matched to your profile',
-    tag: 'LIVE',
+    tag: 'VAULT',
     accent: 'emerald',
   },
 ];
@@ -1006,14 +1008,14 @@ const DEFAULT_PHONE_FEATURES: [HeroPhoneFeatureConfig, HeroPhoneFeatureConfig] =
 export function CinematicHero({
   brandName = 'StacFund',
   brandClassName,
-  tagline1 = 'One workspace.',
-  tagline2 = 'Every SA funder.',
-  cardHeading = 'From compliance to capital.',
+  tagline1 = '120+ SA programmes.',
+  tagline2 = 'One workspace.',
+  cardHeading = 'From funding search to application pack.',
   cardDescription = (
     <>
-      <span className="text-white font-semibold">StacFund</span> turns scattered CIPC records,
-      tax clearances, and financial drafts into verified South African funding applications — ready
-      to submit in minutes.
+      <span className="text-white font-semibold">StacFund</span> connects your saved CIPC or NPO
+      records, compliance checklist, and AI drafting studios — so every new application builds on
+      work you have already done.
     </>
   ),
   cardCoverImage,
@@ -1022,29 +1024,31 @@ export function CinematicHero({
   cardCoverOnClick,
   cardAspectRatio = 1200 / 630,
   dockCardAtEnd = true,
-  metricValue = 100,
-  metricLabel = 'Funder Ready',
-  metricSublabel = 'CIPC · SARS · AI Plans · SA Grants',
-  ctaHeading = 'One workspace. Every SA funder.',
-  ctaDescription = 'Match with R500M+ in live South African grants and development finance, verify compliance once, and generate funder-ready packs fast.',
+  metricValue = 120,
+  metricSuffix = '+',
+  metricLabel = 'SA Programmes',
+  metricSublabel = 'CIPC / NPO · SARS · Plans & Proposals · Done-for-You Forms',
+  ctaHeading = "Funding shouldn't be this hard.",
+  ctaDescription = "Getting application-ready shouldn't cost thousands per draft. Start free on Cadet, explore programmes you qualify for, and upgrade only when you need AI drafting or branded packs.",
+  ctaFootnote,
   showDitherWave = true,
   phoneTitle = 'StacFund',
   phoneAvatar = 'SF',
-  phoneHeadline1 = 'SA funding.',
-  phoneHeadline2 = 'Ready to win.',
+  phoneHeadline1 = 'Build once.',
+  phoneHeadline2 = 'Apply to more.',
   phonePreviewImage,
   phonePreviewNode,
   phonePreviewAlt = 'StacFund mobile workspace preview',
-  phonePreviewTag = '120+ SA FUNDERS',
-  phoneActionTitle = 'AI Plan & Pitch Studio',
-  phoneActionSubtitle = 'Export funder-ready packs',
+  phonePreviewTag = 'SMMES & NGOS',
+  phoneActionTitle = 'Plan, Proposal & Pitch Studios',
+  phoneActionSubtitle = 'Prepare packs in minutes',
   phonePrimaryLabel = 'Explore',
   phoneSecondaryLabel = 'Start Free',
   phoneFeatures = DEFAULT_PHONE_FEATURES,
   badges = DEFAULT_BADGES,
   primaryCta,
   secondaryCta,
-  scrollDistancePx = 3800,
+  scrollDistancePx = 2600,
   className,
   ...props
 }: CinematicHeroProps) {
@@ -1524,11 +1528,16 @@ export function CinematicHero({
                   <DitherButton
                     quiet
                     onClick={handleSecondaryClick}
-                    aria-label={secondaryCta?.ariaLabel ?? secondaryCta?.label ?? 'Explore 120+ Grants'}
+                    aria-label={secondaryCta?.ariaLabel ?? secondaryCta?.label ?? 'Explore SA Funding'}
                   >
-                    {secondaryCta?.label ?? 'Explore 120+ Grants'}
+                    {secondaryCta?.label ?? 'Explore SA Funding'}
                   </DitherButton>
                 </div>
+                {ctaFootnote && (
+                  <p className="mt-3 sm:mt-4 text-[11px] sm:text-xs font-medium text-indigo-100/75 max-w-lg text-balance">
+                    {ctaFootnote}
+                  </p>
+                )}
               </>
             );
             return showDitherWave ? (
@@ -1732,8 +1741,9 @@ export function CinematicHero({
                                     strokeWidth="4.5"
                                   />
                                 </svg>
-                                <span className="counter-val absolute text-[10px] font-bold tracking-tight text-white tabular-nums">
-                                  0
+                                <span className="absolute text-[9.5px] font-bold tracking-tight text-white tabular-nums">
+                                  <span className="counter-val">0</span>
+                                  {metricSuffix}
                                 </span>
                               </div>
                               <div className="min-w-0">

@@ -68,7 +68,7 @@ const CADET_FEATURES: string[] = [
 const ORBITAL_FEATURES: string[] = [
   'Everything in Cadet',
   'Funding Alerts (Email, Push & WhatsApp)',
-  'Funder Form Auto-Fill (NYDA, SEFA & Municipal)',
+  'Funder Form Auto-Fill (NYDA, SEDFA & Municipal)',
   'AI Business Plan Studio (text-only · built-in financials)',
   'AI Proposal Studio (text-only · Copy, .txt & plain .docx)',
   'AI Logo & Advert Generator · 1M AI tokens / mo',

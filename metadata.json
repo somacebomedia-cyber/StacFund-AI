@@ -1,6 +1,6 @@
 {
   "name": "StacFund",
-  "description": "A gamified business funding platform that simplifies grants, loans, and equity applications with progress tracking and AI-powered matching.",
+  "description": "Discover, prepare, and apply for South African business and NGO funding on time. We make funding preparation easier, faster, and more affordable—build your profile once and prepare tailored plans, proposals, and forms for 120+ SA programmes.",
   "requestFramePermissions": [
     "camera",
     "microphone"

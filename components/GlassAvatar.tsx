@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Image as ImageIcon } from 'lucide-react';
 import { motion } from 'motion/react';
-import { updateDoc, setDoc, doc } from 'firebase/firestore';
+import { setDoc, doc } from 'firebase/firestore';
 import { db, auth, hasValidFirebaseConfig } from '../services/firebase';
 import { showToast } from './FeedbackProvider';
 
@@ -99,34 +99,34 @@ const GlassAvatar: React.FC<GlassAvatarProps> = ({ initialLogoUrl, onUpdate, bus
         ></motion.div>
         
         {/* Inner shadow to give the ring depth before the glass starts */}
-        <div className="absolute inset-[3px] rounded-full bg-[#0a0f16] shadow-[inset_0_4px_10px_rgba(0,0,0,0.8)]" />
+        <div className="absolute inset-[3px] rounded-full bg-white dark:bg-[#0a0f16] shadow-[inset_0_3px_8px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_4px_10px_rgba(0,0,0,0.8)]" />
       </div>
 
       {/* The interior with the 2D logo */}
-      <div className="absolute inset-[0px] rounded-full overflow-hidden bg-white/5 flex items-center justify-center p-3">
+      <div className="absolute inset-[0px] rounded-full overflow-hidden bg-slate-50/90 dark:bg-white/5 flex items-center justify-center p-3">
         {logoUrl ? (
           <img src={logoUrl} alt={businessName} className="w-full h-full object-contain drop-shadow-md" />
         ) : (
-          <div className="flex flex-col items-center justify-center text-gray-400 opacity-60">
+          <div className="flex flex-col items-center justify-center text-slate-500 dark:text-gray-400 opacity-80 dark:opacity-60">
             <ImageIcon size={32} />
           </div>
         )}
       </div>
 
       {/* The 3D Glass Dome Overlay */}
-      <div className="absolute inset-0 rounded-full border border-white/40 
-        shadow-[inset_0_4px_10px_rgba(255,255,255,0.4),inset_0_-8px_16px_rgba(0,0,0,0.5),0_10px_20px_rgba(0,0,0,0.4)] 
-        bg-gradient-to-br from-white/10 to-transparent transition-all duration-300 pointer-events-none overflow-hidden">
+      <div className="absolute inset-0 rounded-full border border-slate-300/80 dark:border-white/40 
+        shadow-[inset_0_4px_10px_rgba(255,255,255,0.6),inset_0_-6px_12px_rgba(15,23,42,0.12),0_8px_18px_rgba(15,23,42,0.15)] dark:shadow-[inset_0_4px_10px_rgba(255,255,255,0.4),inset_0_-8px_16px_rgba(0,0,0,0.5),0_10px_20px_rgba(0,0,0,0.4)] 
+        bg-gradient-to-br from-white/30 dark:from-white/10 to-transparent transition-all duration-300 pointer-events-none overflow-hidden">
         
         {/* Main top highlight (dome curvature reflections) */}
         <div className="absolute top-[2%] left-[10%] w-[80%] h-[40%] bg-gradient-to-b from-white/70 to-transparent rounded-[50%] blur-[1px]"></div>
         
         {/* Subtle rim light on the bottom */}
-        <div className="absolute bottom-[2%] left-[10%] w-[80%] h-[15%] bg-white/20 rounded-[50%] blur-[3px]"></div>
+        <div className="absolute bottom-[2%] left-[10%] w-[80%] h-[15%] bg-white/30 dark:bg-white/20 rounded-[50%] blur-[3px]"></div>
       </div>
       
       {/* Hover State Upload Indicator (Floating Pill at the bottom) */}
-      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 group-hover:-translate-y-4 transition-all flex items-center justify-center text-white border border-white/20 shadow-xl pointer-events-none z-20">
+      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-slate-900/90 dark:bg-black/80 backdrop-blur-md px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 group-hover:-translate-y-4 transition-all flex items-center justify-center text-white border border-slate-700 dark:border-white/20 shadow-xl pointer-events-none z-20">
         {isUploading ? (
           <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}>
             <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full"></div>
