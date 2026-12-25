@@ -1,11 +1,11 @@
 const CACHE_NAME =
-  new URL(self.location.href).searchParams.get('v') || 'stacfund-v36-network-first';
+  new URL(self.location.href).searchParams.get('v') || 'stacfund-v37-network-first';
 const FONT_CACHE_NAME = `${CACHE_NAME}-fonts`;
 const OFFLINE_URL = '/offline.html';
 const MAX_CACHE_ENTRIES = 50;
 const MAX_CACHE_BYTES = 5 * 1024 * 1024; // 5 MB cap per cached response
 
-const PRECACHE_URLS = [OFFLINE_URL, '/icon-192.png?v=35'];
+const PRECACHE_URLS = [OFFLINE_URL, '/icon-192.png?v=37'];
 
 let lastTrimAt = 0;
 

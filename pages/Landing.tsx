@@ -273,7 +273,6 @@ const Landing: React.FC<LandingProps> = ({
           lastWord: 'On time.',
           subtext:
             "We make funding preparation easier, faster, and more affordable.",
-          microcopy: 'Free Cadet plan (R0 forever) · No card required · Built for SA SMMEs & NGOs',
         }}
         links={{
           explore: { label: 'Start Free Account', onClick: onGetStarted },

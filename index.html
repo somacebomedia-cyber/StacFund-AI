@@ -8,7 +8,7 @@
     <!-- Android Chrome + Edge installability -->
     <meta name="theme-color" content="#050510" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)" />
-    <link rel="manifest" href="/manifest.json?v=35" />
+    <link rel="manifest" href="/manifest.json?v=37" />
 
     <!-- Pre-paint theme initialization (prevents flash of wrong theme outdoors) -->
     <script>
@@ -36,8 +36,8 @@
     <meta name="format-detection" content="telephone=no" />
 
     <!-- App icons -->
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=35" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=35" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=37" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=37" />
     <link rel="mask-icon" href="/icon.svg" color="#6d28d9" />
 
     <!-- Android deep-linking: when this URL is opened in a browser on Android,
@@ -228,7 +228,7 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           try {
-            navigator.serviceWorker.register('/sw.js?v=stacfund-v36-network-first')
+            navigator.serviceWorker.register('/sw.js?v=stacfund-v37-network-first')
               .then(reg => {
                 reg.update().catch(() => {});
               })
