@@ -26,6 +26,7 @@ import {
   USERS_COLLECTION,
 } from '../utils/pricing';
 import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface PricingModalProps {
   user: User | null;
@@ -425,7 +426,8 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
             {/* 3-Tier Pricing Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-5xl mx-auto items-stretch">
             {/* Cadet (Free) */}
-            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] shadow-sm dark:shadow-none p-6 sm:p-7 flex flex-col">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] shadow-sm dark:shadow-none p-6 sm:p-7 flex flex-col">
+              <CosmicCardBackdrop variant="lunar-arc" intensity="balanced" scrim="top-left" phase={0} />
               <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-300">
                   <Rocket size={20} />
@@ -476,7 +478,8 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
             </div>
 
             {/* Orbital (Pro — Highlighted) */}
-            <div className="rounded-2xl border-2 border-violet-600 dark:border-purple-500/80 bg-white dark:bg-[#0d0d24] shadow-md dark:shadow-none p-6 sm:p-7 flex flex-col relative">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border-2 border-violet-600 dark:border-purple-500/80 bg-white dark:bg-[#0d0d24] shadow-md dark:shadow-none p-6 sm:p-7 flex flex-col relative">
+              <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" phase={1} />
               <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-purple-500/20 border border-violet-300 dark:border-purple-400/30 flex items-center justify-center text-violet-700 dark:text-purple-300">
                   <Zap size={20} />
@@ -553,7 +556,8 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
             </div>
 
             {/* Constellation (Business — Full Visual & Pitch Suite) */}
-            <div className="rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-gradient-to-b from-amber-50 to-white dark:from-amber-500/[0.07] dark:to-white/[0.02] shadow-sm dark:shadow-none p-6 sm:p-7 flex flex-col">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-gradient-to-b from-amber-50 to-white dark:from-amber-500/[0.07] dark:to-white/[0.02] shadow-sm dark:shadow-none p-6 sm:p-7 flex flex-col">
+              <CosmicCardBackdrop variant="titan-mist" intensity="balanced" scrim="top-left" phase={2} />
               <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/30 flex items-center justify-center text-amber-700 dark:text-amber-300">
                   <Crown size={20} />
@@ -632,7 +636,8 @@ const PricingModal: React.FC<PricingModalProps> = ({ user, onClose, onUpgrade, o
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] shadow-sm dark:shadow-none overflow-x-auto">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] shadow-sm dark:shadow-none overflow-x-auto">
+              <CosmicCardBackdrop variant="zenith-constellation" intensity="subtle" scrim="top" phase={3} />
               <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-transparent text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">

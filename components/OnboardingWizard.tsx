@@ -31,6 +31,7 @@ import {
 } from '../utils/orgTypes';
 import type { User } from '../types';
 import ThemeToggle from './ThemeToggle';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 const STAGES = [
   { id: 'idea', label: 'Idea / Founding', desc: 'Pre-revenue or forming', icon: Target },
@@ -290,8 +291,23 @@ export default function OnboardingWizard({ user, onComplete, onSkip }: Onboardin
         initial={{ scale: 0.95, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={{ duration: 0.5, type: 'spring', bounce: 0.3 }}
+        data-cosmic-scene="custom"
         className="w-full max-w-2xl relative z-10 glass-panel rounded-[2rem] border border-slate-200 dark:border-white/10 shadow-[0_24px_50px_-15px_rgba(15,23,42,0.12)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] bg-white dark:bg-white/[0.02] overflow-hidden"
       >
+        <CosmicCardBackdrop
+          variant={
+            step === 0
+              ? 'saturn-rings'
+              : step === 1
+                ? 'orbital-horizon'
+                : step === 2
+                  ? 'aurora-veil'
+                  : 'nebula-dawn'
+          }
+          intensity="balanced"
+          scrim="top"
+          phase={step}
+        />
         {step > 0 && step < TOTAL_STEPS && (
           <div className="px-8 pt-6">
             <div className="flex items-center justify-between mb-2">

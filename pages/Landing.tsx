@@ -7,6 +7,8 @@ import { CinematicHero, StacFundWorkspacePreview } from '@/components/ui/cinemat
 import { useTheme } from '@/src/context/ThemeContext';
 import ThemeToggle from '@/components/ThemeToggle';
 import { BillingCycle, PRICING_PLANS } from '@/utils/pricing';
+import { CosmicCardBackdrop } from '@/components/ui/CosmicCardBackdrop';
+import type { CosmicSceneVariant } from '@/components/ui/CosmicCardBackdrop';
 
 interface LandingProps {
   onGetStarted: () => void;
@@ -69,7 +71,15 @@ const FUNDER_SEARCH_MAP: Record<string, string> = {
   'Business Partners': 'Business Partners',
 };
 
-const CONTRAST_CARDS = [
+const CONTRAST_CARDS: readonly {
+  label: string;
+  before: string;
+  after: string;
+  detail: string;
+  accentText: string;
+  accentLine: string;
+  cosmicVariant: CosmicSceneVariant;
+}[] = [
   {
     label: 'Preparation Cost',
     before: 'R5,000–R25,000 per consultant draft',
@@ -77,6 +87,7 @@ const CONTRAST_CARDS = [
     detail: 'Draft plans, proposals, and forms without paying per application.',
     accentText: 'text-violet-700 dark:text-violet-300',
     accentLine: 'bg-violet-600 dark:bg-violet-400',
+    cosmicVariant: 'saturn-rings',
   },
   {
     label: 'Repetitive Work',
@@ -85,6 +96,7 @@ const CONTRAST_CARDS = [
     detail: 'Store CIPC, NPO, SARS, and financials once in your Vault.',
     accentText: 'text-emerald-700 dark:text-emerald-400',
     accentLine: 'bg-emerald-600 dark:bg-emerald-400',
+    cosmicVariant: 'stardust-tide',
   },
   {
     label: 'Submission Timing',
@@ -93,33 +105,44 @@ const CONTRAST_CARDS = [
     detail: 'Track compliance readiness and get WhatsApp & email deadline alerts.',
     accentText: 'text-indigo-700 dark:text-indigo-300',
     accentLine: 'bg-indigo-600 dark:bg-indigo-400',
+    cosmicVariant: 'comet-hush',
   },
 ] as const;
 
-const AUDIENCE_TILES = [
+const AUDIENCE_TILES: readonly {
+  title: string;
+  line: string;
+  query: string;
+  accent: string;
+  cosmicVariant: CosmicSceneVariant;
+}[] = [
   {
     title: 'Startups & Youth',
     line: 'NYDA grants, SEDFA Peo Pele & early-stage funds.',
     query: 'Youth',
     accent: 'bg-violet-600',
+    cosmicVariant: 'orbital-horizon',
   },
   {
     title: 'Growing SMMEs',
     line: 'Bankable plans & 3-year ZAR forecasts for IDC & NEF.',
     query: 'IDC',
     accent: 'bg-indigo-600',
+    cosmicVariant: 'cassini-drift',
   },
   {
     title: 'Informal-to-Formal',
     line: 'Clear compliance steps & scanned municipal forms.',
     query: 'KZN',
     accent: 'bg-blue-600',
+    cosmicVariant: 'aurora-veil',
   },
   {
     title: 'NGOs & NPOs',
     line: 'DSD NPO vault & corporate CSI donor proposals.',
     query: 'Foundation',
     accent: 'bg-emerald-600',
+    cosmicVariant: 'twin-moons',
   },
 ] as const;
 
@@ -353,11 +376,13 @@ const Landing: React.FC<LandingProps> = ({
 
           {/* 3 Compact Contrast Cards */}
           <div className="mt-9 grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-            {CONTRAST_CARDS.map((card) => (
+            {CONTRAST_CARDS.map((card, idx) => (
               <div
                 key={card.label}
-                className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c0e22] shadow-[0_14px_38px_-22px_rgba(15,23,42,0.18)] dark:shadow-none overflow-hidden flex flex-col justify-between"
+                data-cosmic-scene="custom"
+                className="sf-cosmic-card rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c0e22] shadow-[0_14px_38px_-22px_rgba(15,23,42,0.18)] dark:shadow-none overflow-hidden flex flex-col justify-between"
               >
+                <CosmicCardBackdrop variant={card.cosmicVariant} intensity="balanced" scrim="top-left" phase={idx} />
                 <div>
                   <div className="px-5 py-3.5 bg-slate-100/90 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/10">
                     <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -399,14 +424,16 @@ const Landing: React.FC<LandingProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {AUDIENCE_TILES.map((tile) => (
+              {AUDIENCE_TILES.map((tile, idx) => (
                 <button
                   key={tile.title}
                   type="button"
                   data-dither="off"
+                  data-cosmic-scene="custom"
                   onClick={() => onSearchFunding(tile.query)}
-                  className="group text-left rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c0e22] hover:border-violet-400/80 dark:hover:border-violet-400/50 p-4 shadow-[0_10px_26px_-20px_rgba(15,23,42,0.22)] dark:shadow-none hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600"
+                  className="sf-cosmic-card group text-left rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c0e22] hover:border-violet-400/80 dark:hover:border-violet-400/50 p-4 shadow-[0_10px_26px_-20px_rgba(15,23,42,0.22)] dark:shadow-none hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600"
                 >
+                  <CosmicCardBackdrop variant={tile.cosmicVariant} intensity="balanced" scrim="top-left" phase={idx + 3} />
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-extrabold text-slate-950 dark:text-white">
@@ -788,7 +815,8 @@ const Landing: React.FC<LandingProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             {/* Cadet (Free) */}
-            <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-[0_14px_38px_-22px_rgba(15,23,42,0.16)] dark:shadow-none p-6 sm:p-7 flex flex-col justify-between">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-[0_14px_38px_-22px_rgba(15,23,42,0.16)] dark:shadow-none p-6 sm:p-7 flex flex-col justify-between">
+              <CosmicCardBackdrop variant="lunar-arc" intensity="balanced" scrim="top-left" phase={0} />
               <div>
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">Cadet</h3>
@@ -842,7 +870,8 @@ const Landing: React.FC<LandingProps> = ({
             </div>
 
             {/* Orbital (Pro — Deep Midnight Centerpiece for Strong Light-Mode Hierarchy) */}
-            <div className="rounded-2xl border border-violet-500/60 bg-[#0b0e24] dark:bg-[#121432] text-white shadow-[0_26px_64px_-22px_rgba(76,29,149,0.5)] p-6 sm:p-7 flex flex-col justify-between relative">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-violet-500/60 bg-[#0b0e24] dark:bg-[#121432] text-white shadow-[0_26px_64px_-22px_rgba(76,29,149,0.5)] p-6 sm:p-7 flex flex-col justify-between relative">
+              <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" surface="dark" phase={1} />
               <div>
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-lg font-extrabold text-white">{proPlan.name}</h3>
@@ -901,7 +930,8 @@ const Landing: React.FC<LandingProps> = ({
             </div>
 
             {/* Constellation (Full Visual Suite) */}
-            <div className="rounded-2xl border border-amber-300/90 dark:border-amber-500/35 bg-white dark:bg-amber-500/[0.04] shadow-[0_14px_38px_-22px_rgba(15,23,42,0.16)] dark:shadow-none p-6 sm:p-7 flex flex-col justify-between">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-amber-300/90 dark:border-amber-500/35 bg-white dark:bg-amber-500/[0.04] shadow-[0_14px_38px_-22px_rgba(15,23,42,0.16)] dark:shadow-none p-6 sm:p-7 flex flex-col justify-between">
+              <CosmicCardBackdrop variant="titan-mist" intensity="balanced" scrim="top-left" phase={2} />
               <div>
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">

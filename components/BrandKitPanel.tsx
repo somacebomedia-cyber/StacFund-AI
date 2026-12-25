@@ -23,6 +23,7 @@ import {
 } from '../services/brandKit';
 import type { User } from '../types';
 import { canUseBrandKit } from '../utils/pricing';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface BrandKitPanelProps {
   user: User | null;
@@ -112,7 +113,8 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
 
   if (!hasBrandKit) {
     return (
-      <div className="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-300 dark:border-amber-500/20 bg-amber-50/60 dark:bg-transparent">
+      <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-300 dark:border-amber-500/20 bg-white dark:bg-transparent">
+        <CosmicCardBackdrop variant="titan-mist" intensity="balanced" scrim="top-left" phase={11} />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2">
@@ -140,7 +142,8 @@ const BrandKitPanel: React.FC<BrandKitPanelProps> = ({ user, onUpgrade }) => {
   }
 
   return (
-    <div className="glass-panel rounded-3xl p-5 sm:p-6">
+    <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-5 sm:p-6">
+      <CosmicCardBackdrop variant="nebula-dawn" intensity="subtle" scrim="top-left" phase={2} />
       <div className="flex items-center gap-2 mb-1">
         <Palette size={18} className="text-emerald-700 dark:text-emerald-400" />
         <h3 className="text-base font-bold text-slate-950 dark:text-white">Brand Kit</h3>

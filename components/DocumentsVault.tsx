@@ -5,6 +5,7 @@ import { AppDocument, User } from '../types';
 import { FolderOpen, FileText, Upload, Download, Trash2, Loader2, Image as ImageIcon, File, Info } from 'lucide-react';
 import { saveDocumentContent, getDocumentContent, deleteDocumentContent } from '../services/documentStorage';
 import { showToast, showConfirm } from './FeedbackProvider';
+import { CosmicCardBackdrop, getCosmicSceneByIndex } from './ui/CosmicCardBackdrop';
 
 interface DocumentsVaultProps {
   user: User | null;
@@ -196,8 +197,9 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
           <Loader2 className="w-8 h-8 text-violet-700 dark:text-purple-400 animate-spin" />
         </div>
       ) : documents.length === 0 ? (
-        <div className="glass-panel p-20 rounded-[2rem] text-center flex flex-col items-center gap-4 border border-slate-200 dark:border-white/5">
-          <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-gray-400">
+        <div data-cosmic-scene="custom" className="glass-panel p-20 rounded-[2rem] text-center flex flex-col items-center gap-4 border border-slate-200 dark:border-white/5">
+          <CosmicCardBackdrop variant="eclipse-calm" intensity="serene" scrim="center" phase={5} />
+          <div className="w-16 h-16 rounded-2xl bg-slate-100/90 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-gray-400">
              <FolderOpen size={32} />
           </div>
           <h4 className="text-xl font-bold text-slate-950 dark:text-white">Your vault is empty</h4>
@@ -211,11 +213,13 @@ const DocumentsVault: React.FC<DocumentsVaultProps> = ({ user }) => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {documents.map((doc) => (
+          {documents.map((doc, docIdx) => (
             <div 
               key={doc.id}
+              data-cosmic-scene="custom"
               className="glass-panel p-5 rounded-2xl border border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/20 transition-all group flex flex-col"
             >
+              <CosmicCardBackdrop variant={getCosmicSceneByIndex(docIdx + 3)} intensity="subtle" scrim="top-left" phase={docIdx + 3} />
               <div className="flex items-start justify-between mb-4">
                 <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center justify-center">
                   {getFileIcon(doc.type)}

@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { createGeminiClient } from '../services/geminiClient';
 import { handleGeminiError } from '../services/geminiError';
 import { User } from '../types';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 export interface FundingInsightData {
   industry: string;
@@ -380,7 +381,8 @@ Return a strict, valid JSON object matching this schema:
   const sentimentStyle = getSentimentColor(insightData?.marketSentiment || 'HIGH');
 
   return (
-    <div className="glass-panel p-5 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl bg-white dark:bg-[#090d16]/95 w-full min-w-0 group">
+    <div data-cosmic-scene="custom" className="glass-panel p-5 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl bg-white dark:bg-[#090d16]/95 w-full min-w-0 group">
+      <CosmicCardBackdrop variant="nebula-dawn" intensity="subtle" scrim="top" phase={2} />
       {/* Background ambient lighting (dark mode only) */}
       <div className="hidden dark:block absolute -top-24 -right-24 w-80 h-80 bg-cyan-600/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-cyan-600/15 transition-all duration-700" />
       <div className="hidden dark:block absolute -bottom-24 -left-24 w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-purple-600/15 transition-all duration-700" />

@@ -14,6 +14,7 @@ import { db, handleFirestoreError, OperationType } from '../services/firebase';
 import { User } from '../types';
 import { canUseFundingAlerts } from '../utils/pricing';
 import { showToast } from './FeedbackProvider';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface AlertPreferencesProps {
   user: User | null;
@@ -165,7 +166,8 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
 
   if (!hasAlertsAccess) {
     return (
-      <div className="glass-panel p-6 rounded-2xl border border-purple-200 dark:border-purple-500/25 bg-purple-50/70 dark:bg-gradient-to-br dark:from-purple-950/25 dark:to-white/[0.02] space-y-4">
+      <div data-cosmic-scene="custom" className="glass-panel p-6 rounded-2xl border border-purple-200 dark:border-purple-500/25 bg-white dark:bg-gradient-to-br dark:from-purple-950/25 dark:to-white/[0.02] space-y-4">
+        <CosmicCardBackdrop variant="aurora-veil" intensity="balanced" scrim="top-left" phase={7} />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-500/15 border border-purple-200 dark:border-purple-400/30 flex items-center justify-center text-purple-700 dark:text-purple-300 shrink-0">
@@ -207,7 +209,8 @@ const AlertPreferences: React.FC<AlertPreferencesProps> = ({ user, onUpgrade }) 
   }
 
   return (
-    <div className="glass-panel p-6 rounded-2xl space-y-5">
+    <div data-cosmic-scene="custom" className="glass-panel p-6 rounded-2xl space-y-5">
+      <CosmicCardBackdrop variant="zenith-constellation" intensity="subtle" scrim="top-left" phase={9} />
       <div className="flex items-center gap-2 mb-1">
         <Bell size={18} className="text-cyan-700 dark:text-cyan-400" />
         <h3 className="text-base font-bold text-slate-950 dark:text-white">Funding Alerts</h3>

@@ -38,6 +38,7 @@ import {
   WorkspaceTarget,
 } from '../utils/stacfundGuideData';
 import ThemeToggle from '../components/ThemeToggle';
+import { CosmicCardBackdrop, getCosmicSceneByIndex } from '../components/ui/CosmicCardBackdrop';
 
 interface WhatStacFundDoesProps {
   user: User | null;
@@ -257,7 +258,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
           </div>
 
           {/* Right column summary ledger */}
-          <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] shadow-sm dark:shadow-none p-5 sm:p-6 space-y-4">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card lg:col-span-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] shadow-sm dark:shadow-none p-5 sm:p-6 space-y-4">
+            <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" phase={0} />
             <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">At a glance</p>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
               <div>
@@ -284,7 +286,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
         </div>
 
         {/* Interactive SMME vs NGO Switcher */}
-        <div className="mt-8 sm:mt-10 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a]/90 shadow-sm dark:shadow-none p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div data-cosmic-scene="custom" className="sf-cosmic-card mt-8 sm:mt-10 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0a1a]/90 shadow-sm dark:shadow-none p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <CosmicCardBackdrop variant="orbital-horizon" intensity="subtle" scrim="top-left" phase={1} />
           <div className="space-y-1 min-w-0">
             <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">
               Personalise this walkthrough to your organisation
@@ -354,8 +357,10 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
             return (
               <article
                 key={step.id}
-                className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-5 sm:p-8 transition-colors duration-200 hover:border-slate-300 dark:hover:border-white/20"
+                data-cosmic-scene="custom"
+                className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-5 sm:p-8 transition-colors duration-200 hover:border-slate-300 dark:hover:border-white/20"
               >
+                <CosmicCardBackdrop variant={getCosmicSceneByIndex(index)} intensity="subtle" scrim="top-left" phase={index + 2} />
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
                   {/* Left: Step narrative */}
                   <div className="lg:col-span-7 space-y-4 min-w-0">
@@ -441,7 +446,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] shadow-sm dark:shadow-none overflow-hidden">
+        <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] shadow-sm dark:shadow-none overflow-hidden">
+          <CosmicCardBackdrop variant="cassini-drift" intensity="subtle" scrim="top" phase={3} />
           <div className="hidden md:grid md:grid-cols-12 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] px-6 py-3.5 text-xs font-bold text-slate-700 dark:text-slate-300">
             <div className="col-span-3">Funding task</div>
             <div className="col-span-4 text-slate-600 dark:text-slate-400">The old manual way</div>
@@ -488,7 +494,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-          <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50/70 dark:bg-emerald-500/[0.04] p-6 sm:p-7 flex flex-col">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50/70 dark:bg-emerald-500/[0.04] p-6 sm:p-7 flex flex-col">
+            <CosmicCardBackdrop variant="aurora-veil" intensity="subtle" scrim="top-left" phase={4} />
             <h3 className="text-base font-bold text-emerald-800 dark:text-emerald-300 pb-4 border-b border-emerald-200 dark:border-white/10">
               What StacFund does for you
             </h3>
@@ -507,7 +514,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-6 sm:p-7 flex flex-col">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-6 sm:p-7 flex flex-col">
+            <CosmicCardBackdrop variant="lunar-arc" intensity="subtle" scrim="top-left" phase={5} />
             <h3 className="text-base font-bold text-slate-800 dark:text-slate-200 pb-4 border-b border-slate-200 dark:border-white/10">
               What StacFund does not do
             </h3>
@@ -576,7 +584,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
           {/* Cadet (Free) */}
-          <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between min-w-0">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between min-w-0">
+            <CosmicCardBackdrop variant="lunar-arc" intensity="balanced" scrim="top-left" phase={0} />
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">Cadet</h3>
@@ -628,7 +637,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
           </div>
 
           {/* Orbital */}
-          <div className="rounded-2xl border-2 border-violet-500/60 dark:border-violet-500/40 bg-violet-50/70 dark:bg-violet-500/[0.06] shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between min-w-0">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border-2 border-violet-500/60 dark:border-violet-500/40 bg-violet-50/70 dark:bg-violet-500/[0.06] shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between min-w-0">
+            <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" phase={1} />
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">{PRICING_PLANS.pro.name}</h3>
@@ -692,7 +702,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
           </div>
 
           {/* Constellation */}
-          <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/[0.04] shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between min-w-0">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/[0.04] shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between min-w-0">
+            <CosmicCardBackdrop variant="titan-mist" intensity="balanced" scrim="top-left" phase={2} />
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">{PRICING_PLANS.business.name}</h3>
@@ -792,11 +803,13 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
           </div>
 
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {TRUST_PILLARS.map((pillar) => (
+            {TRUST_PILLARS.map((pillar, idx) => (
               <div
                 key={pillar.title}
-                className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-5 space-y-2"
+                data-cosmic-scene="custom"
+                className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] shadow-sm dark:shadow-none p-5 space-y-2"
               >
+                <CosmicCardBackdrop variant={getCosmicSceneByIndex(idx + 5)} intensity="balanced" scrim="top-left" phase={idx + 1} />
                 <h3 className="text-sm font-bold text-slate-950 dark:text-white">{pillar.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                   {pillar.detail}
@@ -897,7 +910,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
 
         {/* Accordion List */}
         {filteredFaqs.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] p-8 text-center space-y-3">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.025] p-8 text-center space-y-3">
+            <CosmicCardBackdrop variant="eclipse-calm" intensity="serene" scrim="center" phase={2} />
             <p className="text-sm font-semibold text-slate-950 dark:text-white">
               No FAQ answers matched &ldquo;{faqQuery}&rdquo;.
             </p>
@@ -917,7 +931,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
             </button>
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] shadow-sm dark:shadow-none divide-y divide-slate-200 dark:divide-white/10">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] shadow-sm dark:shadow-none divide-y divide-slate-200 dark:divide-white/10">
+            <CosmicCardBackdrop variant="zenith-constellation" intensity="subtle" scrim="top" phase={4} />
             {filteredFaqs.map((item) => {
               const isOpen = Boolean(openFaqIds[item.id]);
               const topicLabel =
@@ -987,7 +1002,8 @@ const WhatStacFundDoes: React.FC<WhatStacFundDoesProps> = ({
 
       {/* 8. Closing Conversion CTA */}
       <section className="py-12 sm:py-16">
-        <div className="rounded-3xl border border-violet-200 dark:border-white/15 bg-gradient-to-br from-violet-50 via-white to-indigo-50/70 dark:from-violet-950/50 dark:via-[#0d0d24] dark:to-[#080818] shadow-sm dark:shadow-none p-5 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div data-cosmic-scene="custom" className="sf-cosmic-card rounded-3xl border border-violet-200 dark:border-white/15 bg-gradient-to-br from-violet-50 via-white to-indigo-50/70 dark:from-violet-950/50 dark:via-[#0d0d24] dark:to-[#080818] shadow-sm dark:shadow-none p-5 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <CosmicCardBackdrop variant="nebula-dawn" intensity="balanced" scrim="top-left" phase={3} />
           <div className="space-y-2 max-w-2xl">
             <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               Ready to see what you qualify for?

@@ -29,6 +29,7 @@ import BusinessPlanStudio from './businessPlan/BusinessPlanStudio';
 import PresentationDesigner from './PresentationDesigner';
 import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
 import { showToast, showConfirm } from './FeedbackProvider';
+import { CosmicCardBackdrop, getCosmicSceneByIndex } from './ui/CosmicCardBackdrop';
 
 interface FundingNeedsTrackerProps {
   user: User | null;
@@ -278,7 +279,8 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
       </div>
 
       {isAdding && (
-        <div className="glass-panel p-6 rounded-3xl border border-indigo-300 dark:border-indigo-500/30 animate-in fade-in slide-in-from-top-4">
+        <div data-cosmic-scene="custom" className="glass-panel p-6 rounded-3xl border border-indigo-300 dark:border-indigo-500/30 animate-in fade-in slide-in-from-top-4">
+          <CosmicCardBackdrop variant="lunar-arc" intensity="subtle" scrim="top-left" phase={3} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700 dark:text-gray-400 uppercase tracking-widest">Item Name</label>
@@ -336,14 +338,16 @@ const FundingNeedsTracker: React.FC<FundingNeedsTrackerProps> = ({ user, onUpgra
           <Loader2 className="animate-spin text-indigo-600 dark:text-indigo-400" size={32} />
         </div>
       ) : needs.length === 0 && !isAdding ? (
-        <div className="glass-panel p-16 rounded-3xl text-center border-dashed border-2 border-slate-300 dark:border-white/10">
+        <div data-cosmic-scene="custom" className="glass-panel p-16 rounded-3xl text-center border-dashed border-2 border-slate-300 dark:border-white/10">
+          <CosmicCardBackdrop variant="titan-mist" intensity="serene" scrim="center" phase={11} />
           <Camera size={48} className="mx-auto text-slate-500 dark:text-gray-400 mb-4" />
           <p className="text-slate-600 dark:text-gray-400 font-bold">No funding needs added yet. Add your equipment or capital requirements to get started.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 mt-6">
-          {needs.map((need) => (
-            <div key={need.id} className="glass-panel p-6 rounded-3xl relative overflow-hidden group border border-slate-200 dark:border-white/5">
+          {needs.map((need, needIdx) => (
+            <div key={need.id} data-cosmic-scene="custom" className="glass-panel p-6 rounded-3xl relative overflow-hidden group border border-slate-200 dark:border-white/5">
+              <CosmicCardBackdrop variant={getCosmicSceneByIndex(needIdx + 4)} intensity="subtle" scrim="top-left" phase={needIdx + 4} />
               <div className="absolute top-0 right-0 p-3 rounded-bl-3xl bg-slate-100 dark:bg-white/5 flex gap-2">
                 <button
                   onClick={() => handleRemoveNeed(need.id)}

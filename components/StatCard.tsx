@@ -1,17 +1,31 @@
 
 import React from 'react';
+import { CosmicCardBackdrop, CosmicSceneVariant } from './ui/CosmicCardBackdrop';
 
 interface StatCardProps {
   label: string;
   value: string | number;
   icon: React.ReactNode;
   colorClass?: string;
+  cosmicVariant?: CosmicSceneVariant;
+  cosmicPhase?: number;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ label, value, icon, colorClass = "text-violet-700 dark:text-purple-500" }) => {
+const StatCard: React.FC<StatCardProps> = ({
+  label,
+  value,
+  icon,
+  colorClass = "text-violet-700 dark:text-purple-500",
+  cosmicVariant = 'lunar-arc',
+  cosmicPhase = 0,
+}) => {
   return (
-    <div className="glass-panel rounded-2xl p-3 sm:p-5 lg:p-6 flex flex-col items-center justify-center text-center gap-2 sm:gap-4 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-default min-w-0 w-full overflow-hidden">
-      <div className={`p-2 sm:p-3 rounded-xl bg-slate-100 dark:bg-white/5 shrink-0 ${colorClass}`}>
+    <div
+      data-cosmic-scene="custom"
+      className="glass-panel rounded-2xl p-3 sm:p-5 lg:p-6 flex flex-col items-center justify-center text-center gap-2 sm:gap-4 hover:bg-slate-50/90 dark:hover:bg-white/5 transition-colors cursor-default min-w-0 w-full overflow-hidden group"
+    >
+      <CosmicCardBackdrop variant={cosmicVariant} intensity="subtle" scrim="center" phase={cosmicPhase} />
+      <div className={`p-2 sm:p-3 rounded-xl bg-slate-100/90 dark:bg-white/5 shrink-0 ${colorClass}`}>
         {icon}
       </div>
       <div className="min-w-0 w-full">

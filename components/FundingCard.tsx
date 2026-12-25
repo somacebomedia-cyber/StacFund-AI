@@ -26,6 +26,7 @@ import GlassFolder, {
 } from './ui/glass-folder-cards';
 import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 import { useTheme } from '../src/context/ThemeContext';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface InstitutionBadgeProps {
   opportunity: FundingOpportunityDb;
@@ -856,8 +857,10 @@ const FundingCard: React.FC<FundingCardProps> = ({
               role="dialog"
               aria-modal="true"
               aria-label={`${opportunity.programme_name} preparation roadmap`}
-              className="relative w-full sm:max-w-xl bg-white dark:bg-[#0a0b1a] border border-slate-200 dark:border-white/12 rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[86vh] flex flex-col focus:outline-none"
+              data-cosmic-scene="custom"
+              className="sf-cosmic-card relative w-full sm:max-w-xl bg-white dark:bg-[#0a0b1a] border border-slate-200 dark:border-white/12 rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[86vh] flex flex-col focus:outline-none"
             >
+              <CosmicCardBackdrop variant="cassini-drift" intensity="subtle" scrim="top" phase={index} />
               <div className="w-10 h-1 bg-slate-300 dark:bg-white/15 rounded-full mx-auto mb-4 sm:hidden" aria-hidden="true" />
               <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-white/10">
                 <div className="min-w-0">
@@ -1051,8 +1054,10 @@ const FundingCard: React.FC<FundingCardProps> = ({
               role="dialog"
               aria-modal="true"
               aria-label="Share funding opportunity"
-              className="relative bg-white dark:bg-[#0a0b1a] border border-slate-200 dark:border-white/12 rounded-3xl p-7 w-full max-w-sm shadow-2xl focus:outline-none"
+              data-cosmic-scene="custom"
+              className="sf-cosmic-card relative bg-white dark:bg-[#0a0b1a] border border-slate-200 dark:border-white/12 rounded-3xl p-7 w-full max-w-sm shadow-2xl focus:outline-none"
             >
+              <CosmicCardBackdrop variant="comet-hush" intensity="balanced" scrim="center" phase={index + 2} />
               <button
                 type="button"
                 onClick={() => setShowShareModal(false)}

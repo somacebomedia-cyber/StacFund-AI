@@ -66,6 +66,7 @@ import {
   TypeIcon,
   XIcon,
 } from 'lucide-react';
+import { CosmicCardBackdrop, getCosmicSceneByIndex } from './CosmicCardBackdrop';
 
 /* ---------------------------------------------------------------------------------------------------------------
  * Public types
@@ -2580,8 +2581,10 @@ const StatsCard = () => {
       <div
         ref={cardRef}
         data-active={reached}
-        className="cv-stats-card flex items-start gap-[0.95em] rounded-[1.15em] border py-[0.95em] pr-[1.4em] pl-[0.95em]"
+        data-cosmic-scene="custom"
+        className="cv-stats-card sf-cosmic-card flex items-start gap-[0.95em] rounded-[1.15em] border py-[0.95em] pr-[1.4em] pl-[0.95em]"
       >
+        <CosmicCardBackdrop variant="lunar-arc" intensity="subtle" scrim="top-left" phase={1} />
         <span className="bg-cv-lavender text-cv-violet grid size-[2.75em] shrink-0 place-items-center rounded-[0.8em]">
           <CredentialChartBars active={reached} className="size-[1.45em]" />
         </span>
@@ -2813,6 +2816,7 @@ type StackCardProps = {
   onThrow: (direction: 1 | -1) => void;
   onKey: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
   onLanded: () => void;
+  cardIndex: number;
 };
 
 const StackCard = ({
@@ -2832,6 +2836,7 @@ const StackCard = ({
   onThrow,
   onKey,
   onLanded,
+  cardIndex,
 }: StackCardProps) => {
   const { CERTIFICATE, THEME } = useConfig();
   const isDark = THEME === 'dark';
@@ -2872,7 +2877,7 @@ const StackCard = ({
         }, 0);
       }}
       className={cn(
-        'cv-cert absolute inset-0 flex flex-col items-start overflow-hidden p-[1.05em] text-left',
+        'cv-cert isolate absolute inset-0 flex flex-col items-start overflow-hidden p-[1.05em] text-left',
         isDark ? 'bg-[#0e1024]/95 backdrop-blur-xl' : 'bg-white',
         isTop ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'
       )}
@@ -2882,6 +2887,12 @@ const StackCard = ({
       transition={{ ...transition, boxShadow: { duration: 0.35 } }}
       onAnimationComplete={onLanded}
     >
+      <CosmicCardBackdrop
+        variant={getCosmicSceneByIndex(cardIndex * 3)}
+        intensity="subtle"
+        scrim="top-left"
+        phase={cardIndex}
+      />
       <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
         <motion.rect
           x="0.75"
@@ -3097,6 +3108,7 @@ const CertificateCard = () => {
             <StackCard
               key={credential.title}
               credential={credential}
+              cardIndex={index}
               isTop={isTop}
               reached={reached}
               lifted={isTop && lifted}

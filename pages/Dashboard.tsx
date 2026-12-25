@@ -26,6 +26,7 @@ import { compileUserDeadlines, getCutoffCountdown, parseCutoffDate } from '../se
 import { canUsePaidDraftingTools, canUsePitchDeck } from '../utils/pricing';
 import { isNonProfitEntity, categorizeVaultDocument } from '../utils/orgTypes';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { CosmicCardBackdrop, getCosmicSceneByIndex } from '../components/ui/CosmicCardBackdrop';
 
 const FormDigitizer = lazyWithRetry(() => import('../components/FormDigitizer'));
 const PresentationDesigner = lazyWithRetry(() => import('../components/PresentationDesigner'));
@@ -697,7 +698,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
       <div className="flex flex-col lg:flex-row gap-6 xl:gap-8 items-start w-full min-w-0">
         <div className="flex-1 min-w-0 w-full space-y-6 lg:space-y-8">
           {/* Welcome Card & Level Tracker */}
-          <div className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden group flex flex-col gap-6 w-full min-w-0">
+          <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden group flex flex-col gap-6 w-full min-w-0">
+            <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" phase={0} />
             <div className="hidden dark:block absolute top-0 right-0 w-32 h-32 bg-purple-600/10 blur-[60px] group-hover:bg-purple-600/20 transition-all pointer-events-none"></div>
             
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 relative z-10 w-full min-w-0">
@@ -768,20 +770,22 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
           {/* Quick Stats Grid */}
           <div className="grid grid-cols-3 gap-3 md:gap-4 xl:gap-6 w-full min-w-0">
-            <StatCard label="Applications" value={applications.length} icon={<FileText size={24} />} />
-            <StatCard label="Submitted" value={applications.filter(a => a.status === ApplicationStatus.SUBMITTED).length} icon={<CheckCircle size={24} />} colorClass="text-emerald-700 dark:text-emerald-400" />
-            <StatCard label="Documents" value={docCount} icon={<Upload size={24} />} colorClass="text-blue-700 dark:text-blue-400" />
+            <StatCard label="Applications" value={applications.length} icon={<FileText size={24} />} cosmicVariant="lunar-arc" cosmicPhase={1} />
+            <StatCard label="Submitted" value={applications.filter(a => a.status === ApplicationStatus.SUBMITTED).length} icon={<CheckCircle size={24} />} colorClass="text-emerald-700 dark:text-emerald-400" cosmicVariant="aurora-veil" cosmicPhase={2} />
+            <StatCard label="Documents" value={docCount} icon={<Upload size={24} />} colorClass="text-blue-700 dark:text-blue-400" cosmicVariant="twin-moons" cosmicPhase={3} />
           </div>
 
           <div className="space-y-6 w-full min-w-0">
             {activeTab === 'overview' && (
               <>
                 <div className="grid grid-cols-2 gap-3 md:gap-4 w-full min-w-0">
-                  <button onClick={onCompleteProfile} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-violet-50 dark:hover:bg-purple-600/10 border-t-4 md:border-t-0 border-purple-600 dark:border-purple-500 md:border-l-4 md:border-l-purple-600 dark:md:border-l-purple-500 transition-all group min-w-0">
+                  <button data-cosmic-scene="custom" onClick={onCompleteProfile} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-violet-50/80 dark:hover:bg-purple-600/10 border-t-4 md:border-t-0 border-purple-600 dark:border-purple-500 md:border-l-4 md:border-l-purple-600 dark:md:border-l-purple-500 transition-all group min-w-0">
+                    <CosmicCardBackdrop variant="nebula-dawn" intensity="subtle" scrim="top-left" phase={2} />
                     <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-violet-100 dark:bg-purple-500/20 flex items-center justify-center text-violet-700 dark:text-purple-400 group-hover:scale-110 transition-transform shrink-0"><Plus size={20} className="md:w-6 md:h-6" /></div>
                     <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate text-slate-950 dark:text-white">Complete Profile</h4><p className="text-xs md:text-xs text-violet-700 dark:text-purple-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Unlock Auto-Fill</p></div>
                   </button>
-                  <button onClick={() => onBrowseFunding()} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-emerald-50 dark:hover:bg-emerald-600/10 border-t-4 md:border-t-0 border-emerald-600 dark:border-emerald-500 md:border-l-4 md:border-l-emerald-600 dark:md:border-l-emerald-500 transition-all group min-w-0">
+                  <button data-cosmic-scene="custom" onClick={() => onBrowseFunding()} className="glass-panel p-4 md:p-6 rounded-2xl flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-3 md:gap-4 hover:bg-emerald-50/80 dark:hover:bg-emerald-600/10 border-t-4 md:border-t-0 border-emerald-600 dark:border-emerald-500 md:border-l-4 md:border-l-emerald-600 dark:md:border-l-emerald-500 transition-all group min-w-0">
+                    <CosmicCardBackdrop variant="stardust-tide" intensity="subtle" scrim="top-left" phase={4} />
                     <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-700 dark:text-emerald-400 group-hover:scale-110 transition-transform shrink-0"><Search size={20} className="md:w-6 md:h-6" /></div>
                     <div className="min-w-0"><h4 className="font-bold text-sm md:text-base leading-tight md:leading-normal truncate text-slate-950 dark:text-white">Browse Funding</h4><p className="text-xs md:text-xs text-emerald-700 dark:text-emerald-400/80 font-bold tracking-wider mt-1 md:mt-0 truncate">Find perfect match</p></div>
                   </button>
@@ -860,10 +864,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       ))}
                     </div>
                   ) : applications.length > 0 ? (
-                    applications.slice(0, 3).map(app => (
+                    applications.slice(0, 3).map((app, appIdx) => (
                       <button
                         type="button"
-                        key={app.id} 
+                        key={app.id}
+                        data-cosmic-scene="custom"
                         className="glass-panel p-4 sm:p-5 rounded-2xl flex items-center justify-between group hover:border-slate-300 dark:hover:border-white/20 transition-all cursor-pointer w-full min-w-0 gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                         onClick={() => {
                           if (app.status === ApplicationStatus.DRAFT) {
@@ -877,6 +882,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                           }
                         }}
                       >
+                        <CosmicCardBackdrop variant={getCosmicSceneByIndex(appIdx)} intensity="subtle" scrim="top-left" phase={appIdx} />
                         <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
                           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-slate-100 dark:bg-[#111] overflow-hidden flex items-center justify-center text-xl border border-slate-200 dark:border-white/10 shrink-0">
                             <ApplicationLogo app={app} />
@@ -895,7 +901,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       </button>
                     ))
                   ) : (
-                    <div className="glass-panel p-16 rounded-3xl text-center">
+                    <div data-cosmic-scene="custom" className="glass-panel p-16 rounded-3xl text-center">
+                      <CosmicCardBackdrop variant="eclipse-calm" intensity="serene" scrim="center" phase={5} />
                       <p className="text-slate-600 dark:text-gray-400 font-bold">No applications yet. Start exploring funding options.</p>
                     </div>
                   )}
@@ -943,15 +950,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       ))}
                     </div>
                   ) : applications.length > 0 ? (
-                    applications.map(app => {
+                    applications.map((app, appIdx) => {
                       const progress = getProgress(app.status);
                       const colorClass = getProgressBarColor(app.status);
                       
                       return (
                         <div
                           key={app.id}
+                          data-cosmic-scene="custom"
                           className="glass-panel p-6 rounded-3xl group hover:border-slate-300 dark:hover:border-white/20 transition-all relative overflow-hidden w-full flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6"
                         >
+                          <CosmicCardBackdrop variant={getCosmicSceneByIndex(appIdx + 3)} intensity="subtle" scrim="top-left" phase={appIdx + 3} />
                           {app.status === ApplicationStatus.REJECTED && (
                             <div className="absolute top-0 right-0 p-2 bg-red-100 dark:bg-red-500/20 rounded-bl-xl text-red-700 dark:text-red-400 border-l border-b border-red-200 dark:border-red-500/20">
                               <XCircle size={14} />
@@ -1069,7 +1078,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                       );
                     })
                   ) : (
-                    <div className="glass-panel p-20 rounded-3xl text-center flex flex-col items-center gap-4">
+                    <div data-cosmic-scene="custom" className="glass-panel p-20 rounded-3xl text-center flex flex-col items-center gap-4">
+                      <CosmicCardBackdrop variant="saturn-rings" intensity="serene" scrim="center" phase={0} />
                       <FileText size={48} className="text-slate-500 dark:text-gray-400" />
                       <p className="text-slate-600 dark:text-gray-400 font-bold">You haven&apos;t applied for any funding yet.</p>
                       <button type="button" onClick={() => onBrowseFunding()} className="text-violet-700 dark:text-purple-400 hover:underline font-black uppercase text-xs tracking-widest">Browse Opportunities</button>
@@ -1113,7 +1123,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                 </div>
 
                 {!hasProfile && (
-                  <div className="glass-panel p-6 rounded-3xl border border-violet-300 dark:border-purple-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div data-cosmic-scene="custom" className="glass-panel p-6 rounded-3xl border border-violet-300 dark:border-purple-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <CosmicCardBackdrop variant="nebula-dawn" intensity="balanced" scrim="top-left" phase={2} />
                     <div>
                       <h4 className="font-bold text-slate-950 dark:text-white mb-1">Personalize your funding matches</h4>
                       <p className="text-xs text-slate-600 dark:text-gray-400">
@@ -1161,7 +1172,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                   if (matchedCards.length === 0) {
                     return (
-                      <div className="glass-panel p-14 rounded-3xl text-center flex flex-col items-center gap-3">
+                      <div data-cosmic-scene="custom" className="glass-panel p-14 rounded-3xl text-center flex flex-col items-center gap-3">
+                        <CosmicCardBackdrop variant="eclipse-calm" intensity="serene" scrim="center" phase={5} />
                         <Search size={36} className="text-slate-500 dark:text-gray-400" />
                         <p className="text-slate-600 dark:text-gray-400 font-bold">No open opportunities loaded yet.</p>
                         <button
@@ -1177,13 +1189,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
 
                   return (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {matchedCards.map(({ opp, match }) => (
+                      {matchedCards.map(({ opp, match }, matchIdx) => (
                         <button
                           type="button"
                           key={opp.opportunity_id}
+                          data-cosmic-scene="custom"
                           onClick={() => onBrowseFunding(opp.opportunity_id)}
                           className="glass-panel p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-white/10 hover:border-violet-400 dark:hover:border-purple-500/40 hover:bg-violet-50/50 dark:hover:bg-purple-500/5 transition-all text-left w-full flex flex-col justify-between gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                         >
+                          <CosmicCardBackdrop variant={getCosmicSceneByIndex(matchIdx + 1)} intensity="subtle" scrim="top-left" phase={matchIdx + 1} />
                           <div className="space-y-2 w-full min-w-0">
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0 flex-1">
@@ -1251,9 +1265,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {/* The Offline Form Filler Card */}
                   <button
                     type="button"
+                    data-cosmic-scene="custom"
                     onClick={() => handleToolClick('digitizer')}
                     className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-cyan-500 dark:hover:border-cyan-500/50 hover:bg-cyan-50/40 dark:hover:bg-cyan-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
+                    <CosmicCardBackdrop variant="orbital-horizon" intensity="balanced" scrim="top-left" phase={1} />
                     <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-cyan-500/10 dark:bg-cyan-500/20 rounded-full blur-[50px] group-hover:bg-cyan-500/20 dark:group-hover:bg-cyan-500/30 transition-all"></div>
                     <div className="w-16 h-16 rounded-2xl bg-cyan-100 dark:bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-cyan-500/10">
                       <ScanLine size={32} />
@@ -1270,9 +1286,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {/* AI Presentation Designer Card */}
                   <button
                     type="button"
+                    data-cosmic-scene="custom"
                     onClick={() => handleToolClick('presentation')}
                     className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-amber-500 dark:hover:border-amber-500/50 hover:bg-amber-50/40 dark:hover:bg-amber-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
+                    <CosmicCardBackdrop variant="titan-mist" intensity="balanced" scrim="top-left" phase={11} />
                     {!hasPitchDeckAccess && (
                        <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/65 backdrop-blur-[2px] z-10 flex items-center justify-center">
                          <div className="bg-white dark:bg-black border border-amber-400 dark:border-amber-500/40 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-800 dark:text-amber-300 shadow-lg">
@@ -1296,9 +1314,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {/* AI Business Plan Studio Card */}
                   <button
                     type="button"
+                    data-cosmic-scene="custom"
                     onClick={() => handleToolClick('business_plan')}
                     className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-indigo-500 dark:hover:border-indigo-500/50 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                   >
+                    <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" phase={0} />
                     {!isPaid && (
                       <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
                         <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
@@ -1322,9 +1342,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {/* Proposal Studio Card */}
                   <button
                     type="button"
+                    data-cosmic-scene="custom"
                     onClick={() => handleToolClick('proposal')}
                     className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-emerald-500 dark:hover:border-emerald-500/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
+                    <CosmicCardBackdrop variant="aurora-veil" intensity="balanced" scrim="top-left" phase={7} />
                     {!isPaid && (
                        <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
                          <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
@@ -1348,9 +1370,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {/* AI Logo Generator Card */}
                   <button
                     type="button"
+                    data-cosmic-scene="custom"
                     onClick={() => handleToolClick('logo')}
                     className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-pink-500 dark:hover:border-pink-500/50 hover:bg-pink-50/40 dark:hover:bg-pink-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
                   >
+                    <CosmicCardBackdrop variant="nebula-dawn" intensity="balanced" scrim="top-left" phase={2} />
                     {!isPaid && (
                        <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
                          <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
@@ -1374,9 +1398,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {/* AI Marketing & Ad Visuals Card */}
                   <button
                     type="button"
+                    data-cosmic-scene="custom"
                     onClick={() => handleToolClick('advert')}
                     className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-violet-500 dark:hover:border-violet-500/50 hover:bg-violet-50/40 dark:hover:bg-violet-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   >
+                    <CosmicCardBackdrop variant="cassini-drift" intensity="balanced" scrim="top-left" phase={6} />
                     {!isPaid && (
                       <div className="absolute inset-0 bg-slate-900/55 dark:bg-black/60 backdrop-blur-[2px] z-10 flex items-center justify-center">
                         <div className="bg-white dark:bg-black border border-slate-300 dark:border-white/10 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white shadow-lg">
@@ -1401,9 +1427,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
                   {isIntakeAdmin && (
                   <button
                     type="button"
+                    data-cosmic-scene="custom"
                     onClick={() => handleToolClick('whatsapp')}
                     className="glass-panel p-8 rounded-[2rem] border border-slate-200 dark:border-white/10 hover:border-emerald-500 dark:hover:border-emerald-500/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-500/5 transition-all cursor-pointer group relative overflow-hidden text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
+                    <CosmicCardBackdrop variant="stardust-tide" intensity="balanced" scrim="top-left" phase={4} />
                     <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-emerald-500/10 dark:bg-emerald-500/20 rounded-full blur-[50px] group-hover:bg-emerald-500/20 dark:group-hover:bg-emerald-500/30 transition-all"></div>
                     <div className="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-6 shadow-sm dark:shadow-lg dark:shadow-emerald-500/10">
                       <Upload size={32} />
@@ -1439,7 +1467,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
             const nextDeadline = deadlines[0];
 
             return (
-              <div className="glass-panel rounded-3xl p-5 sm:p-6 relative overflow-hidden group w-full min-w-0">
+              <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-5 sm:p-6 relative overflow-hidden group w-full min-w-0">
+                <CosmicCardBackdrop variant="comet-hush" intensity="balanced" scrim="top-left" phase={10} />
                 <div className="absolute top-[-20%] right-[-20%] w-32 h-32 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
                 
                 <div className="flex items-center justify-between mb-4">
@@ -1489,7 +1518,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
           <ComplianceTracker items={complianceItems} />
           
           {/* AI Readiness Score Card */}
-          <div className="glass-panel rounded-3xl p-5 sm:p-6 relative overflow-hidden group w-full min-w-0">
+          <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-5 sm:p-6 relative overflow-hidden group w-full min-w-0">
+            <CosmicCardBackdrop variant="twin-moons" intensity="balanced" scrim="top" phase={8} />
             <div className="absolute top-[-20%] left-[-20%] w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
             <h3 className="text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-6">
               <Target size={18} className="text-cyan-700 dark:text-cyan-400" /> Readiness Score
@@ -1584,7 +1614,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onCompleteProfile, onBrowseFundin
             )}
           </div>
 
-          <div className="glass-panel rounded-3xl p-5 sm:p-6 w-full min-w-0">
+          <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-5 sm:p-6 w-full min-w-0">
+            <CosmicCardBackdrop variant="titan-mist" intensity="balanced" scrim="top-left" phase={11} />
             <h3 className="text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-6"><Star size={18} className="text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400 shrink-0" /> Achievements</h3>
             <div className="space-y-4 w-full min-w-0">
               {MOCK_ACHIEVEMENTS.map((achievement) => {

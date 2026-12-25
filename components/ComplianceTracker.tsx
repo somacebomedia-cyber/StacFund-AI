@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { FileCheck, Activity, Check, Clock } from 'lucide-react';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface ComplianceItem {
   id: string;
@@ -20,7 +21,8 @@ const ComplianceTracker: React.FC<ComplianceTrackerProps> = ({ items }) => {
   const progressPercent = items.length > 0 ? (completeCount / items.length) * 100 : 0;
 
   return (
-    <div className="glass-panel p-5 sm:p-6 rounded-3xl relative overflow-hidden group w-full min-w-0">
+    <div data-cosmic-scene="custom" className="glass-panel p-5 sm:p-6 rounded-3xl relative overflow-hidden group w-full min-w-0">
+      <CosmicCardBackdrop variant="stardust-tide" intensity="balanced" scrim="top-left" phase={4} />
       <div className="absolute top-[-20%] right-[-20%] w-48 h-48 bg-emerald-500/10 rounded-full blur-[60px] group-hover:bg-emerald-500/20 transition-all pointer-events-none"></div>
       
       <div className="flex items-center gap-3 mb-6 relative z-10 min-w-0">

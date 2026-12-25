@@ -13,6 +13,7 @@ import {
   getCutoffCountdown 
 } from '../services/fundingDeadlineService';
 import { useDialogAccessibility } from '../utils/useDialogAccessibility';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface FundingCountdownProps {
   user: User | null;
@@ -300,7 +301,8 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
       )}
 
       {/* Main Countdown Dashboard Section */}
-      <div className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden group w-full min-w-0">
+      <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden group w-full min-w-0">
+        <CosmicCardBackdrop variant="comet-hush" intensity="balanced" scrim="top-left" phase={10} />
         <div className="absolute top-0 right-0 w-80 h-80 bg-purple-600/10 blur-[90px] pointer-events-none"></div>
 
         {/* Header with Title & Filter Controls */}
@@ -391,7 +393,8 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
         {/* Deadlines List */}
         <div className="space-y-4 relative z-10">
           {filteredDeadlines.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5">
+            <div data-cosmic-scene="custom" className="sf-cosmic-card p-12 text-center rounded-2xl bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 relative overflow-hidden">
+              <CosmicCardBackdrop variant="eclipse-calm" intensity="serene" scrim="center" phase={5} />
               <Clock size={36} className="mx-auto text-slate-500 dark:text-gray-400 mb-3 opacity-60" />
               <p className="text-slate-700 dark:text-gray-400 font-bold text-sm">No deadlines match this filter.</p>
               <p className="text-xs text-slate-600 dark:text-gray-400 mt-1">Check back later or add a custom tender/grant cutoff to track.</p>
@@ -634,8 +637,10 @@ export const FundingCountdown: React.FC<FundingCountdownProps> = ({
             aria-modal="true"
             aria-labelledby="custom-cutoff-modal-title"
             tabIndex={-1}
-            className="bg-white dark:bg-[#0f0f1f] border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative focus:outline-none"
+            data-cosmic-scene="custom"
+            className="sf-cosmic-card bg-white dark:bg-[#0f0f1f] border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative focus:outline-none"
           >
+            <CosmicCardBackdrop variant="lunar-arc" intensity="subtle" scrim="top-left" phase={3} />
             <button
               type="button"
               onClick={() => setCustomDeadlineModal(false)}

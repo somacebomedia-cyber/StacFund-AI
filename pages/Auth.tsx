@@ -25,6 +25,7 @@ import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 import { trackEvent } from '../utils/analytics';
 import astronautBackground from '../src/assets/images/astronaut_background.webp';
 import ThemeToggle from '../components/ThemeToggle';
+import { CosmicCardBackdrop } from '../components/ui/CosmicCardBackdrop';
 
 interface AuthProps {
   initialMode?: 'login' | 'signup';
@@ -437,8 +438,10 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         <motion.div
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
+          data-cosmic-scene="custom"
           className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-10 border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl text-center"
         >
+          <CosmicCardBackdrop variant="comet-hush" intensity="balanced" scrim="center" phase={0} />
           <div className="w-20 h-20 bg-violet-100 dark:bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
             <Inbox size={40} className="text-violet-700 dark:text-purple-400 relative z-10" />
           </div>
@@ -512,8 +515,10 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         <motion.div
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
+          data-cosmic-scene="custom"
           className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-10 border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl text-center"
         >
+          <CosmicCardBackdrop variant="aurora-veil" intensity="balanced" scrim="center" phase={1} />
           <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
             <CheckCircle2 size={40} className="text-emerald-700 dark:text-emerald-400 relative z-10" />
           </div>
@@ -560,8 +565,10 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
+          data-cosmic-scene="custom"
           className="w-full glass-panel rounded-[2rem] p-8 sm:p-10 border border-slate-200 dark:border-white/10 shadow-[0_24px_50px_-15px_rgba(15,23,42,0.12)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] bg-white dark:bg-white/[0.02]"
         >
+          <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top" phase={2} />
           <div className="mb-8 text-center">
             <h2 className="text-3xl font-black mb-2 text-slate-950 dark:text-white tracking-tight">
               {authState === 'login'
@@ -926,9 +933,11 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
             aria-modal="true"
             aria-labelledby="auth-legal-modal-title"
             tabIndex={-1}
-            className="w-full max-w-lg max-h-[80vh] flex flex-col rounded-3xl bg-white dark:bg-[#0a0a1a] border border-slate-200 dark:border-white/15 shadow-2xl overflow-hidden focus:outline-none"
+            data-cosmic-scene="custom"
+            className="sf-cosmic-card w-full max-w-lg max-h-[80vh] flex flex-col rounded-3xl bg-white dark:bg-[#0a0a1a] border border-slate-200 dark:border-white/15 shadow-2xl overflow-hidden focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
+            <CosmicCardBackdrop variant="lunar-arc" intensity="subtle" scrim="top" phase={3} />
             <div className="p-6 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
               <h3 id="auth-legal-modal-title" className="text-lg font-black text-slate-950 dark:text-white">
                 {legalModal === 'terms' ? 'StacFund Terms of Service' : 'StacFund Privacy Policy (POPIA)'}

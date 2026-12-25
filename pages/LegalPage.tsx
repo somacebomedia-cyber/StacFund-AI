@@ -2,6 +2,7 @@
 import React from 'react';
 import { ArrowLeft, FileText, ShieldCheck, RefreshCw, Mail } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle';
+import { CosmicCardBackdrop } from '../components/ui/CosmicCardBackdrop';
 
 export type LegalSection = 'terms' | 'privacy' | 'refunds';
 
@@ -72,7 +73,22 @@ const LegalPage: React.FC<LegalPageProps> = ({ section, onSelectSection, onBack 
           })}
         </nav>
 
-        <article className="glass-panel rounded-3xl p-6 sm:p-10 space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <article
+          data-cosmic-scene="custom"
+          className="glass-panel rounded-3xl p-6 sm:p-10 space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+        >
+          <CosmicCardBackdrop
+            variant={
+              section === 'terms'
+                ? 'zenith-constellation'
+                : section === 'privacy'
+                  ? 'stardust-tide'
+                  : 'lunar-arc'
+            }
+            intensity="subtle"
+            scrim="top"
+            phase={section === 'terms' ? 0 : section === 'privacy' ? 1 : 2}
+          />
           {section === 'terms' && (
             <>
               <header className="border-b border-slate-200 dark:border-white/10 pb-6">

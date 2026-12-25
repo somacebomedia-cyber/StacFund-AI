@@ -20,6 +20,7 @@ import {
 import { useOpportunities } from '../services/opportunitiesStore';
 import { FundingType, FundingOpportunityDb } from '../types';
 import { useTheme } from '../src/context/ThemeContext';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 import { 
   SOUTH_AFRICA_VIEWBOX, 
   SOUTH_AFRICA_OUTLINE_PATH, 
@@ -292,7 +293,8 @@ export const FundingHeatmap: React.FC<FundingHeatmapProps> = ({ onSelectOpportun
   }, [filteredDots]);
 
   return (
-    <div className="glass-panel p-4 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl bg-white dark:bg-[#090d16]/95 w-full min-w-0">
+    <div data-cosmic-scene="custom" className="glass-panel p-4 sm:p-6 lg:p-7 rounded-3xl relative overflow-hidden flex flex-col border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl bg-white dark:bg-[#090d16]/95 w-full min-w-0">
+      <CosmicCardBackdrop variant="zenith-constellation" intensity="subtle" scrim="top-left" phase={9} />
       {/* Ambient background glow accents */}
       <div className="hidden dark:block absolute -top-24 -left-24 w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
       <div className="hidden dark:block absolute -bottom-24 -right-24 w-96 h-96 bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />

@@ -11,6 +11,7 @@ import { evaluateEligibility } from '../services/eligibilityEngine';
 import { useSpeechRecognition } from '../utils/useSpeechRecognition';
 import { useDialogAccessibility } from '../utils/useDialogAccessibility';
 import { showToast as emitToast } from '../components/FeedbackProvider';
+import { CosmicCardBackdrop } from '../components/ui/CosmicCardBackdrop';
 
 interface FundingExplorerProps {
   user: User | null;
@@ -439,9 +440,10 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
       {/* Hero: Scanner for Discover mode */}
       {mode === 'DISCOVER' && (
       <div className="mb-12">
-        <div className="glass-panel p-1 rounded-[2.5rem] relative overflow-hidden group">
+        <div className="glass-panel p-1 rounded-[2.5rem] relative overflow-hidden group" data-cosmic="off">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 via-purple-500 to-cyan-500"></div>
-          <div className="bg-white dark:bg-[#050510]/80 backdrop-blur-xl rounded-[2.3rem] p-8 md:p-12 relative overflow-hidden">
+          <div data-cosmic-scene="custom" className="sf-cosmic-card bg-white dark:bg-[#050510]/80 backdrop-blur-xl rounded-[2.3rem] p-8 md:p-12 relative overflow-hidden">
+             <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" phase={0} />
              
              <div className="flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
                <div className="max-w-2xl">
@@ -676,7 +678,8 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
             />
           ))
         ) : mode === 'SAVED' ? (
-          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl flex flex-col items-center gap-3">
+          <div data-cosmic-scene="custom" className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl flex flex-col items-center gap-3">
+             <CosmicCardBackdrop variant="eclipse-calm" intensity="serene" scrim="center" phase={1} />
              <Heart size={36} className="text-rose-500 dark:text-rose-400/70" />
              <h4 className="text-xl font-bold text-slate-950 dark:text-white">
                {searchQuery ? 'No saved opportunities match your search' : 'No saved opportunities yet'}
@@ -695,7 +698,8 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
              </button>
           </div>
         ) : mode === 'APPLY_READY' && !userProfile ? (
-          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl flex flex-col items-center gap-3">
+          <div data-cosmic-scene="custom" className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl flex flex-col items-center gap-3">
+             <CosmicCardBackdrop variant="aurora-veil" intensity="serene" scrim="center" phase={2} />
              <ShieldCheck size={36} className="text-emerald-600 dark:text-emerald-400/70" />
              <h4 className="text-xl font-bold text-slate-950 dark:text-white">Complete your profile for Apply Ready matches</h4>
              <p className="text-slate-600 dark:text-gray-400 max-w-md text-sm">
@@ -703,7 +707,8 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
              </p>
           </div>
         ) : (
-          <div className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl">
+          <div data-cosmic-scene="custom" className="sm:col-span-2 lg:col-span-3 w-full glass-panel p-14 sm:p-20 text-center rounded-3xl">
+             <CosmicCardBackdrop variant="comet-hush" intensity="serene" scrim="center" phase={3} />
              <h4 className="text-xl font-bold mb-2 text-slate-950 dark:text-white">No results found</h4>
              <p className="text-slate-600 dark:text-gray-400">We couldn&apos;t find matches for this query or profile setup.</p>
           </div>
@@ -721,8 +726,10 @@ const FundingExplorer: React.FC<FundingExplorerProps> = ({
             aria-modal="true"
             aria-labelledby="opp-detail-modal-title"
             tabIndex={-1}
-            className="relative w-full max-w-2xl bg-white dark:bg-[#0a0a1a] border border-slate-200 dark:border-white/10 rounded-3xl p-8 shadow-2xl animate-in zoom-in-95 max-h-[90vh] overflow-y-auto focus:outline-none"
+            data-cosmic-scene="custom"
+            className="sf-cosmic-card relative w-full max-w-2xl bg-white dark:bg-[#0a0a1a] border border-slate-200 dark:border-white/10 rounded-3xl p-8 shadow-2xl animate-in zoom-in-95 max-h-[90vh] overflow-y-auto focus:outline-none"
           >
+            <CosmicCardBackdrop variant="orbital-horizon" intensity="subtle" scrim="top" phase={2} />
             <button 
               type="button"
               onClick={() => setSelectedOpp(null)}

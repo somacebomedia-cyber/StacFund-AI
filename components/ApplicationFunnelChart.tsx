@@ -10,6 +10,7 @@ import {
 import { motion } from 'motion/react';
 import { Application, ApplicationStatus } from '../types';
 import { useTheme } from '../src/context/ThemeContext';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface ApplicationFunnelChartProps {
   applications: Application[];
@@ -125,8 +126,10 @@ export const ApplicationFunnelChart: React.FC<ApplicationFunnelChartProps> = ({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      data-cosmic-scene="custom"
       className="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden group w-full min-w-0 border border-slate-200 dark:border-white/10 flex flex-col justify-between"
     >
+      <CosmicCardBackdrop variant="cassini-drift" intensity="subtle" scrim="top-left" phase={6} />
       <motion.div 
         animate={{ opacity: [0.35, 0.65, 0.35], scale: [1, 1.05, 1] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}

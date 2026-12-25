@@ -11,6 +11,7 @@ import { doc, getDoc, setDoc, collection, getDocs } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../services/firebase';
 import { User, Application, ApplicationStatus, FundingOpportunityDb, FundingType } from '../types';
 import { useTheme } from '../src/context/ThemeContext';
+import { CosmicCardBackdrop } from './ui/CosmicCardBackdrop';
 
 interface FundingAnalyticsSectionProps {
   user: User | null;
@@ -196,7 +197,8 @@ export const FundingAnalyticsSection: React.FC<FundingAnalyticsSectionProps> = (
   };
 
   return (
-    <div className="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden group w-full min-w-0 border border-slate-200 dark:border-white/10 flex flex-col justify-between">
+    <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden group w-full min-w-0 border border-slate-200 dark:border-white/10 flex flex-col justify-between">
+      <CosmicCardBackdrop variant="orbital-horizon" intensity="subtle" scrim="top" phase={1} />
       <div className="hidden dark:block absolute top-0 right-0 w-72 h-72 bg-emerald-500/10 blur-[80px] pointer-events-none"></div>
 
       <div>

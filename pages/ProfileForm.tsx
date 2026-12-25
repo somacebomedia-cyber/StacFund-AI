@@ -48,6 +48,7 @@ import {
   getRegPlaceholderForEntity,
   categorizeVaultDocument,
 } from '../utils/orgTypes';
+import { CosmicCardBackdrop } from '../components/ui/CosmicCardBackdrop';
 
 interface ProfileFormProps {
   onBack: () => void;
@@ -566,7 +567,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
       </div>
 
       {/* Appearance & Display Preference Card */}
-      <div className="glass-panel rounded-2xl p-4 sm:p-5 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-200 dark:border-white/10">
+      <div data-cosmic-scene="custom" className="glass-panel rounded-2xl p-4 sm:p-5 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-200 dark:border-white/10">
+        <CosmicCardBackdrop variant="lunar-arc" intensity="subtle" scrim="top-left" phase={0} />
         <div>
           <h2 className="text-sm font-black text-slate-950 dark:text-white">Appearance &amp; Daylight Mode</h2>
           <p className="text-xs text-slate-600 dark:text-gray-400 mt-0.5">
@@ -603,7 +605,21 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
         ))}
       </div>
 
-      <div className="glass-panel rounded-3xl p-8">
+      <div data-cosmic-scene="custom" className="glass-panel rounded-3xl p-8">
+        <CosmicCardBackdrop
+          variant={
+            activeTab === 'business'
+              ? 'orbital-horizon'
+              : activeTab === 'owner'
+                ? 'twin-moons'
+                : activeTab === 'documents'
+                  ? 'stardust-tide'
+                  : 'titan-mist'
+          }
+          intensity="subtle"
+          scrim="top"
+          phase={activeTab === 'business' ? 1 : activeTab === 'owner' ? 2 : activeTab === 'documents' ? 3 : 4}
+        />
         {viewingDocument ? (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
             <div className="flex justify-between items-center mb-6">
@@ -1109,7 +1125,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
                     </div>
                   </div>
 
-                  <div className="glass-panel p-8 rounded-3xl border border-cyan-200 dark:border-cyan-500/20 relative overflow-hidden group bg-gradient-to-br from-cyan-50/70 dark:from-cyan-500/5 to-transparent">
+                  <div data-cosmic-scene="custom" className="glass-panel p-8 rounded-3xl border border-cyan-200 dark:border-cyan-500/20 relative overflow-hidden group bg-gradient-to-br from-cyan-50/70 dark:from-cyan-500/5 to-transparent">
+                    <CosmicCardBackdrop variant="nebula-dawn" intensity="balanced" scrim="top-left" phase={2} />
                     <div className="hidden dark:block absolute top-[-20%] right-[-20%] w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl"></div>
                     <div className="flex items-center gap-3 mb-4">
                       <div className="p-2 rounded-xl bg-cyan-100 dark:bg-cyan-500/10 text-cyan-800 dark:text-cyan-400">
@@ -1291,7 +1308,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="glass-panel p-6 rounded-2xl border-violet-200 dark:border-purple-500/30">
+              <div data-cosmic-scene="custom" className="glass-panel p-6 rounded-2xl border-violet-200 dark:border-purple-500/30">
+                <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top-left" phase={1} />
                 <h4 className="font-bold text-lg mb-4 text-violet-700 dark:text-purple-400 flex items-center gap-2">
                   <CreditCard size={20} /> Current Membership
                 </h4>
@@ -1349,7 +1367,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ onBack, user, onUpgrade, onCa
             </div>
 
             {/* Clean Customer-Facing Monthly AI Usage Card */}
-            <div className="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] space-y-3">
+            <div data-cosmic-scene="custom" className="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] space-y-3">
+              <CosmicCardBackdrop variant="zenith-constellation" intensity="subtle" scrim="top-left" phase={3} />
               <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
                 <span className="text-slate-800 dark:text-gray-300 font-bold flex items-center gap-1.5">
                   <BarChart3 size={15} className="text-violet-700 dark:text-purple-400" />
