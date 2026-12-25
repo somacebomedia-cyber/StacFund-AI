@@ -5,21 +5,11 @@ import { getFirestore, initializeFirestore, doc, getDocFromServer } from 'fireba
 import firebaseConfig from '../firebase-applet-config.json';
 import { showToast } from '../components/FeedbackProvider';
 
-// In browser environments inside iframes, using window.location.host as authDomain
-// combined with the /__/auth server proxy eliminates cross-origin iframe storage blocks
-// that cause FirebaseError: auth/network-request-failed
-const effectiveAuthDomain =
-  typeof window !== 'undefined' && window.location?.host
-    ? window.location.host
-    : firebaseConfig.authDomain;
-
-const clientConfig = {
-  ...firebaseConfig,
-  authDomain: effectiveAuthDomain,
-};
-
-// Initialize Firebase using a singleton pattern
-const app = getApps().length > 0 ? getApp() : initializeApp(clientConfig);
+// Always use the Firebase project's registered authDomain (e.g. *.firebaseapp.com)
+// so signInWithPopup uses the Google OAuth client's registered /__/auth/handler redirect URI.
+// Overriding authDomain with window.location.host causes Google OAuth redirect_uri_mismatch
+// and breaks the popup handler when /__/firebase/init.json is not served on the app host.
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 const auth = getAuth(app);
 

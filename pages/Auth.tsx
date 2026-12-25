@@ -150,10 +150,25 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
     setIsLoading(true);
     setError(null);
     setInfoMessage(null);
+
+    if (!hasValidFirebaseConfig()) {
+      setError('Authentication service is not configured yet. Please contact support.');
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       const userCredential = await signInWithPopup(auth, provider);
+
+      const safeBusinessName = (userCredential.user.displayName || 'My Business').trim().slice(0, 200) || 'My Business';
+      const safeEmail = (userCredential.user.email || '').trim().slice(0, 320);
+      let resolvedProfile: Partial<User> = {
+        businessName: safeBusinessName,
+        subscriptionPlan: 'free',
+        onboardingComplete: false,
+      };
 
       try {
         const uid = userCredential.user.uid;
@@ -175,14 +190,21 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
             transaction.set(statsRef, { userCount }, { merge: true });
 
             transaction.set(userDocRef, {
-              businessName: userCredential.user.displayName || 'My Business',
-              email: userCredential.user.email,
+              businessName: safeBusinessName,
+              email: safeEmail,
               createdAt: new Date(),
               subscriptionPlan: 'free',
               signupNumber: userCount,
               onboardingComplete: false,
               authProvider: 'google',
             });
+
+            resolvedProfile = {
+              businessName: safeBusinessName,
+              subscriptionPlan: 'free',
+              onboardingComplete: false,
+              signupNumber: userCount,
+            };
 
             if (userCount <= 1000) {
               const notifRef = doc(collection(db, 'users', uid, 'notifications'));
@@ -202,6 +224,16 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
                 actionPage: 'profile',
               });
             }
+          } else {
+            const existingData = userDoc.data();
+            resolvedProfile = {
+              businessName: existingData.businessName || safeBusinessName,
+              logoUrl: existingData.logoUrl,
+              subscriptionPlan: existingData.subscriptionPlan || 'free',
+              billingCycle: existingData.billingCycle || undefined,
+              onboardingComplete: existingData.onboardingComplete !== false,
+              signupNumber: existingData.signupNumber,
+            };
           }
         });
         if (createdNewAccount) {
@@ -214,27 +246,55 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
       }
 
       if (!userCredential.user.emailVerified) {
-        setPendingUserEmail(userCredential.user.email || '');
-        setResendCooldown(60);
-        setAuthState('verification_pending');
+        if (!cancelledRef.current) {
+          setPendingUserEmail(safeEmail);
+          setResendCooldown(60);
+          setAuthState('verification_pending');
+        }
         try {
           await sendEmailVerification(userCredential.user);
         } catch {
           // Non-fatal; user can retry via resend button
         }
-        setIsLoading(false);
+      } else {
+        onAuthSuccess({
+          id: userCredential.user.uid,
+          email: safeEmail,
+          businessName: resolvedProfile.businessName || safeBusinessName,
+          logoUrl: resolvedProfile.logoUrl,
+          isVerified: userCredential.user.emailVerified,
+          subscriptionPlan: resolvedProfile.subscriptionPlan || 'free',
+          billingCycle: resolvedProfile.billingCycle,
+          onboardingComplete: resolvedProfile.onboardingComplete,
+          signupNumber: resolvedProfile.signupNumber,
+        });
       }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       const message = err instanceof Error ? err.message : '';
-      if (isFirebaseServiceUnavailable(err)) {
-        setError('Unable to reach Google Sign-In right now. Please check your connection and try again.');
-      } else if (code === 'auth/popup-closed-by-user' || message.includes('popup-closed-by-user')) {
-        setError('Sign-in cancelled. The Google sign-in window was closed before completion.');
-      } else {
-        setError('Google Sign-In failed: ' + message);
+      if (!cancelledRef.current) {
+        if (code === 'auth/popup-blocked' || message.includes('popup-blocked')) {
+          setError('Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.');
+        } else if (code === 'auth/unauthorized-domain' || message.includes('unauthorized-domain')) {
+          setError('This domain is not authorized for Google Sign-In yet. Add this domain under Firebase Console → Authentication → Settings → Authorized domains.');
+        } else if (code === 'auth/popup-closed-by-user' || message.includes('popup-closed-by-user')) {
+          setError('Sign-in cancelled. The Google sign-in window was closed before completion.');
+        } else if (code === 'auth/cancelled-popup-request' || message.includes('cancelled-popup-request')) {
+          setError('Another sign-in window was already open. Please click "Continue with Google" again.');
+        } else if (code === 'auth/operation-not-allowed') {
+          setError('Google Sign-In is not enabled in Firebase Authentication settings yet.');
+        } else if (code === 'auth/account-exists-with-different-credential') {
+          setError('An account with this email already exists using a different sign-in method. Try logging in with email and password.');
+        } else if (isFirebaseServiceUnavailable(err)) {
+          setError('Unable to reach Google Sign-In right now. Please check your connection and try again.');
+        } else {
+          setError('Google Sign-In failed: ' + (message || code || 'Unexpected error.'));
+        }
       }
-      setIsLoading(false);
+    } finally {
+      if (!cancelledRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -428,146 +488,150 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
     />
   );
 
+  const authHeader = (
+    <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-2 flex items-center justify-between gap-3 relative z-20 shrink-0">
+      <motion.button
+        type="button"
+        data-dither="off"
+        aria-label="Return to StacFund home"
+        initial={{ y: -12, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0 cursor-pointer group rounded-xl py-1 pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+        onClick={onBack}
+      >
+        <StacFundLogo size={34} />
+        <span className="text-xl sm:text-2xl font-black tracking-tighter text-slate-950 dark:text-white whitespace-nowrap">
+          StacFund
+        </span>
+      </motion.button>
+      <ThemeToggle variant="compact" className="shrink-0" />
+    </header>
+  );
+
   if (authState === 'verification_pending') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
+      <div className="min-h-screen flex flex-col relative overflow-x-clip bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
         {darkBackdrop}
-        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
-          <ThemeToggle variant="compact" />
-        </div>
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          data-cosmic-scene="custom"
-          className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-10 border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl text-center"
-        >
-          <CosmicCardBackdrop variant="comet-hush" intensity="balanced" scrim="center" phase={0} />
-          <div className="w-20 h-20 bg-violet-100 dark:bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
-            <Inbox size={40} className="text-violet-700 dark:text-purple-400 relative z-10" />
-          </div>
-          <h2 className="text-3xl font-black mb-4 tracking-tight text-slate-950 dark:text-white">Check Your Email</h2>
-          <p className="text-slate-700 dark:text-gray-300 mb-2 text-sm leading-relaxed">
-            We sent a verification link to <span className="text-slate-950 dark:text-white font-bold">{pendingUserEmail}</span>.
-          </p>
-          <p className="text-slate-600 dark:text-gray-400 mb-6 text-xs leading-relaxed">
-            Open the link in your email, then click the button below to enter Mission Control.
-          </p>
-
-          {error && (
-            <div role="alert" aria-live="assertive" className="mb-4 p-3.5 bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs rounded-xl text-left flex items-start gap-2.5">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
-              <span>{error}</span>
+        {authHeader}
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-8 relative z-10">
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            data-cosmic-scene="custom"
+            className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-8 sm:p-10 border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl text-center"
+          >
+            <CosmicCardBackdrop variant="comet-hush" intensity="balanced" scrim="center" phase={0} />
+            <div className="w-20 h-20 bg-violet-100 dark:bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
+              <Inbox size={40} className="text-violet-700 dark:text-purple-400 relative z-10" />
             </div>
-          )}
+            <h2 className="text-3xl font-black mb-4 tracking-tight text-slate-950 dark:text-white">Check Your Email</h2>
+            <p className="text-slate-700 dark:text-gray-300 mb-2 text-sm leading-relaxed">
+              We sent a verification link to <span className="text-slate-950 dark:text-white font-bold">{pendingUserEmail}</span>.
+            </p>
+            <p className="text-slate-600 dark:text-gray-400 mb-6 text-xs leading-relaxed">
+              Open the link in your email, then click the button below to enter Mission Control.
+            </p>
 
-          {isLoading && (
-            <div className="mb-4 p-3 rounded-xl bg-violet-50 dark:bg-purple-500/10 border border-violet-200 dark:border-purple-500/20 flex items-center justify-center gap-2 text-xs text-violet-800 dark:text-purple-300">
-              <Loader2 size={14} className="animate-spin" />
-              <span className="font-bold">Checking verification status…</span>
+            {error && (
+              <div role="alert" aria-live="assertive" className="mb-4 p-3.5 bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs rounded-xl text-left flex items-start gap-2.5">
+                <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {isLoading && (
+              <div className="mb-4 p-3 rounded-xl bg-violet-50 dark:bg-purple-500/10 border border-violet-200 dark:border-purple-500/20 flex items-center justify-center gap-2 text-xs text-violet-800 dark:text-purple-300">
+                <Loader2 size={14} className="animate-spin" />
+                <span className="font-bold">Checking verification status…</span>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={checkVerificationStatus}
+                disabled={isLoading}
+                className="w-full bg-slate-950 dark:bg-white text-white dark:text-black font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all hover:bg-slate-800 dark:hover:bg-gray-200 active:scale-[0.98] disabled:opacity-50 shadow-lg dark:shadow-xl"
+              >
+                {isLoading ? <Loader2 size={20} className="animate-spin" /> : 'I have verified my email'}
+              </button>
+              <button
+                type="button"
+                onClick={resendVerificationEmail}
+                disabled={isLoading || resendCooldown > 0}
+                className="w-full text-slate-700 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white text-xs font-bold uppercase tracking-widest py-2 transition-colors disabled:opacity-40"
+              >
+                {resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : 'Resend verification email'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await signOut(auth);
+                  } catch {
+                    // ignore
+                  }
+                  setError(null);
+                  setAuthState('login');
+                }}
+                className="w-full text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-300 text-xs font-semibold py-1.5 transition-colors"
+              >
+                Use a different email
+              </button>
             </div>
-          )}
-
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={checkVerificationStatus}
-              disabled={isLoading}
-              className="w-full bg-slate-950 dark:bg-white text-white dark:text-black font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all hover:bg-slate-800 dark:hover:bg-gray-200 active:scale-[0.98] disabled:opacity-50 shadow-lg dark:shadow-xl"
-            >
-              {isLoading ? <Loader2 size={20} className="animate-spin" /> : 'I have verified my email'}
-            </button>
-            <button
-              type="button"
-              onClick={resendVerificationEmail}
-              disabled={isLoading || resendCooldown > 0}
-              className="w-full text-slate-700 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white text-xs font-bold uppercase tracking-widest py-2 transition-colors disabled:opacity-40"
-            >
-              {resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : 'Resend verification email'}
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await signOut(auth);
-                } catch {
-                  // ignore
-                }
-                setError(null);
-                setAuthState('login');
-              }}
-              className="w-full text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-gray-300 text-xs font-semibold py-1.5 transition-colors"
-            >
-              Use a different email
-            </button>
-          </div>
-        </motion.div>
+          </motion.div>
+        </main>
       </div>
     );
   }
 
   if (authState === 'verified_success') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
+      <div className="min-h-screen flex flex-col relative overflow-x-clip bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
         {darkBackdrop}
-        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
-          <ThemeToggle variant="compact" />
-        </div>
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          data-cosmic-scene="custom"
-          className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-10 border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl text-center"
-        >
-          <CosmicCardBackdrop variant="aurora-veil" intensity="balanced" scrim="center" phase={1} />
-          <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
-            <CheckCircle2 size={40} className="text-emerald-700 dark:text-emerald-400 relative z-10" />
-          </div>
-          <h2 className="text-3xl font-black mb-4 tracking-tight text-slate-950 dark:text-white">Account Verified!</h2>
-          <p className="text-slate-700 dark:text-gray-300 mb-10 text-sm leading-relaxed">
-            Your email is verified and your StacFund workspace is ready.
-          </p>
-          <button
-            type="button"
-            onClick={proceedToDashboard}
-            className="sf-dither-btn sf-dither-success w-full py-4 px-6 font-black text-base"
+        {authHeader}
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-8 relative z-10">
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            data-cosmic-scene="custom"
+            className="w-full max-w-md relative z-10 glass-panel rounded-[2rem] p-8 sm:p-10 border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl text-center"
           >
-            Go to Mission Control <ArrowRight size={20} className="sf-dither-arrow" />
-          </button>
-        </motion.div>
+            <CosmicCardBackdrop variant="aurora-veil" intensity="balanced" scrim="center" phase={1} />
+            <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-8 relative">
+              <CheckCircle2 size={40} className="text-emerald-700 dark:text-emerald-400 relative z-10" />
+            </div>
+            <h2 className="text-3xl font-black mb-4 tracking-tight text-slate-950 dark:text-white">Account Verified!</h2>
+            <p className="text-slate-700 dark:text-gray-300 mb-10 text-sm leading-relaxed">
+              Your email is verified and your StacFund workspace is ready.
+            </p>
+            <button
+              type="button"
+              onClick={proceedToDashboard}
+              className="sf-dither-btn sf-dither-success w-full py-4 px-6 font-black text-base"
+            >
+              Go to Mission Control <ArrowRight size={20} className="sf-dither-arrow" />
+            </button>
+          </motion.div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
+    <div className="min-h-screen flex flex-col relative overflow-x-clip bg-[#f4f6fa] dark:bg-[#050510] text-slate-950 dark:text-white">
       {darkBackdrop}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
-        <ThemeToggle variant="compact" />
-      </div>
+      {authHeader}
 
-      <div className="w-full max-w-md relative z-10 flex flex-col items-center">
-        {/* Header Logo */}
-        <motion.button
-          type="button"
-          aria-label="Return to StacFund home"
-          initial={{ y: -20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="flex items-center gap-3 mb-8 cursor-pointer group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-          onClick={onBack}
-        >
-          <StacFundLogo size={38} />
-          <div>
-            <h1 className="text-2xl font-black tracking-tighter text-slate-950 dark:text-white">StacFund</h1>
-          </div>
-        </motion.button>
-
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          data-cosmic-scene="custom"
-          className="w-full glass-panel rounded-[2rem] p-8 sm:p-10 border border-slate-200 dark:border-white/10 shadow-[0_24px_50px_-15px_rgba(15,23,42,0.12)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] bg-white dark:bg-white/[0.02]"
-        >
+      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6 sm:py-8 relative z-10">
+        <div className="w-full max-w-md flex flex-col items-center">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            data-cosmic-scene="custom"
+            className="w-full glass-panel rounded-[2rem] p-8 sm:p-10 border border-slate-200 dark:border-white/10 shadow-[0_24px_50px_-15px_rgba(15,23,42,0.12)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] bg-white dark:bg-white/[0.02]"
+          >
           <CosmicCardBackdrop variant="saturn-rings" intensity="balanced" scrim="top" phase={2} />
           <div className="mb-8 text-center">
             <h2 className="text-3xl font-black mb-2 text-slate-950 dark:text-white tracking-tight">
@@ -919,7 +983,8 @@ const Auth: React.FC<AuthProps> = ({ initialMode = 'login', onAuthSuccess, onBac
         >
           Return Home
         </button>
-      </div>
+        </div>
+      </main>
 
       {/* Terms of Service & Privacy Policy Dialog */}
       {legalModal && (

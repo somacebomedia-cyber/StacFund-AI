@@ -272,7 +272,7 @@ const Landing: React.FC<LandingProps> = ({
           lines: ['Discover.', 'Prepare. Apply.'],
           lastWord: 'On time.',
           subtext:
-            "We make funding preparation easier, faster, and more affordable. Build your profile once, check compliance readiness, and generate tailored plans, proposals, and done-for-you application forms for 120+ SA programmes.",
+            "We make funding preparation easier, faster, and more affordable.",
           microcopy: 'Free Cadet plan (R0 forever) · No card required · Built for SA SMMEs & NGOs',
         }}
         links={{
